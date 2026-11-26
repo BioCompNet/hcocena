@@ -31,8 +31,11 @@
 - `hc_plot_module_function_llm()` is now `hc_plot_llm_enrichment()` and reads
   the slot `"llm_enrichment"`. The alias `hc_plot_module_function_gemini()` is
   gone.
-- Removed with the old function: DoRAG literature retrieval and the
-  enrichment-grounded interpretation level.
+- Removed with the old function: its separate DoRAG pipeline (the
+  `rag_response` interpretation and the `rag_*` options of
+  `hc_module_function_llm()`) and the old enrichment-grounded level. Literature
+  passages from a DoRAG server remain available only as one optional evidence
+  source of the grounded request (`evidence = "rag"`, `rag_url`).
 - `clipr` (Suggests) is used for clipboard access.
 - The prompt asks for `general_processes` as short phrases of at most about
   90 characters, without naming or listing individual genes or proteins.

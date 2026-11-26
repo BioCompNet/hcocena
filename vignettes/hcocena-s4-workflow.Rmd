@@ -427,7 +427,7 @@ Settings stay attached, so an analysis can be reconstructed from the object
 alone:
 
 ```{r config}
-as.data.frame(methods::slot(hc_config(hc), "global"))[, c("organism", "voi", "range_GFC")]
+as.data.frame(hc_global_settings(hc))[, c("organism", "voi", "range_GFC")]
 ```
 
 Downstream results are collected in the satellite slot, which `hc_satellite()`

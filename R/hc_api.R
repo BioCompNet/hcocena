@@ -42,7 +42,7 @@ hc_init <- function() {
 #'   dir_reference_files = tempdir(),
 #'   dir_output = tempdir()
 #' )
-#' as.data.frame(methods::slot(hc_config(hc), "paths"))
+#' as.data.frame(hc_paths(hc))
 #' @return Updated `HCoCenaExperiment`.
 #' @export
 hc_set_paths <- function(hc, dir_count_data, dir_annotation, dir_reference_files, dir_output) {
@@ -242,7 +242,7 @@ hc_resolve_paths <- function(
 #'   local_count_subdir = NULL,
 #'   local_annotation_subdir = NULL
 #' )
-#' as.data.frame(methods::slot(hc_config(hc), "paths"))
+#' as.data.frame(hc_paths(hc))
 #' @return Updated `HCoCenaExperiment`.
 #' @export
 hc_auto_set_paths <- function(
@@ -325,7 +325,7 @@ hc_auto_set_paths <- function(
 #'     Layer1 = c("counts.tsv", "anno.tsv")
 #'   )
 #' )
-#' as.data.frame(methods::slot(hc_config(hc), "layer"))
+#' as.data.frame(hc_layer_settings(hc))
 #' @return Updated `HCoCenaExperiment`.
 #' @export
 hc_define_layers <- function(hc, data_sets = list()) {
@@ -843,7 +843,7 @@ hc_read_data <- function(hc,
 #'   variable_of_interest = "group",
 #'   data_in_log = TRUE
 #' )
-#' as.data.frame(methods::slot(hc_config(hc), "global"))
+#' as.data.frame(hc_global_settings(hc))
 #' @return Updated `HCoCenaExperiment`.
 #' @param organism Specification of the organism needed for all TF-related analyses. Set to "human" for human data and "mouse" for mouse data. Currently, hCoCena only supports human and mouse data, however, all analysis steps not related to TFs can be applied to other organisms.
 #' @param control_keyword Either 'none' if no controls are present (only possible when analysing one single dataset) or a string contained in the control sample descriptor of all annotation files, e.g. "healthy".
@@ -994,7 +994,7 @@ hc_set_global_settings <- function(hc,
 #'   range_cutoff_length = c(2, 2),
 #'   print_distribution_plots = FALSE
 #' )
-#' as.data.frame(methods::slot(hc_config(hc), "layer"))
+#' as.data.frame(hc_layer_settings(hc))
 #' @return Updated `HCoCenaExperiment`.
 #' @param top_var A vector with the length equal to the number of datasets/layers. Each entry of the vector is either "all" or an integer.
 #' 	Defines the number of most variable genes to be extracted per dataset. The order in the vector corresponds to the order in which the datasets have been declared in define_layers().

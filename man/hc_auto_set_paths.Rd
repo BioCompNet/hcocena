@@ -88,5 +88,5 @@ hc <- hc_auto_set_paths(
   local_count_subdir = NULL,
   local_annotation_subdir = NULL
 )
-as.data.frame(methods::slot(hc_config(hc), "paths"))
+as.data.frame(hc_paths(hc))
 }

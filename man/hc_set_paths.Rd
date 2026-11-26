@@ -38,5 +38,5 @@ hc <- hc_set_paths(
   dir_reference_files = tempdir(),
   dir_output = tempdir()
 )
-as.data.frame(methods::slot(hc_config(hc), "paths"))
+as.data.frame(hc_paths(hc))
 }

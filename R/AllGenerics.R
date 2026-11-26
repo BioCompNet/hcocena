@@ -111,3 +111,52 @@ setMethod("hc_satellite", "HCoCenaExperiment", function(x, name = NULL) {
   }
   if (name %in% base::names(x@satellite)) x@satellite[[name]] else NULL
 })
+
+#' Access the settings stored in an `HCoCenaExperiment`
+#'
+#' `hc_global_settings()` returns the global settings
+#' ([hc_set_global_settings()]), `hc_layer_settings()` one row per layer with
+#' its data sources, the layer settings ([hc_set_layer_settings()]) and the
+#' chosen correlation cutoff, and `hc_paths()` the directories set with
+#' [hc_set_paths()].
+#' @param x An `HCoCenaExperiment` or its `HCoCenaConfig` (from [hc_config()]).
+#' @examples
+#' hc <- hc_example_data("clustered")
+#' hc_global_settings(hc)$organism
+#' hc_layer_settings(hc)[, c("layer_name", "top_var", "cutoff")]
+#' names(hc_paths(hc))
+#' @return A `S4Vectors::DataFrame`.
+#' @export
+setGeneric("hc_global_settings", function(x) standardGeneric("hc_global_settings"))
+
+#' @rdname hc_global_settings
+#' @export
+setMethod("hc_global_settings", "HCoCenaConfig", function(x) x@global)
+
+#' @rdname hc_global_settings
+#' @export
+setMethod("hc_global_settings", "HCoCenaExperiment", function(x) x@config@global)
+
+#' @rdname hc_global_settings
+#' @export
+setGeneric("hc_layer_settings", function(x) standardGeneric("hc_layer_settings"))
+
+#' @rdname hc_global_settings
+#' @export
+setMethod("hc_layer_settings", "HCoCenaConfig", function(x) x@layer)
+
+#' @rdname hc_global_settings
+#' @export
+setMethod("hc_layer_settings", "HCoCenaExperiment", function(x) x@config@layer)
+
+#' @rdname hc_global_settings
+#' @export
+setGeneric("hc_paths", function(x) standardGeneric("hc_paths"))
+
+#' @rdname hc_global_settings
+#' @export
+setMethod("hc_paths", "HCoCenaConfig", function(x) x@paths)
+
+#' @rdname hc_global_settings
+#' @export
+setMethod("hc_paths", "HCoCenaExperiment", function(x) x@config@paths)

@@ -1415,9 +1415,9 @@
       res = 300,
       draw_page_fun = function(idx, page_key) {
         if (identical(page_key, "overview")) {
-          print(overview_plot)
+          base::plot(overview_plot)
         } else {
-          print(focus_plots[[page_key]])
+          base::plot(focus_plots[[page_key]])
         }
       }
     )
@@ -1445,7 +1445,7 @@
         pointsize = pdf_pointsize,
         res = 300,
         draw_fun = function() {
-          print(focus_plots[[i]])
+          base::plot(focus_plots[[i]])
         }
       )
       focus_files[[i]] <- focus_export_files$pdf
@@ -1454,9 +1454,9 @@
   }
 
   if (isTRUE(show_plot)) {
-    print(overview_plot)
+    base::plot(overview_plot)
     for (i in base::seq_along(focus_plots)) {
-      print(focus_plots[[i]])
+      base::plot(focus_plots[[i]])
     }
   }
 

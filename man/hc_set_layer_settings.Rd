@@ -74,5 +74,5 @@ hc <- hc_set_layer_settings(
   range_cutoff_length = c(2, 2),
   print_distribution_plots = FALSE
 )
-as.data.frame(methods::slot(hc_config(hc), "layer"))
+as.data.frame(hc_layer_settings(hc))
 }

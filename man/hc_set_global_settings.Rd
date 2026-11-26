@@ -85,5 +85,5 @@ hc <- hc_set_global_settings(
   variable_of_interest = "group",
   data_in_log = TRUE
 )
-as.data.frame(methods::slot(hc_config(hc), "global"))
+as.data.frame(hc_global_settings(hc))
 }

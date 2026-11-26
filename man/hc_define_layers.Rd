@@ -25,5 +25,5 @@ hc <- hc_define_layers(
     Layer1 = c("counts.tsv", "anno.tsv")
   )
 )
-as.data.frame(methods::slot(hc_config(hc), "layer"))
+as.data.frame(hc_layer_settings(hc))
 }

@@ -4590,7 +4590,7 @@ centrality_colours <- function(rank_df, network) {
     )
   }
   if (isTRUE(plot)) {
-    base::print(p)
+    base::plot(p)
   }
   base::invisible(p)
 }

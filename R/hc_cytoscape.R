@@ -5,28 +5,30 @@
 #' for atomic vectors", which gives the user nothing to act on.
 #' @noRd
 .hc_require_cytoscape <- function(what) {
-  if (!base::requireNamespace("RCy3", quietly = TRUE)) {
-    stop("Package `RCy3` is required for ", what,
-         ". Install it with BiocManager::install(\"RCy3\").", call. = FALSE)
-  }
-  ok <- tryCatch(
-    {
-      RCy3::cytoscapePing()
-      TRUE
-    },
-    error = function(e) FALSE,
-    warning = function(w) FALSE
-  )
-  if (!isTRUE(ok)) {
-    stop(
-      "Cannot reach Cytoscape, which ", what, " needs. Start the Cytoscape ",
-      "desktop application and leave it open, then try again. If it is ",
-      "already running, check that the CyREST port is reachable with ",
-      "`RCy3::cytoscapePing()`.",
-      call. = FALSE
+    if (!base::requireNamespace("RCy3", quietly = TRUE)) {
+        stop("Package `RCy3` is required for ", what,
+            ". Install it with BiocManager::install(\"RCy3\").",
+            call. = FALSE
+        )
+    }
+    ok <- tryCatch(
+        {
+            RCy3::cytoscapePing()
+            TRUE
+        },
+        error = function(e) FALSE,
+        warning = function(w) FALSE
     )
-  }
-  invisible(TRUE)
+    if (!isTRUE(ok)) {
+        stop(
+            "Cannot reach Cytoscape, which ", what, " needs. Start the Cytoscape ",
+            "desktop application and leave it open, then try again. If it is ",
+            "already running, check that the CyREST port is reachable with ",
+            "`RCy3::cytoscapePing()`.",
+            call. = FALSE
+        )
+    }
+    invisible(TRUE)
 }
 
 #' Export Integrated Network to local R session
@@ -35,15 +37,14 @@
 #' @noRd
 
 .hc_export_to_local_folder_driver <- function(file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]])) {
+    network_df <- igraph::as_data_frame(network_filt())
+    network_df$weight <- NULL
 
-  network_df <- igraph::as_data_frame(network_filt())
-  network_df$weight <- NULL
-
-  readr::write_delim(network_df,
-    file = paste0(file, "/network.txt"),
-    delim = "\t",
-    col_names = TRUE
-  )
+    readr::write_delim(network_df,
+        file = paste0(file, "/network.txt"),
+        delim = "\t",
+        col_names = TRUE
+    )
 }
 
 
@@ -56,9 +57,9 @@
 #' @noRd
 
 .hc_export_to_cytoscape_driver <- function(name = "my igraph", docker_container = FALSE) {
-  .hc_require_cytoscape("`hc_export_to_cytoscape()`")
+    .hc_require_cytoscape("`hc_export_to_cytoscape()`")
 
-  RCy3::createNetworkFromIgraph(network_filt(), name)
+    RCy3::createNetworkFromIgraph(network_filt(), name)
 }
 
 
@@ -68,14 +69,14 @@
 #' @noRd
 
 .hc_import_layout_from_cytoscape_driver <- function() {
-  .hc_require_cytoscape("`hc_import_layout_from_cytoscape()`")
+    .hc_require_cytoscape("`hc_import_layout_from_cytoscape()`")
 
-  l <- RCy3::getNodePosition() %>% as.matrix()
-  rn <- rownames(l)
-  l <- apply(l, 2, as.numeric)
-  rownames(l) <- rn
+    l <- RCy3::getNodePosition() %>% as.matrix()
+    rn <- rownames(l)
+    l <- apply(l, 2, as.numeric)
+    rownames(l) <- rn
 
-  .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "layout"), l)
+    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "layout"), l)
 }
 
 
@@ -85,28 +86,22 @@
 #' @noRd
 
 .hc_import_layout_from_local_folder_driver <- function(file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/network_layout.csv")) {
-
-  if (!base::file.exists(file)) {
-    stop(
-      "No layout file at `", file, "`. `hc_import_layout_from_local_folder()` ",
-      "reads the layout that `hc_import_layout_from_cytoscape()` wrote in a ",
-      "local R session; point `file` at that CSV, and keep its name unchanged.",
-      call. = FALSE
+    if (!base::file.exists(file)) {
+        stop(
+            "No layout file at `", file, "`. `hc_import_layout_from_local_folder()` ",
+            "reads the layout that `hc_import_layout_from_cytoscape()` wrote in a ",
+            "local R session; point `file` at that CSV, and keep its name unchanged.",
+            call. = FALSE
+        )
+    }
+    l <- utils::read.csv(
+        file = file,
+        row.names = 1
     )
-  }
-  l <- utils::read.csv(
-    file = file,
-    row.names = 1
-  )
 
-  rn <- rownames(l)
-  l <- apply(l, 2, as.numeric)
-  rownames(l) <- rn
+    rn <- rownames(l)
+    l <- apply(l, 2, as.numeric)
+    rownames(l) <- rn
 
-  .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "layout"), l)
+    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "layout"), l)
 }
-
-
-
-
-

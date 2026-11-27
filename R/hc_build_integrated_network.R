@@ -8,4 +8,3 @@
 #' @param GFC_when_missing The value to substitute missing data in the case where some genes were not measured in all but only some of the datasets.
 #' @param with Either an integer giving the number of the dataset to be used as reference (e.g., 1) or the name given to the layer.
 #'  Can be ignored when integration is done by union.
-

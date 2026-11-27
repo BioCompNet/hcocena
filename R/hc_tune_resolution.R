@@ -33,27 +33,27 @@ hc_tune_resolution <- function(hc,
                                module_count_bounds = c(3, 60),
                                prefer_resolution = 0.1,
                                verbose = TRUE) {
-  hc <- hc_auto_tune(
-    hc = hc,
-    tune_cutoff = FALSE,
-    tune_clustering = TRUE,
-    apply = apply,
-    cluster_algorithms = cluster_algorithms,
-    resolution_grid = resolution_grid,
-    no_of_iterations = no_of_iterations,
-    partition_type = partition_type,
-    max_cluster_count_per_gene = max_cluster_count_per_gene,
-    module_count_bounds = module_count_bounds,
-    prefer_resolution = prefer_resolution,
-    verbose = verbose
-  )
+    hc <- hc_auto_tune(
+        hc = hc,
+        tune_cutoff = FALSE,
+        tune_clustering = TRUE,
+        apply = apply,
+        cluster_algorithms = cluster_algorithms,
+        resolution_grid = resolution_grid,
+        no_of_iterations = no_of_iterations,
+        partition_type = partition_type,
+        max_cluster_count_per_gene = max_cluster_count_per_gene,
+        module_count_bounds = module_count_bounds,
+        prefer_resolution = prefer_resolution,
+        verbose = verbose
+    )
 
-  sat <- as.list(hc@satellite)
-  auto_rep <- sat[["auto_tune"]]
-  if (is.list(auto_rep) && "clustering" %in% base::names(auto_rep)) {
-    sat[["resolution_tuning"]] <- auto_rep[["clustering"]]
-    hc@satellite <- S4Vectors::SimpleList(sat)
-    methods::validObject(hc)
-  }
-  hc
+    sat <- as.list(hc@satellite)
+    auto_rep <- sat[["auto_tune"]]
+    if (is.list(auto_rep) && "clustering" %in% base::names(auto_rep)) {
+        sat[["resolution_tuning"]] <- auto_rep[["clustering"]]
+        hc@satellite <- S4Vectors::SimpleList(sat)
+        methods::validObject(hc)
+    }
+    hc
 }

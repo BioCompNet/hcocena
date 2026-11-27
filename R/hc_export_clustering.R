@@ -5,12 +5,10 @@
 #' @noRd
 
 .hc_export_clusters_driver <- function() {
-  gtc <- .hc_gene_to_cluster_impl()
-  readr::write_delim(gtc,
-    file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/gtc.txt"),
-    delim = "\t",
-    col_names = TRUE
-  )
+    gtc <- .hc_gene_to_cluster_impl()
+    readr::write_delim(gtc,
+        file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/gtc.txt"),
+        delim = "\t",
+        col_names = TRUE
+    )
 }
-
-

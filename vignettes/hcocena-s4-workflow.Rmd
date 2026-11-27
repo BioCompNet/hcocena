@@ -47,7 +47,7 @@ full templates that cover them.
 
 ```{r install, eval = FALSE}
 if (!requireNamespace("BiocManager", quietly = TRUE)) {
-  install.packages("BiocManager")
+    install.packages("BiocManager")
 }
 BiocManager::install("hcocena")
 ```
@@ -97,11 +97,11 @@ dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 
 hc <- hc_init()
 hc <- hc_set_paths(
-  hc,
-  dir_count_data = paste0(extdir, "/"),
-  dir_annotation = paste0(extdir, "/"),
-  dir_reference_files = paste0(extdir, "/"),
-  dir_output = outdir
+    hc,
+    dir_count_data = paste0(extdir, "/"),
+    dir_annotation = paste0(extdir, "/"),
+    dir_reference_files = paste0(extdir, "/"),
+    dir_output = outdir
 )
 hc <- hc_init_save_folder(hc, name = "")
 ```
@@ -111,22 +111,22 @@ names are used in file names and plot labels from here on.
 
 ```{r layers}
 hc <- hc_define_layers(
-  hc,
-  data_sets = list(
-    Layer1 = c("toy_layer1_counts.tsv", "toy_layer1_anno.tsv"),
-    Layer2 = c("toy_layer2_counts.tsv", "toy_layer2_anno.tsv")
-  )
+    hc,
+    data_sets = list(
+        Layer1 = c("toy_layer1_counts.tsv", "toy_layer1_anno.tsv"),
+        Layer2 = c("toy_layer2_counts.tsv", "toy_layer2_anno.tsv")
+    )
 )
 
 hc <- hc_read_data(
-  hc,
-  sep_counts = "\t",
-  sep_anno = "\t",
-  gene_symbol_col = "SYMBOL",
-  sample_col = "SampleID",
-  count_has_rn = FALSE,
-  anno_has_rn = FALSE,
-  auto_setup_output = FALSE
+    hc,
+    sep_counts = "\t",
+    sep_anno = "\t",
+    gene_symbol_col = "SYMBOL",
+    sample_col = "SampleID",
+    count_has_rn = FALSE,
+    anno_has_rn = FALSE,
+    auto_setup_output = FALSE
 )
 ```
 
@@ -138,15 +138,15 @@ level. `range_GFC` caps the group-fold-change scale introduced below.
 
 ```{r global-settings}
 hc <- hc_set_global_settings(
-  hc,
-  organism = "human",
-  control_keyword = "control",
-  variable_of_interest = "group",
-  min_nodes_number_for_network = 1,
-  min_nodes_number_for_cluster = 1,
-  range_GFC = 2,
-  layout_algorithm = "layout_with_stress",
-  data_in_log = FALSE
+    hc,
+    organism = "human",
+    control_keyword = "control",
+    variable_of_interest = "group",
+    min_nodes_number_for_network = 1,
+    min_nodes_number_for_cluster = 1,
+    range_GFC = 2,
+    layout_algorithm = "layout_with_stress",
+    data_in_log = FALSE
 )
 ```
 
@@ -163,11 +163,11 @@ that the next step scans.
 
 ```{r layer-settings}
 hc <- hc_set_layer_settings(
-  hc,
-  top_var = c(40, 40),
-  min_corr = c(0.5, 0.5),
-  range_cutoff_length = c(50, 50),
-  print_distribution_plots = c(FALSE, FALSE)
+    hc,
+    top_var = c(40, 40),
+    min_corr = c(0.5, 0.5),
+    range_cutoff_length = c(50, 50),
+    print_distribution_plots = c(FALSE, FALSE)
 )
 ```
 
@@ -257,10 +257,10 @@ this package is more stable than a single Leiden run.
 
 ```{r cluster, results = "hide", message = FALSE}
 hc <- hc_cluster_calculation(
-  hc,
-  cluster_algo = "cluster_leiden",
-  no_of_iterations = 5,
-  resolution = 1
+    hc,
+    cluster_algo = "cluster_leiden",
+    no_of_iterations = 5,
+    resolution = 1
 )
 ```
 
@@ -303,21 +303,29 @@ cutoff introduce, and is the stricter question.
 ```{r enrichment, results = "hide", message = FALSE}
 gmt <- file.path(tempdir(), "celltype_markers.gmt")
 writeLines(c(
-  paste(c("T cells", "-", "CD3D", "CD3E", "CD3G", "CD2", "CD28",
-          "LCK", "ZAP70", "IL7R", "CD7", "TRAC"), collapse = "\t"),
-  paste(c("B cells", "-", "CD19", "MS4A1", "CD79A", "CD79B", "BLNK",
-          "PAX5", "CR2", "FCRL1", "TNFRSF13B", "VPREB3"), collapse = "\t"),
-  paste(c("Monocytes", "-", "CD14", "LYZ", "FCN1", "VCAN", "S100A8",
-          "S100A9", "CSF1R", "ITGAM", "CD68", "FCGR3A"), collapse = "\t"),
-  paste(c("NK cells", "-", "NKG7", "GNLY", "KLRD1", "KLRF1", "PRF1",
-          "GZMB", "NCR1", "KLRC1", "FGFBP2", "SPON2"), collapse = "\t")
+    paste(c(
+        "T cells", "-", "CD3D", "CD3E", "CD3G", "CD2", "CD28",
+        "LCK", "ZAP70", "IL7R", "CD7", "TRAC"
+    ), collapse = "\t"),
+    paste(c(
+        "B cells", "-", "CD19", "MS4A1", "CD79A", "CD79B", "BLNK",
+        "PAX5", "CR2", "FCRL1", "TNFRSF13B", "VPREB3"
+    ), collapse = "\t"),
+    paste(c(
+        "Monocytes", "-", "CD14", "LYZ", "FCN1", "VCAN", "S100A8",
+        "S100A9", "CSF1R", "ITGAM", "CD68", "FCGR3A"
+    ), collapse = "\t"),
+    paste(c(
+        "NK cells", "-", "NKG7", "GNLY", "KLRD1", "KLRF1", "PRF1",
+        "GZMB", "NCR1", "KLRC1", "FGFBP2", "SPON2"
+    ), collapse = "\t")
 ), gmt)
 
 hc <- hc_functional_enrichment(
-  hc,
-  gene_sets = character(0),
-  custom_gmt_files = c(CellTypes = gmt),
-  universe = "network"
+    hc,
+    gene_sets = character(0),
+    custom_gmt_files = c(CellTypes = gmt),
+    universe = "network"
 )
 ```
 
@@ -347,11 +355,11 @@ because the model formula itself carries no layer term.
 
 ```{r module-significance, results = "hide", message = FALSE}
 hc <- hc_module_condition_significance(
-  hc,
-  condition_col = "group",
-  run_limma = FALSE,
-  standardize_modules = TRUE,
-  export_excel = FALSE
+    hc,
+    condition_col = "group",
+    run_limma = FALSE,
+    standardize_modules = TRUE,
+    export_excel = FALSE
 )
 ```
 
@@ -396,8 +404,10 @@ hc <- hc_find_hubs(hc, top = 5)
 ```
 
 ```{r hubs-result}
-vapply(hc_satellite(hc, "hub_out"), function(x) paste(x[[1]], collapse = ", "),
-       character(1))
+vapply(
+    hc_satellite(hc, "hub_out"), function(x) paste(x[[1]], collapse = ", "),
+    character(1)
+)
 ```
 
 The hubs of each module are exactly the markers of the corresponding cell
@@ -468,8 +478,8 @@ the top:
 
 ```{r copy-template, eval = FALSE}
 file.copy(
-  system.file("scripts", "workflows", "hcocena_main.Rmd", package = "hcocena"),
-  "hcocena_main.Rmd"
+    system.file("scripts", "workflows", "hcocena_main.Rmd", package = "hcocena"),
+    "hcocena_main.Rmd"
 )
 ```
 

@@ -62,11 +62,11 @@ setGeneric("hc_clusters", function(x) standardGeneric("hc_clusters"))
 #' @rdname hc_clusters
 #' @export
 setMethod("hc_clusters", "HCoCenaExperiment", function(x) {
-  if ("cluster_information" %in% base::names(x@integration@cluster)) {
-    x@integration@cluster[["cluster_information"]]
-  } else {
-    NULL
-  }
+    if ("cluster_information" %in% base::names(x@integration@cluster)) {
+        x@integration@cluster[["cluster_information"]]
+    } else {
+        NULL
+    }
 })
 
 #' Access the integrated network of an `HCoCenaExperiment`
@@ -103,13 +103,13 @@ setGeneric("hc_satellite", function(x, name = NULL) standardGeneric("hc_satellit
 #' @rdname hc_satellite
 #' @export
 setMethod("hc_satellite", "HCoCenaExperiment", function(x, name = NULL) {
-  if (base::is.null(name)) {
-    return(x@satellite)
-  }
-  if (!(base::is.character(name) && base::length(name) == 1L)) {
-    stop("`name` must be a single character string or NULL.", call. = FALSE)
-  }
-  if (name %in% base::names(x@satellite)) x@satellite[[name]] else NULL
+    if (base::is.null(name)) {
+        return(x@satellite)
+    }
+    if (!(base::is.character(name) && base::length(name) == 1L)) {
+        stop("`name` must be a single character string or NULL.", call. = FALSE)
+    }
+    if (name %in% base::names(x@satellite)) x@satellite[[name]] else NULL
 })
 
 #' Access the settings stored in an `HCoCenaExperiment`

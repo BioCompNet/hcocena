@@ -3037,6 +3037,10 @@ test_that("regression: stored plots do not carry a copy of the analysis object",
     hc <- suppressMessages(hc_functional_enrichment(hc,
         gene_sets = character(0), custom_gmt_files = c(CellTypes = gmt), universe = "network"
     ))
+    enr <- hc_satellite(hc, "enrichments")
+    expect_true(all(c("top_Celltypes", "all_enrichments_all_dbs", "significant_enrichments_all_dbs") %in% names(enr)))
+    expect_gt(nrow(as.data.frame(enr$significant_enrichments_all_dbs)), 0)
+    expect_false(is.null(hc_satellite(hc, "module_gene_list")))
 
     seen <- new.env()
     found <- 0L

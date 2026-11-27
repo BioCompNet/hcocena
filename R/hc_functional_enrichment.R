@@ -781,6 +781,190 @@
     }
 
     # Build a robust hCoCena heatmap matrix (rows = modules, columns = conditions).
+    block_out <- .hc_fe_module_heatmap(hcobject, all_clusters, cluster_info, col_order, gfc_colors_was_missing, gfc_colors, heatmap_order, heatmap_cluster_rows, clusters, heatmap_module_label_mode, font_module, heatmap_module_label_fontsize, enrichment_row_height_scale, overall_plot_scale, font_annotation, heatmap_show_gene_counts, cluster_columns, heatmap_column_label_fontsize, font_axis, gfc_scale_limits, gfc_scale_ticks, legend_fontsize, heatmap_show_row_dend, heatmap_show_column_dend)
+    cluster_order <- block_out$cluster_order
+    heatmap_mat <- block_out$heatmap_mat
+    module_label_map_current <- block_out$module_label_map_current
+    module_gene_list_tbl <- block_out$module_gene_list_tbl
+    label_fontsize <- block_out$label_fontsize
+    module_box_width_cm <- block_out$module_box_width_cm
+    shared_heatmap_line_lwd <- block_out$shared_heatmap_line_lwd
+    hc_body_w_mm <- block_out$hc_body_w_mm
+    hc_body_h_mm <- block_out$hc_body_h_mm
+    hc_ht <- block_out$hc_ht
+
+    build_enrichment_export <- function(res_list,
+                                        all_summary_tbl,
+                                        selected_summary_tbl,
+                                        significant_summary_tbl = NULL,
+                                        top_n = 5L,
+                                        module_gene_list_tbl = NULL) {
+        top_n <- .hc_first_numeric_value(.hc_as_integer_safely(top_n))
+        if (!base::is.finite(top_n) || top_n < 1) {
+            top_n <- 1L
+        }
+        selected_sheet_name <- base::paste0("top_", top_n, "_enrichments_summary")
+        export_tables <- list(
+            all_enrichments_summary = all_summary_tbl
+        )
+        export_tables[[selected_sheet_name]] <- selected_summary_tbl
+        if (!base::is.null(significant_summary_tbl)) {
+            export_tables <- base::c(
+                export_tables,
+                list(significant_enrichments_summary = significant_summary_tbl)
+            )
+        }
+        if (!base::is.null(module_gene_list_tbl)) {
+            export_tables <- base::c(
+                export_tables,
+                list(module_gene_list = module_gene_list_tbl)
+            )
+        }
+        if (base::length(res_list) > 0) {
+            export_tables <- base::c(export_tables, res_list)
+        } else {
+            export_tables <- base::c(export_tables, list(no_enrichment = base::data.frame()))
+        }
+        export_tables
+    }
+    enrichment_summary_columns <- c(
+        "database",
+        "cluster",
+        "module_label",
+        "rank",
+        "term",
+        # `p_adjusted` is the value the requested `padj` method produced and what
+        # the filtering uses; `q_storey` is clusterProfiler's Storey q-value where
+        # it could be computed; `qvalue` is kept as an alias of `p_adjusted` for
+        # compatibility. `padj_method` records which correction was applied.
+        "p_adjusted",
+        "padj_method",
+        "q_storey",
+        "qvalue",
+        "p.adjust",
+        "pvalue",
+        "GeneRatio",
+        "BgRatio",
+        "Count",
+        "geneID"
+    )
+    empty_enrichment_summary <- function() {
+        base::data.frame(
+            database = base::character(0),
+            cluster = base::character(0),
+            module_label = base::character(0),
+            rank = base::integer(0),
+            term = base::character(0),
+            p_adjusted = base::numeric(0),
+            padj_method = base::character(0),
+            q_storey = base::numeric(0),
+            qvalue = base::numeric(0),
+            p.adjust = base::numeric(0),
+            pvalue = base::numeric(0),
+            GeneRatio = base::character(0),
+            BgRatio = base::character(0),
+            Count = base::numeric(0),
+            geneID = base::character(0),
+            stringsAsFactors = FALSE
+        )
+    }
+    normalize_enrichment_summary <- function(rows_list, database_name, cluster_levels) {
+        if (base::length(rows_list) == 0) {
+            return(empty_enrichment_summary())
+        }
+        ordered_clusters <- cluster_levels[cluster_levels %in% base::names(rows_list)]
+        if (base::length(ordered_clusters) == 0) {
+            return(empty_enrichment_summary())
+        }
+        rows_list <- rows_list[ordered_clusters]
+        out <- base::do.call(base::rbind, rows_list)
+        out <- out[, base::intersect(
+            c(
+                "cluster",
+                "module_label",
+                "rank",
+                "Description",
+                "p_adjusted",
+                "padj_method",
+                "q_storey",
+                "qvalue",
+                "p.adjust",
+                "pvalue",
+                "GeneRatio",
+                "BgRatio",
+                "Count",
+                "geneID"
+            ),
+            base::colnames(out)
+        ), drop = FALSE]
+        if ("Description" %in% base::colnames(out)) {
+            base::colnames(out)[base::colnames(out) == "Description"] <- "term"
+        }
+        out$database <- database_name
+        if ("cluster" %in% base::colnames(out)) {
+            out$cluster <- base::factor(out$cluster, levels = cluster_levels)
+            out <- out[base::order(out$cluster, out$rank), , drop = FALSE]
+            out$cluster <- base::as.character(out$cluster)
+        }
+        missing_cols <- base::setdiff(enrichment_summary_columns, base::colnames(out))
+        if (base::length(missing_cols) > 0) {
+            for (mc in missing_cols) {
+                out[[mc]] <- NA
+            }
+        }
+        out <- out[, enrichment_summary_columns, drop = FALSE]
+        base::rownames(out) <- NULL
+        out
+    }
+    combine_summary_tables <- function(summary_list) {
+        combined <- empty_enrichment_summary()
+        if (base::length(summary_list) > 0) {
+            non_empty <- base::lapply(summary_list, function(x) {
+                if (base::is.null(x) || base::nrow(x) == 0) {
+                    return(NULL)
+                }
+                x
+            })
+            non_empty <- non_empty[!base::vapply(non_empty, base::is.null, FUN.VALUE = base::logical(1))]
+            if (base::length(non_empty) > 0) {
+                combined <- base::do.call(base::rbind, non_empty)
+                combined$cluster <- base::as.character(combined$cluster)
+                base::rownames(combined) <- NULL
+            }
+        }
+        combined
+    }
+    all_summary_all_dbs <- list()
+    selected_summary_all_dbs <- list()
+    significant_summary_all_dbs <- list()
+
+    # Perform the analysis for each of the selected gene sets
+    for (i in gene_sets) {
+        part_out <- .hc_fe_one_gene_set(i, supplementary_data, clusters, cluster_info, padj, universe, module_label_map_current, qval, cluster_order, top, consistent_terms, normalize_enrichment_summary, all_summary_all_dbs, selected_summary_all_dbs, significant_summary_all_dbs, hcobject, build_enrichment_export, module_gene_list_tbl, interleaved_mixed_term_order, maybe_wrap_labels, visual_max_label_chars, compute_term_label_fontsize, enrichment_label_fontsize, estimate_rotated_label_height_cm, heatmap_mat, q_to_sig_score, overall_plot_scale, label_fontsize, legend_fontsize, enrichment_column_spacing_scale, wrap_width_factor, enrichment_panel_compact_scale, enrichment_line_width_scale, hc_body_h_mm, enrichment_vertical_line_mode, heatmap_side, hc_ht, shared_heatmap_line_lwd, font_title, module_box_width_cm, heatmap_show_gene_counts, hc_body_w_mm, resolve_pdf_device_dim, pdf_width_input, pdf_height_input, pdf_pointsize, store_panel_objects, deep_clone)
+        all_summary_all_dbs <- part_out$all_summary_all_dbs
+        selected_summary_all_dbs <- part_out$selected_summary_all_dbs
+        significant_summary_all_dbs <- part_out$significant_summary_all_dbs
+        hcobject <- part_out$hcobject
+        row_color_by_name <- part_out$row_color_by_name
+    }
+
+    combined_all_summary <- combine_summary_tables(all_summary_all_dbs)
+    combined_selected_summary <- combine_summary_tables(selected_summary_all_dbs)
+    combined_significant_summary <- combine_summary_tables(significant_summary_all_dbs)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs_mixed"), NULL)
+
+    part <- .hc_fe_combined_panels(combined_selected_summary, cluster_order, interleaved_mixed_term_order, heatmap_mat, maybe_wrap_labels, visual_max_label_chars, compute_term_label_fontsize, enrichment_label_fontsize, estimate_rotated_label_height_cm, qval, q_to_sig_score, overall_plot_scale, label_fontsize, legend_fontsize, enrichment_column_spacing_scale, wrap_width_factor, enrichment_panel_compact_scale, enrichment_line_width_scale, shared_heatmap_line_lwd, hc_body_h_mm, db_header_fontsize, enrichment_vertical_line_mode, heatmap_side, hc_ht, font_title, module_box_width_cm, heatmap_show_gene_counts, hc_body_w_mm, hcobject, top, resolve_pdf_device_dim, pdf_width_input, pdf_height_input, pdf_pointsize, store_panel_objects, deep_clone, module_label_map_current, combined_all_summary, combined_significant_summary, module_gene_list_tbl)
+    row_color_by_name <- part$row_color_by_name
+    hcobject <- part$hcobject
+    .hc_legacy_out(hcobject, NULL)
+}
+
+#' Module heatmap (GFC per condition) shown next to the enrichment panels
+#' Part of .hc_functional_enrichment_driver().
+#' @noRd
+.hc_fe_module_heatmap <- function(hcobject, all_clusters, cluster_info, col_order, gfc_colors_was_missing, gfc_colors, heatmap_order, heatmap_cluster_rows, clusters, heatmap_module_label_mode, font_module, heatmap_module_label_fontsize, enrichment_row_height_scale, overall_plot_scale, font_annotation, heatmap_show_gene_counts, cluster_columns, heatmap_column_label_fontsize, font_axis, gfc_scale_limits, gfc_scale_ticks, legend_fontsize, heatmap_show_row_dend, heatmap_show_column_dend) {
+    on.exit(base::rm(hcobject), add = TRUE)
     cluster_calc <- hcobject[["integrated_output"]][["cluster_calc"]]
     heatmap_info <- .hc_heatmap_cache_info(cluster_calc)
     stored_hm <- heatmap_info$heatmap_obj
@@ -1316,726 +1500,135 @@
         title_gp = grid::gpar(fontsize = heatmap_column_fontsize, fontface = "bold")
     )
     hc_ht <- do.call(ComplexHeatmap::Heatmap, hc_ht_args)
-
-    build_enrichment_export <- function(res_list,
-                                        all_summary_tbl,
-                                        selected_summary_tbl,
-                                        significant_summary_tbl = NULL,
-                                        top_n = 5L,
-                                        module_gene_list_tbl = NULL) {
-        top_n <- .hc_first_numeric_value(.hc_as_integer_safely(top_n))
-        if (!base::is.finite(top_n) || top_n < 1) {
-            top_n <- 1L
-        }
-        selected_sheet_name <- base::paste0("top_", top_n, "_enrichments_summary")
-        export_tables <- list(
-            all_enrichments_summary = all_summary_tbl
-        )
-        export_tables[[selected_sheet_name]] <- selected_summary_tbl
-        if (!base::is.null(significant_summary_tbl)) {
-            export_tables <- base::c(
-                export_tables,
-                list(significant_enrichments_summary = significant_summary_tbl)
-            )
-        }
-        if (!base::is.null(module_gene_list_tbl)) {
-            export_tables <- base::c(
-                export_tables,
-                list(module_gene_list = module_gene_list_tbl)
-            )
-        }
-        if (base::length(res_list) > 0) {
-            export_tables <- base::c(export_tables, res_list)
-        } else {
-            export_tables <- base::c(export_tables, list(no_enrichment = base::data.frame()))
-        }
-        export_tables
-    }
-    enrichment_summary_columns <- c(
-        "database",
-        "cluster",
-        "module_label",
-        "rank",
-        "term",
-        # `p_adjusted` is the value the requested `padj` method produced and what
-        # the filtering uses; `q_storey` is clusterProfiler's Storey q-value where
-        # it could be computed; `qvalue` is kept as an alias of `p_adjusted` for
-        # compatibility. `padj_method` records which correction was applied.
-        "p_adjusted",
-        "padj_method",
-        "q_storey",
-        "qvalue",
-        "p.adjust",
-        "pvalue",
-        "GeneRatio",
-        "BgRatio",
-        "Count",
-        "geneID"
+    list(
+        cluster_order = cluster_order,
+        heatmap_mat = heatmap_mat,
+        module_label_map_current = module_label_map_current,
+        module_gene_list_tbl = module_gene_list_tbl,
+        label_fontsize = label_fontsize,
+        module_box_width_cm = module_box_width_cm,
+        shared_heatmap_line_lwd = shared_heatmap_line_lwd,
+        hc_body_w_mm = hc_body_w_mm,
+        hc_body_h_mm = hc_body_h_mm,
+        hc_ht = hc_ht
     )
-    empty_enrichment_summary <- function() {
-        base::data.frame(
-            database = base::character(0),
-            cluster = base::character(0),
-            module_label = base::character(0),
-            rank = base::integer(0),
-            term = base::character(0),
-            p_adjusted = base::numeric(0),
-            padj_method = base::character(0),
-            q_storey = base::numeric(0),
-            qvalue = base::numeric(0),
-            p.adjust = base::numeric(0),
-            pvalue = base::numeric(0),
-            GeneRatio = base::character(0),
-            BgRatio = base::character(0),
-            Count = base::numeric(0),
-            geneID = base::character(0),
-            stringsAsFactors = FALSE
-        )
-    }
-    normalize_enrichment_summary <- function(rows_list, database_name, cluster_levels) {
-        if (base::length(rows_list) == 0) {
-            return(empty_enrichment_summary())
-        }
-        ordered_clusters <- cluster_levels[cluster_levels %in% base::names(rows_list)]
-        if (base::length(ordered_clusters) == 0) {
-            return(empty_enrichment_summary())
-        }
-        rows_list <- rows_list[ordered_clusters]
-        out <- base::do.call(base::rbind, rows_list)
-        out <- out[, base::intersect(
-            c(
-                "cluster",
-                "module_label",
-                "rank",
-                "Description",
-                "p_adjusted",
-                "padj_method",
-                "q_storey",
-                "qvalue",
-                "p.adjust",
-                "pvalue",
-                "GeneRatio",
-                "BgRatio",
-                "Count",
-                "geneID"
-            ),
-            base::colnames(out)
-        ), drop = FALSE]
-        if ("Description" %in% base::colnames(out)) {
-            base::colnames(out)[base::colnames(out) == "Description"] <- "term"
-        }
-        out$database <- database_name
-        if ("cluster" %in% base::colnames(out)) {
-            out$cluster <- base::factor(out$cluster, levels = cluster_levels)
-            out <- out[base::order(out$cluster, out$rank), , drop = FALSE]
-            out$cluster <- base::as.character(out$cluster)
-        }
-        missing_cols <- base::setdiff(enrichment_summary_columns, base::colnames(out))
-        if (base::length(missing_cols) > 0) {
-            for (mc in missing_cols) {
-                out[[mc]] <- NA
-            }
-        }
-        out <- out[, enrichment_summary_columns, drop = FALSE]
-        base::rownames(out) <- NULL
-        out
-    }
-    combine_summary_tables <- function(summary_list) {
-        combined <- empty_enrichment_summary()
-        if (base::length(summary_list) > 0) {
-            non_empty <- base::lapply(summary_list, function(x) {
-                if (base::is.null(x) || base::nrow(x) == 0) {
-                    return(NULL)
-                }
-                x
-            })
-            non_empty <- non_empty[!base::vapply(non_empty, base::is.null, FUN.VALUE = base::logical(1))]
-            if (base::length(non_empty) > 0) {
-                combined <- base::do.call(base::rbind, non_empty)
-                combined$cluster <- base::as.character(combined$cluster)
-                base::rownames(combined) <- NULL
-            }
-        }
-        combined
-    }
-    all_summary_all_dbs <- list()
-    selected_summary_all_dbs <- list()
-    significant_summary_all_dbs <- list()
+}
 
-    # Perform the analysis for each of the selected gene sets
-    for (i in gene_sets) {
-        i_title <- base::as.character(i)
-        if (i_title %in% base::names(supplementary_data)) {
-            top_enr <- list()
-            res <- list()
-            all_rows <- list()
-            selected_rows <- list()
-            significant_rows <- list()
+#' Enrichment, tables and panel for one gene-set database
+#' Part of .hc_functional_enrichment_driver(); called once per database.
+#' @noRd
+.hc_fe_one_gene_set <- function(i, supplementary_data, clusters, cluster_info, padj, universe, module_label_map_current, qval, cluster_order, top, consistent_terms, normalize_enrichment_summary, all_summary_all_dbs, selected_summary_all_dbs, significant_summary_all_dbs, hcobject, build_enrichment_export, module_gene_list_tbl, interleaved_mixed_term_order, maybe_wrap_labels, visual_max_label_chars, compute_term_label_fontsize, enrichment_label_fontsize, estimate_rotated_label_height_cm, heatmap_mat, q_to_sig_score, overall_plot_scale, label_fontsize, legend_fontsize, enrichment_column_spacing_scale, wrap_width_factor, enrichment_panel_compact_scale, enrichment_line_width_scale, hc_body_h_mm, enrichment_vertical_line_mode, heatmap_side, hc_ht, shared_heatmap_line_lwd, font_title, module_box_width_cm, heatmap_show_gene_counts, hc_body_w_mm, resolve_pdf_device_dim, pdf_width_input, pdf_height_input, pdf_pointsize, store_panel_objects, deep_clone) {
+    on.exit(base::rm(hcobject), add = TRUE)
+    i_title <- base::as.character(i)
+    if (i_title %in% base::names(supplementary_data)) {
+        top_enr <- list()
+        res <- list()
+        all_rows <- list()
+        selected_rows <- list()
+        significant_rows <- list()
 
-            # Perform the enrichment for each of the clusters
-            for (c in clusters) {
-                genes <- dplyr::filter(cluster_info, color == c) %>%
-                    dplyr::pull(., "gene_n") %>%
-                    base::strsplit(split = ",") %>%
-                    base::unlist()
+        # Perform the enrichment for each of the clusters
+        for (c in clusters) {
+            genes <- dplyr::filter(cluster_info, color == c) %>%
+                dplyr::pull(., "gene_n") %>%
+                base::strsplit(split = ",") %>%
+                base::unlist()
 
-                enrich <- clusterProfiler::enricher(
-                    gene = genes,
-                    TERM2GENE = supplementary_data[[i_title]],
-                    pvalueCutoff = 1,
-                    qvalueCutoff = 1,
-                    pAdjustMethod = padj,
-                    universe = universe
-                )
-
-                if (!base::is.null(enrich) && !base::is.null(enrich@result) && base::nrow(enrich@result) > 0) {
-                    tmp_all <- enrich@result
-                    # Three different quantities used to share two column names here.
-                    #
-                    # clusterProfiler returns `pvalue`, `p.adjust` (corrected by the
-                    # requested `pAdjustMethod`) and `qvalue` (a Storey q-value from the
-                    # qvalue package, computed independently of that method). Everything
-                    # downstream keyed off `qvalue`, so the user's `padj` choice had no
-                    # effect on which terms were called significant - and `qvalue` is NA
-                    # whenever the p-value distribution is too degenerate to fit pi0,
-                    # which silently dropped every term for small gene-set collections.
-                    #
-                    # `p_adjusted` now carries the value the requested method produced
-                    # and is what the filtering and ranking use; `q_storey` keeps the
-                    # Storey q-value where it exists; `padj_method` records which
-                    # correction was applied. `qvalue` stays as an alias of `p_adjusted`
-                    # so existing scripts, exports and the cell-type annotation keep
-                    # working, and is documented as such.
-                    if ("qvalue" %in% base::colnames(tmp_all)) {
-                        tmp_all$q_storey <- .hc_as_numeric_safely(tmp_all$qvalue)
-                    } else {
-                        tmp_all$q_storey <- NA_real_
-                    }
-                    tmp_all$p_adjusted <- if ("p.adjust" %in% base::colnames(tmp_all)) {
-                        .hc_as_numeric_safely(tmp_all$p.adjust)
-                    } else {
-                        .hc_as_numeric_safely(tmp_all$pvalue)
-                    }
-                    tmp_all$padj_method <- base::as.character(padj)
-                    tmp_all$qvalue <- tmp_all$p_adjusted
-                    tmp_all <- tmp_all[base::order(tmp_all$qvalue, tmp_all$p.adjust, tmp_all$pvalue, tmp_all$Description), , drop = FALSE]
-                    tmp_all$cluster <- c
-                    tmp_all$module_label <- module_label_map_current[[c]]
-                    tmp_all$rank <- base::seq_len(base::nrow(tmp_all))
-                    all_rows[[c]] <- tmp_all
-                    res[[c]] <- tmp_all
-
-                    tmp_significant <- tmp_all
-                    tmp_significant <- tmp_significant[!base::is.na(tmp_significant$qvalue) & tmp_significant$qvalue <= qval, , drop = FALSE]
-                    if (base::nrow(tmp_significant) > 0) {
-                        tmp_significant <- tmp_significant[base::order(tmp_significant$qvalue, tmp_significant$p.adjust, tmp_significant$pvalue, tmp_significant$Description), , drop = FALSE]
-                        tmp_significant$rank <- base::seq_len(base::nrow(tmp_significant))
-                        significant_rows[[c]] <- tmp_significant
-                    }
-                }
-            }
-
-            plot_cluster_order <- cluster_order
-            selection_info <- .hc_select_enrichment_rows(
-                significant_rows = significant_rows,
-                top = top,
-                cluster_levels = plot_cluster_order,
-                consistent_terms = consistent_terms
-            )
-            selected_rows <- selection_info$selected_rows
-            top_enr <- selection_info$top_enr
-
-            all_summary <- normalize_enrichment_summary(
-                rows_list = all_rows,
-                database_name = i_title,
-                cluster_levels = plot_cluster_order
-            )
-            selected_summary <- normalize_enrichment_summary(
-                rows_list = selected_rows,
-                database_name = i_title,
-                cluster_levels = plot_cluster_order
-            )
-            significant_summary <- normalize_enrichment_summary(
-                rows_list = significant_rows,
-                database_name = i_title,
-                cluster_levels = plot_cluster_order
-            )
-            all_summary_all_dbs[[i_title]] <- all_summary
-            selected_summary_all_dbs[[i_title]] <- selected_summary
-            significant_summary_all_dbs[[i_title]] <- significant_summary
-
-            if (base::length(top_enr) == 0) {
-                output <- list(
-                    p = NULL,
-                    result = base::data.frame(),
-                    enrichment = res,
-                    all_enrichments = all_summary,
-                    selected_enrichments = selected_summary,
-                    significant_enrichments = significant_summary
-                )
-                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
-                .hc_write_xlsx_atomic(
-                    x = build_enrichment_export(
-                        res_list = res,
-                        all_summary_tbl = all_summary,
-                        selected_summary_tbl = selected_summary,
-                        significant_summary_tbl = significant_summary,
-                        top_n = top,
-                        module_gene_list_tbl = module_gene_list_tbl
-                    ),
-                    file = base::paste0(
-                        hcobject[["working_directory"]][["dir_output"]],
-                        hcobject[["global_settings"]][["save_folder"]],
-                        "/Enrichment_",
-                        i_title,
-                        ".xlsx"
-                    ),
-                    overwrite = TRUE
-                )
-                warning(
-                    "No significant enriched terms found for database: ",
-                    i_title,
-                    ". Exported all enrichment terms to Excel."
-                )
-                next
-            }
-
-            max_terms <- base::max(base::lengths(top_enr))
-            top_enr_matrix <- base::do.call(
-                base::cbind,
-                base::lapply(plot_cluster_order, function(cl) {
-                    x <- top_enr[[cl]]
-                    if (base::length(x) < max_terms) {
-                        x <- base::c(x, base::rep(NA_character_, max_terms - base::length(x)))
-                    }
-                    x
-                })
-            )
-            if (base::is.null(base::dim(top_enr_matrix))) {
-                top_enr_matrix <- base::matrix(top_enr_matrix, ncol = 1)
-            }
-            base::colnames(top_enr_matrix) <- plot_cluster_order
-            top_enr_out <- top_enr_matrix %>% base::as.data.frame(stringsAsFactors = FALSE)
-
-            ggplot_df <- base::do.call(
-                base::rbind,
-                base::lapply(plot_cluster_order, function(cl) {
-                    terms <- top_enr_matrix[, cl]
-                    terms <- terms[!base::is.na(terms)]
-                    if (base::length(terms) == 0) {
-                        return(NULL)
-                    }
-                    base::data.frame(
-                        terms = terms,
-                        cluster = cl,
-                        stringsAsFactors = FALSE
-                    )
-                })
+            enrich <- clusterProfiler::enricher(
+                gene = genes,
+                TERM2GENE = supplementary_data[[i_title]],
+                pvalueCutoff = 1,
+                qvalueCutoff = 1,
+                pAdjustMethod = padj,
+                universe = universe
             )
 
-            if (base::is.null(ggplot_df) || base::nrow(ggplot_df) == 0) {
-                output <- list(
-                    p = NULL,
-                    result = top_enr_out,
-                    enrichment = res,
-                    all_enrichments = all_summary,
-                    selected_enrichments = selected_summary,
-                    significant_enrichments = significant_summary
-                )
-                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
-                .hc_write_xlsx_atomic(
-                    x = build_enrichment_export(
-                        res_list = res,
-                        all_summary_tbl = all_summary,
-                        selected_summary_tbl = selected_summary,
-                        significant_summary_tbl = significant_summary,
-                        top_n = top,
-                        module_gene_list_tbl = module_gene_list_tbl
-                    ),
-                    file = base::paste0(
-                        hcobject[["working_directory"]][["dir_output"]],
-                        hcobject[["global_settings"]][["save_folder"]],
-                        "/Enrichment_",
-                        i_title,
-                        ".xlsx"
-                    ),
-                    overwrite = TRUE
-                )
-                next
-            }
-
-            ggplot_df$cluster <- base::factor(ggplot_df$cluster, levels = plot_cluster_order)
-            ggplot_df <- ggplot_df[stats::complete.cases(ggplot_df), ] %>% dplyr::arrange(cluster)
-            term_levels <- base::unique(base::as.character(ggplot_df$terms))
-            # Apply the same smart ordering logic used in mixed all-DB plots.
-            # For single DB plots, this still gives a module-aware, significance-aware term order.
-            term_order_df <- selected_summary
-            if (base::nrow(term_order_df) > 0 &&
-                all(c("database", "cluster", "term", "qvalue", "rank") %in% base::colnames(term_order_df))) {
-                term_order_df <- term_order_df[
-                    !base::is.na(term_order_df$term) & term_order_df$term != "", ,
-                    drop = FALSE
-                ]
-                term_order_df$term_with_db <- base::as.character(term_order_df$term)
-                ordered_terms <- interleaved_mixed_term_order(
-                    plot_df = term_order_df,
-                    cluster_levels = cluster_order
-                )
-                ordered_terms <- ordered_terms[ordered_terms %in% term_levels]
-                term_levels <- base::c(ordered_terms, base::setdiff(term_levels, ordered_terms))
-            }
-            term_levels_display <- maybe_wrap_labels(term_levels)
-            max_term_chars <- visual_max_label_chars(term_levels_display)
-            term_label_fontsize <- compute_term_label_fontsize(max_term_chars)
-            if (!base::is.null(enrichment_label_fontsize)) {
-                term_label_fontsize <- base::as.numeric(enrichment_label_fontsize)
-            }
-            enrichment_colname_max_cm <- estimate_rotated_label_height_cm(
-                labels = term_levels_display,
-                font_size = term_label_fontsize,
-                min_cm = 4.8,
-                max_cm = 11.0,
-                extra_cm = 0.10
-            )
-            row_names_for_enrichment <- base::rownames(heatmap_mat)
-            row_name_by_cluster <- stats::setNames(row_names_for_enrichment, cluster_order)
-            row_color_by_name <- stats::setNames(cluster_order, row_names_for_enrichment)
-
-            enrich_mat <- base::matrix(
-                NA_real_,
-                nrow = base::length(row_names_for_enrichment),
-                ncol = base::length(term_levels),
-                dimnames = list(row_names_for_enrichment, term_levels)
-            )
-            enrich_q_mat <- base::matrix(
-                NA_real_,
-                nrow = base::length(row_names_for_enrichment),
-                ncol = base::length(term_levels),
-                dimnames = list(row_names_for_enrichment, term_levels)
-            )
-            q_lookup <- list()
-            for (cl in plot_cluster_order) {
-                cl_res <- selected_rows[[cl]]
-                if (base::is.null(cl_res) || base::nrow(cl_res) == 0) {
-                    next
-                }
-                cl_res <- cl_res[, c("Description", "qvalue"), drop = FALSE]
-                q_lookup[[cl]] <- stats::setNames(cl_res$qvalue, cl_res$Description)
-            }
-            for (r in base::seq_len(base::nrow(ggplot_df))) {
-                cl <- base::as.character(ggplot_df$cluster[r])
-                tr <- base::as.character(ggplot_df$terms[r])
-                rn <- row_name_by_cluster[[cl]]
-                if (!base::is.null(rn) && !base::is.na(rn) && rn %in% base::rownames(enrich_mat) && tr %in% base::colnames(enrich_mat)) {
-                    enrich_mat[rn, tr] <- 1
-                    qv <- NA_real_
-                    if (!base::is.null(q_lookup[[cl]]) && tr %in% base::names(q_lookup[[cl]])) {
-                        qv <- q_lookup[[cl]][[tr]]
-                    }
-                    enrich_q_mat[rn, tr] <- qv
-                }
-            }
-            row_has_hits <- base::rowSums(!base::is.na(enrich_mat)) > 0
-            row_has_hits_map <- stats::setNames(row_has_hits, base::rownames(enrich_mat))
-            col_has_hits <- base::colSums(!base::is.na(enrich_mat)) > 0
-            term_line_color <- base::rep("grey70", base::ncol(enrich_mat))
-            base::names(term_line_color) <- base::colnames(enrich_mat)
-            if (base::ncol(enrich_mat) > 0) {
-                for (jj in base::seq_len(base::ncol(enrich_mat))) {
-                    hit_rows <- which(!base::is.na(enrich_mat[, jj]))
-                    if (base::length(hit_rows) == 0) {
-                        next
-                    }
-                    first_hit_row <- base::rownames(enrich_mat)[hit_rows[1]]
-                    row_col <- row_color_by_name[[first_hit_row]]
-                    if (!base::is.null(row_col) && !base::is.na(row_col)) {
-                        term_line_color[jj] <- row_col
-                    }
-                }
-            }
-            q_legend_breaks <- base::c(qval, qval / 5, qval / 25)
-            q_legend_breaks[q_legend_breaks <= 0] <- qval
-            # Keep legend in low -> high significance direction.
-            q_legend_breaks <- base::sort(base::unique(q_legend_breaks), decreasing = TRUE)
-            q_legend_breaks <- q_legend_breaks[q_legend_breaks <= qval]
-            if (base::length(q_legend_breaks) == 0) {
-                q_legend_breaks <- qval
-            }
-            sig_scores <- base::vapply(q_legend_breaks, q_to_sig_score, FUN.VALUE = base::numeric(1))
-            sig_sizes_mm <- (2.8 + (2.6 * sig_scores)) * overall_plot_scale
-            sig_level_names <- if (base::length(q_legend_breaks) == 1) {
-                "Low"
-            } else if (base::length(q_legend_breaks) == 2) {
-                c("Low", "High")
-            } else if (base::length(q_legend_breaks) == 3) {
-                c("Low", "Medium", "High")
-            } else {
-                base::c("Low", "Medium", "High", base::rep("Very high", base::length(q_legend_breaks) - 3))
-            }
-            sig_labels <- base::paste0(
-                sig_level_names,
-                "\n(q <= ",
-                format(q_legend_breaks, digits = 2, scientific = TRUE),
-                ")"
-            )
-            sig_legend_graphics <- base::lapply(sig_sizes_mm, function(sz) {
-                force(sz)
-                function(x, y, w, h) {
-                    grid::grid.points(
-                        x = x,
-                        y = y,
-                        pch = 16,
-                        size = grid::unit(sz * 0.66, "mm"),
-                        gp = grid::gpar(col = "grey30")
-                    )
-                }
-            })
-            # Match enrichment-significance legend text size to module labels (M1, M2, ...).
-            sig_legend_label_fontsize <- base::max(5.2, label_fontsize * 0.88)
-            sig_legend_title_fontsize <- base::max(sig_legend_label_fontsize, label_fontsize * 0.94 + 0.6)
-            if (!base::is.null(legend_fontsize)) {
-                sig_legend_label_fontsize <- base::as.numeric(legend_fontsize)
-                sig_legend_title_fontsize <- base::as.numeric(legend_fontsize) + 0.8
-            }
-            sig_legend <- ComplexHeatmap::Legend(
-                title = "Enrichment\nsignificance",
-                labels = sig_labels,
-                labels_gp = grid::gpar(fontsize = sig_legend_label_fontsize, col = "grey20"),
-                title_gp = grid::gpar(fontsize = sig_legend_title_fontsize, fontface = "bold", col = "grey20"),
-                graphics = sig_legend_graphics,
-                gap = grid::unit(0.8, "mm")
-            )
-            n_enrich_cols <- base::ncol(enrich_mat)
-            enrich_cell_w_mm_base <- if (n_enrich_cols <= 8) {
-                8.2
-            } else if (n_enrich_cols <= 14) {
-                7.0
-            } else if (n_enrich_cols <= 22) {
-                6.0
-            } else {
-                5.2
-            }
-            enrich_cell_w_mm <- enrich_cell_w_mm_base * enrichment_column_spacing_scale
-            enrich_cell_w_mm <- base::max(2.8, base::min(9.0, enrich_cell_w_mm))
-            enrich_cell_w_mm <- enrich_cell_w_mm * wrap_width_factor(term_levels_display)
-            enrich_cell_w_mm <- base::max(2.8, base::min(18.0, enrich_cell_w_mm))
-            enrich_cell_w_mm <- enrich_cell_w_mm * overall_plot_scale
-            enrich_cell_w_mm <- enrich_cell_w_mm * enrichment_panel_compact_scale
-            enrichment_body_w_mm <- base::max(24, n_enrich_cols * enrich_cell_w_mm)
-            line_width_scale <- base::max(0.2, base::min(4, enrichment_line_width_scale))
-            lwd_row <- 1.1 * line_width_scale
-            lwd_vertical <- 0.9 * line_width_scale
-
-            enrichment_ht <- ComplexHeatmap::Heatmap(
-                enrich_mat,
-                name = "enrichment",
-                col = c("1" = "white"),
-                na_col = "white",
-                show_heatmap_legend = FALSE,
-                cluster_rows = FALSE,
-                cluster_columns = FALSE,
-                border = FALSE,
-                show_row_names = FALSE,
-                show_column_names = TRUE,
-                column_names_rot = 90,
-                column_labels = term_levels_display,
-                column_names_gp = grid::gpar(fontsize = term_label_fontsize),
-                column_names_max_height = grid::unit(enrichment_colname_max_cm, "cm"),
-                width = grid::unit(enrichment_body_w_mm, "mm"),
-                height = grid::unit(hc_body_h_mm, "mm"),
-                rect_gp = grid::gpar(col = NA),
-                cell_fun = function(j, i, x, y, w, h, fill) {
-                    if (enrichment_vertical_line_mode == "full" && i == 1 && isTRUE(col_has_hits[j])) {
-                        grid::grid.lines(
-                            x = base::c(x, x),
-                            y = base::c(grid::unit(0, "npc"), grid::unit(1, "npc")),
-                            gp = grid::gpar(col = term_line_color[j], lwd = lwd_vertical, alpha = 0.4)
-                        )
-                    }
-                    row_name <- base::rownames(enrich_mat)[i]
-                    row_col <- row_color_by_name[[row_name]]
-                    row_has_hit <- row_has_hits_map[[row_name]]
-                    if (base::is.null(row_has_hit) || isFALSE(row_has_hit)) {
-                        row_col <- "grey75"
-                        line_alpha <- 0.35
-                    } else {
-                        if (base::is.null(row_col) || base::is.na(row_col)) {
-                            row_col <- "grey70"
-                        }
-                        line_alpha <- 0.5
-                    }
-                    grid::grid.lines(
-                        x = base::c(x - w * 0.5, x + w * 0.5),
-                        y = base::c(y, y),
-                        gp = grid::gpar(col = row_col, lwd = lwd_row, alpha = line_alpha)
-                    )
-                    if (!base::is.na(enrich_mat[i, j])) {
-                        qv <- enrich_q_mat[i, j]
-                        sig_score <- q_to_sig_score(qv)
-                        point_size_mm <- (2.8 + (2.6 * sig_score)) * overall_plot_scale
-                        if (enrichment_vertical_line_mode == "to_term") {
-                            grid::grid.lines(
-                                x = base::c(x, x),
-                                y = base::c(y, grid::unit(0, "npc")),
-                                gp = grid::gpar(col = row_col, lwd = lwd_vertical, alpha = 0.42)
-                            )
-                        }
-                        grid::grid.points(
-                            x = x,
-                            y = y,
-                            pch = 16,
-                            size = grid::unit(point_size_mm, "mm"),
-                            gp = grid::gpar(col = row_col, alpha = 0.92)
-                        )
-                    }
-                }
-            )
-
-            cp <- if (heatmap_side == "left") {
-                hc_ht + enrichment_ht
-            } else {
-                enrichment_ht + hc_ht
-            }
-            panel_border_gp <- grid::gpar(col = "black", fill = NA, lwd = shared_heatmap_line_lwd)
-            sig_legend_width_mm <- grid::convertWidth(
-                grid::grobWidth(sig_legend@grob),
-                "mm",
-                valueOnly = TRUE
-            )
-            panel_title_default_offset_mm <- 2.8 * overall_plot_scale
-            panel_title_top_padding_mm <- base::max(
-                6 * overall_plot_scale,
-                panel_title_default_offset_mm +
-                    (font_title * 25.4 / 72) +
-                    (2.0 * overall_plot_scale)
-            )
-            draw_padding_mm <- c(
-                14 * overall_plot_scale,
-                6 * overall_plot_scale,
-                panel_title_top_padding_mm,
-                base::max(22, sig_legend_width_mm + 20) * overall_plot_scale
-            )
-            draw_padding <- grid::unit(draw_padding_mm, "mm")
-            draw_with_body_borders <- function(ht_obj,
-                                               panel_title = NULL,
-                                               panel_title_target = "enrichment",
-                                               panel_title_slice = 1L,
-                                               ...) {
-                drawn_ht <- ComplexHeatmap::draw(
-                    ht_obj,
-                    newpage = TRUE,
-                    merge_legends = TRUE,
-                    annotation_legend_list = list(sig_legend),
-                    annotation_legend_side = "right",
-                    heatmap_legend_side = "right",
-                    show_annotation_legend = TRUE,
-                    show_heatmap_legend = TRUE,
-                    ...
-                )
-                border_targets <- base::unique(base::c("enrichment", panel_title_target))
-                for (nm in border_targets) {
-                    try(
-                        ComplexHeatmap::decorate_heatmap_body(nm, {
-                            # Draw border slightly inset so PDF viewport clipping does not trim the top edge.
-                            grid::grid.rect(
-                                x = grid::unit(0.5, "npc"),
-                                y = grid::unit(0.5, "npc"),
-                                width = grid::unit(0.996, "npc"),
-                                height = grid::unit(0.996, "npc"),
-                                gp = panel_border_gp
-                            )
-                        }),
-                        silent = TRUE
-                    )
-                }
-                if (!base::is.null(panel_title) &&
-                    base::is.character(panel_title) &&
-                    base::length(panel_title) == 1 &&
-                    !base::is.na(panel_title) &&
-                    base::nzchar(panel_title)) {
-                    panel_title_slice <- .hc_first_numeric_value(.hc_as_integer_safely(panel_title_slice))
-                    if (!base::is.finite(panel_title_slice) || panel_title_slice < 1) {
-                        panel_title_slice <- 1L
-                    }
-                    try(
-                        ComplexHeatmap::decorate_heatmap_body(panel_title_target, slice = panel_title_slice, {
-                            grid::grid.text(
-                                label = panel_title,
-                                x = grid::unit(0.5, "npc"),
-                                y = grid::unit(1, "npc") + grid::unit(2.8 * overall_plot_scale, "mm"),
-                                just = c("center", "bottom"),
-                                gp = grid::gpar(fontsize = font_title, fontface = "bold")
-                            )
-                        }),
-                        silent = TRUE
-                    )
-                }
-                invisible(drawn_ht)
-            }
-            pdf_height <- base::max(
-                8.8,
-                base::min(
-                    24.0,
-                    (
-                        hc_body_h_mm +
-                            base::max(20, enrichment_colname_max_cm * 10) +
-                            46
-                    ) / 25.4
-                )
-            )
-            hc_annotation_extra_mm <- (module_box_width_cm * 10) +
-                (if (heatmap_show_gene_counts) {
-                    14 * overall_plot_scale
+            if (!base::is.null(enrich) && !base::is.null(enrich@result) && base::nrow(enrich@result) > 0) {
+                tmp_all <- enrich@result
+                # Three different quantities used to share two column names here.
+                #
+                # clusterProfiler returns `pvalue`, `p.adjust` (corrected by the
+                # requested `pAdjustMethod`) and `qvalue` (a Storey q-value from the
+                # qvalue package, computed independently of that method). Everything
+                # downstream keyed off `qvalue`, so the user's `padj` choice had no
+                # effect on which terms were called significant - and `qvalue` is NA
+                # whenever the p-value distribution is too degenerate to fit pi0,
+                # which silently dropped every term for small gene-set collections.
+                #
+                # `p_adjusted` now carries the value the requested method produced
+                # and is what the filtering and ranking use; `q_storey` keeps the
+                # Storey q-value where it exists; `padj_method` records which
+                # correction was applied. `qvalue` stays as an alias of `p_adjusted`
+                # so existing scripts, exports and the cell-type annotation keep
+                # working, and is documented as such.
+                if ("qvalue" %in% base::colnames(tmp_all)) {
+                    tmp_all$q_storey <- .hc_as_numeric_safely(tmp_all$qvalue)
                 } else {
-                    2
-                }) +
-                (2 * overall_plot_scale)
-            pdf_width <- base::max(
-                10.0,
-                base::min(
-                    38.0,
-                    (
-                        hc_body_w_mm +
-                            hc_annotation_extra_mm +
-                            enrichment_body_w_mm +
-                            sig_legend_width_mm +
-                            42
-                    ) / 25.4
-                )
-            )
-
-            panel_export_files <- .hc_export_single_page_plot(
-                file = base::paste0(
-                    hcobject[["working_directory"]][["dir_output"]],
-                    hcobject[["global_settings"]][["save_folder"]],
-                    "/Enrichment_",
-                    i_title,
-                    "_top_",
-                    top,
-                    ".pdf"
-                ),
-                width = resolve_pdf_device_dim(pdf_width_input, pdf_width),
-                height = resolve_pdf_device_dim(pdf_height_input, pdf_height),
-                pointsize = pdf_pointsize,
-                res = 300,
-                draw_fun = function() {
-                    draw_with_body_borders(
-                        cp,
-                        panel_title = base::paste0(i_title, " enrichment"),
-                        panel_title_target = "enrichment",
-                        panel_title_slice = 1L,
-                        padding = draw_padding
-                    )
+                    tmp_all$q_storey <- NA_real_
                 }
-            )
-            cp_w_lgd <- draw_with_body_borders(
-                cp,
-                panel_title = base::paste0(i_title, " enrichment"),
-                panel_title_target = "enrichment",
-                panel_title_slice = 1L,
-                padding = draw_padding
-            )
+                tmp_all$p_adjusted <- if ("p.adjust" %in% base::colnames(tmp_all)) {
+                    .hc_as_numeric_safely(tmp_all$p.adjust)
+                } else {
+                    .hc_as_numeric_safely(tmp_all$pvalue)
+                }
+                tmp_all$padj_method <- base::as.character(padj)
+                tmp_all$qvalue <- tmp_all$p_adjusted
+                tmp_all <- tmp_all[base::order(tmp_all$qvalue, tmp_all$p.adjust, tmp_all$pvalue, tmp_all$Description), , drop = FALSE]
+                tmp_all$cluster <- c
+                tmp_all$module_label <- module_label_map_current[[c]]
+                tmp_all$rank <- base::seq_len(base::nrow(tmp_all))
+                all_rows[[c]] <- tmp_all
+                res[[c]] <- tmp_all
 
+                tmp_significant <- tmp_all
+                tmp_significant <- tmp_significant[!base::is.na(tmp_significant$qvalue) & tmp_significant$qvalue <= qval, , drop = FALSE]
+                if (base::nrow(tmp_significant) > 0) {
+                    tmp_significant <- tmp_significant[base::order(tmp_significant$qvalue, tmp_significant$p.adjust, tmp_significant$pvalue, tmp_significant$Description), , drop = FALSE]
+                    tmp_significant$rank <- base::seq_len(base::nrow(tmp_significant))
+                    significant_rows[[c]] <- tmp_significant
+                }
+            }
+        }
+
+        plot_cluster_order <- cluster_order
+        selection_info <- .hc_select_enrichment_rows(
+            significant_rows = significant_rows,
+            top = top,
+            cluster_levels = plot_cluster_order,
+            consistent_terms = consistent_terms
+        )
+        selected_rows <- selection_info$selected_rows
+        top_enr <- selection_info$top_enr
+
+        all_summary <- normalize_enrichment_summary(
+            rows_list = all_rows,
+            database_name = i_title,
+            cluster_levels = plot_cluster_order
+        )
+        selected_summary <- normalize_enrichment_summary(
+            rows_list = selected_rows,
+            database_name = i_title,
+            cluster_levels = plot_cluster_order
+        )
+        significant_summary <- normalize_enrichment_summary(
+            rows_list = significant_rows,
+            database_name = i_title,
+            cluster_levels = plot_cluster_order
+        )
+        all_summary_all_dbs[[i_title]] <- all_summary
+        selected_summary_all_dbs[[i_title]] <- selected_summary
+        significant_summary_all_dbs[[i_title]] <- significant_summary
+
+        if (base::length(top_enr) == 0) {
+            output <- list(
+                p = NULL,
+                result = base::data.frame(),
+                enrichment = res,
+                all_enrichments = all_summary,
+                selected_enrichments = selected_summary,
+                significant_enrichments = significant_summary
+            )
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
             .hc_write_xlsx_atomic(
                 x = build_enrichment_export(
                     res_list = res,
@@ -2054,38 +1647,501 @@
                 ),
                 overwrite = TRUE
             )
-
-            output <- list()
-            if (identical(store_panel_objects, "always")) {
-                output[["p"]] <- deep_clone(cp_w_lgd, context = "functional enrichment combined plot")
-                output[["enrichment_plot"]] <- deep_clone(enrichment_ht, context = "functional enrichment panel heatmap")
-                output[["hc_heatmap"]] <- deep_clone(hc_ht, context = "functional enrichment module heatmap")
-            } else {
-                output[["p"]] <- NULL
-                output[["enrichment_plot"]] <- NULL
-                output[["hc_heatmap"]] <- NULL
-            }
-            output[["panel_objects_stored"]] <- identical(store_panel_objects, "always")
-            output[["panel_storage_mode"]] <- store_panel_objects
-            output[["module_label_map"]] <- module_label_map_current
-            output[["result"]] <- top_enr_out
-            output[["enrichment"]] <- res
-            output[["all_enrichments"]] <- all_summary
-            output[["selected_enrichments"]] <- selected_summary
-            output[["significant_enrichments"]] <- significant_summary
-            output[["files"]] <- panel_export_files
-            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
-        } else {
-            warning("invalid database: ", i, call. = FALSE)
+            warning(
+                "No significant enriched terms found for database: ",
+                i_title,
+                ". Exported all enrichment terms to Excel."
+            )
+            return(base::mget(c("all_summary_all_dbs", "selected_summary_all_dbs", "significant_summary_all_dbs", "hcobject", "row_color_by_name"), ifnotfound = list(NULL)))
         }
+
+        max_terms <- base::max(base::lengths(top_enr))
+        top_enr_matrix <- base::do.call(
+            base::cbind,
+            base::lapply(plot_cluster_order, function(cl) {
+                x <- top_enr[[cl]]
+                if (base::length(x) < max_terms) {
+                    x <- base::c(x, base::rep(NA_character_, max_terms - base::length(x)))
+                }
+                x
+            })
+        )
+        if (base::is.null(base::dim(top_enr_matrix))) {
+            top_enr_matrix <- base::matrix(top_enr_matrix, ncol = 1)
+        }
+        base::colnames(top_enr_matrix) <- plot_cluster_order
+        top_enr_out <- top_enr_matrix %>% base::as.data.frame(stringsAsFactors = FALSE)
+
+        ggplot_df <- base::do.call(
+            base::rbind,
+            base::lapply(plot_cluster_order, function(cl) {
+                terms <- top_enr_matrix[, cl]
+                terms <- terms[!base::is.na(terms)]
+                if (base::length(terms) == 0) {
+                    return(NULL)
+                }
+                base::data.frame(
+                    terms = terms,
+                    cluster = cl,
+                    stringsAsFactors = FALSE
+                )
+            })
+        )
+
+        if (base::is.null(ggplot_df) || base::nrow(ggplot_df) == 0) {
+            output <- list(
+                p = NULL,
+                result = top_enr_out,
+                enrichment = res,
+                all_enrichments = all_summary,
+                selected_enrichments = selected_summary,
+                significant_enrichments = significant_summary
+            )
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
+            .hc_write_xlsx_atomic(
+                x = build_enrichment_export(
+                    res_list = res,
+                    all_summary_tbl = all_summary,
+                    selected_summary_tbl = selected_summary,
+                    significant_summary_tbl = significant_summary,
+                    top_n = top,
+                    module_gene_list_tbl = module_gene_list_tbl
+                ),
+                file = base::paste0(
+                    hcobject[["working_directory"]][["dir_output"]],
+                    hcobject[["global_settings"]][["save_folder"]],
+                    "/Enrichment_",
+                    i_title,
+                    ".xlsx"
+                ),
+                overwrite = TRUE
+            )
+            return(base::mget(c("all_summary_all_dbs", "selected_summary_all_dbs", "significant_summary_all_dbs", "hcobject", "row_color_by_name"), ifnotfound = list(NULL)))
+        }
+
+        ggplot_df$cluster <- base::factor(ggplot_df$cluster, levels = plot_cluster_order)
+        ggplot_df <- ggplot_df[stats::complete.cases(ggplot_df), ] %>% dplyr::arrange(cluster)
+        term_levels <- base::unique(base::as.character(ggplot_df$terms))
+        # Apply the same smart ordering logic used in mixed all-DB plots.
+        # For single DB plots, this still gives a module-aware, significance-aware term order.
+        term_order_df <- selected_summary
+        if (base::nrow(term_order_df) > 0 &&
+            all(c("database", "cluster", "term", "qvalue", "rank") %in% base::colnames(term_order_df))) {
+            term_order_df <- term_order_df[
+                !base::is.na(term_order_df$term) & term_order_df$term != "", ,
+                drop = FALSE
+            ]
+            term_order_df$term_with_db <- base::as.character(term_order_df$term)
+            ordered_terms <- interleaved_mixed_term_order(
+                plot_df = term_order_df,
+                cluster_levels = cluster_order
+            )
+            ordered_terms <- ordered_terms[ordered_terms %in% term_levels]
+            term_levels <- base::c(ordered_terms, base::setdiff(term_levels, ordered_terms))
+        }
+        term_levels_display <- maybe_wrap_labels(term_levels)
+        max_term_chars <- visual_max_label_chars(term_levels_display)
+        term_label_fontsize <- compute_term_label_fontsize(max_term_chars)
+        if (!base::is.null(enrichment_label_fontsize)) {
+            term_label_fontsize <- base::as.numeric(enrichment_label_fontsize)
+        }
+        enrichment_colname_max_cm <- estimate_rotated_label_height_cm(
+            labels = term_levels_display,
+            font_size = term_label_fontsize,
+            min_cm = 4.8,
+            max_cm = 11.0,
+            extra_cm = 0.10
+        )
+        row_names_for_enrichment <- base::rownames(heatmap_mat)
+        row_name_by_cluster <- stats::setNames(row_names_for_enrichment, cluster_order)
+        row_color_by_name <- stats::setNames(cluster_order, row_names_for_enrichment)
+
+        enrich_mat <- base::matrix(
+            NA_real_,
+            nrow = base::length(row_names_for_enrichment),
+            ncol = base::length(term_levels),
+            dimnames = list(row_names_for_enrichment, term_levels)
+        )
+        enrich_q_mat <- base::matrix(
+            NA_real_,
+            nrow = base::length(row_names_for_enrichment),
+            ncol = base::length(term_levels),
+            dimnames = list(row_names_for_enrichment, term_levels)
+        )
+        q_lookup <- list()
+        for (cl in plot_cluster_order) {
+            cl_res <- selected_rows[[cl]]
+            if (base::is.null(cl_res) || base::nrow(cl_res) == 0) {
+                next
+            }
+            cl_res <- cl_res[, c("Description", "qvalue"), drop = FALSE]
+            q_lookup[[cl]] <- stats::setNames(cl_res$qvalue, cl_res$Description)
+        }
+        for (r in base::seq_len(base::nrow(ggplot_df))) {
+            cl <- base::as.character(ggplot_df$cluster[r])
+            tr <- base::as.character(ggplot_df$terms[r])
+            rn <- row_name_by_cluster[[cl]]
+            if (!base::is.null(rn) && !base::is.na(rn) && rn %in% base::rownames(enrich_mat) && tr %in% base::colnames(enrich_mat)) {
+                enrich_mat[rn, tr] <- 1
+                qv <- NA_real_
+                if (!base::is.null(q_lookup[[cl]]) && tr %in% base::names(q_lookup[[cl]])) {
+                    qv <- q_lookup[[cl]][[tr]]
+                }
+                enrich_q_mat[rn, tr] <- qv
+            }
+        }
+        row_has_hits <- base::rowSums(!base::is.na(enrich_mat)) > 0
+        row_has_hits_map <- stats::setNames(row_has_hits, base::rownames(enrich_mat))
+        col_has_hits <- base::colSums(!base::is.na(enrich_mat)) > 0
+        term_line_color <- base::rep("grey70", base::ncol(enrich_mat))
+        base::names(term_line_color) <- base::colnames(enrich_mat)
+        if (base::ncol(enrich_mat) > 0) {
+            for (jj in base::seq_len(base::ncol(enrich_mat))) {
+                hit_rows <- which(!base::is.na(enrich_mat[, jj]))
+                if (base::length(hit_rows) == 0) {
+                    next
+                }
+                first_hit_row <- base::rownames(enrich_mat)[hit_rows[1]]
+                row_col <- row_color_by_name[[first_hit_row]]
+                if (!base::is.null(row_col) && !base::is.na(row_col)) {
+                    term_line_color[jj] <- row_col
+                }
+            }
+        }
+        q_legend_breaks <- base::c(qval, qval / 5, qval / 25)
+        q_legend_breaks[q_legend_breaks <= 0] <- qval
+        # Keep legend in low -> high significance direction.
+        q_legend_breaks <- base::sort(base::unique(q_legend_breaks), decreasing = TRUE)
+        q_legend_breaks <- q_legend_breaks[q_legend_breaks <= qval]
+        if (base::length(q_legend_breaks) == 0) {
+            q_legend_breaks <- qval
+        }
+        sig_scores <- base::vapply(q_legend_breaks, q_to_sig_score, FUN.VALUE = base::numeric(1))
+        sig_sizes_mm <- (2.8 + (2.6 * sig_scores)) * overall_plot_scale
+        sig_level_names <- if (base::length(q_legend_breaks) == 1) {
+            "Low"
+        } else if (base::length(q_legend_breaks) == 2) {
+            c("Low", "High")
+        } else if (base::length(q_legend_breaks) == 3) {
+            c("Low", "Medium", "High")
+        } else {
+            base::c("Low", "Medium", "High", base::rep("Very high", base::length(q_legend_breaks) - 3))
+        }
+        sig_labels <- base::paste0(
+            sig_level_names,
+            "\n(q <= ",
+            format(q_legend_breaks, digits = 2, scientific = TRUE),
+            ")"
+        )
+        sig_legend_graphics <- base::lapply(sig_sizes_mm, function(sz) {
+            force(sz)
+            function(x, y, w, h) {
+                grid::grid.points(
+                    x = x,
+                    y = y,
+                    pch = 16,
+                    size = grid::unit(sz * 0.66, "mm"),
+                    gp = grid::gpar(col = "grey30")
+                )
+            }
+        })
+        # Match enrichment-significance legend text size to module labels (M1, M2, ...).
+        sig_legend_label_fontsize <- base::max(5.2, label_fontsize * 0.88)
+        sig_legend_title_fontsize <- base::max(sig_legend_label_fontsize, label_fontsize * 0.94 + 0.6)
+        if (!base::is.null(legend_fontsize)) {
+            sig_legend_label_fontsize <- base::as.numeric(legend_fontsize)
+            sig_legend_title_fontsize <- base::as.numeric(legend_fontsize) + 0.8
+        }
+        sig_legend <- ComplexHeatmap::Legend(
+            title = "Enrichment\nsignificance",
+            labels = sig_labels,
+            labels_gp = grid::gpar(fontsize = sig_legend_label_fontsize, col = "grey20"),
+            title_gp = grid::gpar(fontsize = sig_legend_title_fontsize, fontface = "bold", col = "grey20"),
+            graphics = sig_legend_graphics,
+            gap = grid::unit(0.8, "mm")
+        )
+        n_enrich_cols <- base::ncol(enrich_mat)
+        enrich_cell_w_mm_base <- if (n_enrich_cols <= 8) {
+            8.2
+        } else if (n_enrich_cols <= 14) {
+            7.0
+        } else if (n_enrich_cols <= 22) {
+            6.0
+        } else {
+            5.2
+        }
+        enrich_cell_w_mm <- enrich_cell_w_mm_base * enrichment_column_spacing_scale
+        enrich_cell_w_mm <- base::max(2.8, base::min(9.0, enrich_cell_w_mm))
+        enrich_cell_w_mm <- enrich_cell_w_mm * wrap_width_factor(term_levels_display)
+        enrich_cell_w_mm <- base::max(2.8, base::min(18.0, enrich_cell_w_mm))
+        enrich_cell_w_mm <- enrich_cell_w_mm * overall_plot_scale
+        enrich_cell_w_mm <- enrich_cell_w_mm * enrichment_panel_compact_scale
+        enrichment_body_w_mm <- base::max(24, n_enrich_cols * enrich_cell_w_mm)
+        line_width_scale <- base::max(0.2, base::min(4, enrichment_line_width_scale))
+        lwd_row <- 1.1 * line_width_scale
+        lwd_vertical <- 0.9 * line_width_scale
+
+        enrichment_ht <- ComplexHeatmap::Heatmap(
+            enrich_mat,
+            name = "enrichment",
+            col = c("1" = "white"),
+            na_col = "white",
+            show_heatmap_legend = FALSE,
+            cluster_rows = FALSE,
+            cluster_columns = FALSE,
+            border = FALSE,
+            show_row_names = FALSE,
+            show_column_names = TRUE,
+            column_names_rot = 90,
+            column_labels = term_levels_display,
+            column_names_gp = grid::gpar(fontsize = term_label_fontsize),
+            column_names_max_height = grid::unit(enrichment_colname_max_cm, "cm"),
+            width = grid::unit(enrichment_body_w_mm, "mm"),
+            height = grid::unit(hc_body_h_mm, "mm"),
+            rect_gp = grid::gpar(col = NA),
+            cell_fun = function(j, i, x, y, w, h, fill) {
+                if (enrichment_vertical_line_mode == "full" && i == 1 && isTRUE(col_has_hits[j])) {
+                    grid::grid.lines(
+                        x = base::c(x, x),
+                        y = base::c(grid::unit(0, "npc"), grid::unit(1, "npc")),
+                        gp = grid::gpar(col = term_line_color[j], lwd = lwd_vertical, alpha = 0.4)
+                    )
+                }
+                row_name <- base::rownames(enrich_mat)[i]
+                row_col <- row_color_by_name[[row_name]]
+                row_has_hit <- row_has_hits_map[[row_name]]
+                if (base::is.null(row_has_hit) || isFALSE(row_has_hit)) {
+                    row_col <- "grey75"
+                    line_alpha <- 0.35
+                } else {
+                    if (base::is.null(row_col) || base::is.na(row_col)) {
+                        row_col <- "grey70"
+                    }
+                    line_alpha <- 0.5
+                }
+                grid::grid.lines(
+                    x = base::c(x - w * 0.5, x + w * 0.5),
+                    y = base::c(y, y),
+                    gp = grid::gpar(col = row_col, lwd = lwd_row, alpha = line_alpha)
+                )
+                if (!base::is.na(enrich_mat[i, j])) {
+                    qv <- enrich_q_mat[i, j]
+                    sig_score <- q_to_sig_score(qv)
+                    point_size_mm <- (2.8 + (2.6 * sig_score)) * overall_plot_scale
+                    if (enrichment_vertical_line_mode == "to_term") {
+                        grid::grid.lines(
+                            x = base::c(x, x),
+                            y = base::c(y, grid::unit(0, "npc")),
+                            gp = grid::gpar(col = row_col, lwd = lwd_vertical, alpha = 0.42)
+                        )
+                    }
+                    grid::grid.points(
+                        x = x,
+                        y = y,
+                        pch = 16,
+                        size = grid::unit(point_size_mm, "mm"),
+                        gp = grid::gpar(col = row_col, alpha = 0.92)
+                    )
+                }
+            }
+        )
+
+        cp <- if (heatmap_side == "left") {
+            hc_ht + enrichment_ht
+        } else {
+            enrichment_ht + hc_ht
+        }
+        panel_border_gp <- grid::gpar(col = "black", fill = NA, lwd = shared_heatmap_line_lwd)
+        sig_legend_width_mm <- grid::convertWidth(
+            grid::grobWidth(sig_legend@grob),
+            "mm",
+            valueOnly = TRUE
+        )
+        panel_title_default_offset_mm <- 2.8 * overall_plot_scale
+        panel_title_top_padding_mm <- base::max(
+            6 * overall_plot_scale,
+            panel_title_default_offset_mm +
+                (font_title * 25.4 / 72) +
+                (2.0 * overall_plot_scale)
+        )
+        draw_padding_mm <- c(
+            14 * overall_plot_scale,
+            6 * overall_plot_scale,
+            panel_title_top_padding_mm,
+            base::max(22, sig_legend_width_mm + 20) * overall_plot_scale
+        )
+        draw_padding <- grid::unit(draw_padding_mm, "mm")
+        draw_with_body_borders <- function(ht_obj,
+                                           panel_title = NULL,
+                                           panel_title_target = "enrichment",
+                                           panel_title_slice = 1L,
+                                           ...) {
+            drawn_ht <- ComplexHeatmap::draw(
+                ht_obj,
+                newpage = TRUE,
+                merge_legends = TRUE,
+                annotation_legend_list = list(sig_legend),
+                annotation_legend_side = "right",
+                heatmap_legend_side = "right",
+                show_annotation_legend = TRUE,
+                show_heatmap_legend = TRUE,
+                ...
+            )
+            border_targets <- base::unique(base::c("enrichment", panel_title_target))
+            for (nm in border_targets) {
+                try(
+                    ComplexHeatmap::decorate_heatmap_body(nm, {
+                        # Draw border slightly inset so PDF viewport clipping does not trim the top edge.
+                        grid::grid.rect(
+                            x = grid::unit(0.5, "npc"),
+                            y = grid::unit(0.5, "npc"),
+                            width = grid::unit(0.996, "npc"),
+                            height = grid::unit(0.996, "npc"),
+                            gp = panel_border_gp
+                        )
+                    }),
+                    silent = TRUE
+                )
+            }
+            if (!base::is.null(panel_title) &&
+                base::is.character(panel_title) &&
+                base::length(panel_title) == 1 &&
+                !base::is.na(panel_title) &&
+                base::nzchar(panel_title)) {
+                panel_title_slice <- .hc_first_numeric_value(.hc_as_integer_safely(panel_title_slice))
+                if (!base::is.finite(panel_title_slice) || panel_title_slice < 1) {
+                    panel_title_slice <- 1L
+                }
+                try(
+                    ComplexHeatmap::decorate_heatmap_body(panel_title_target, slice = panel_title_slice, {
+                        grid::grid.text(
+                            label = panel_title,
+                            x = grid::unit(0.5, "npc"),
+                            y = grid::unit(1, "npc") + grid::unit(2.8 * overall_plot_scale, "mm"),
+                            just = c("center", "bottom"),
+                            gp = grid::gpar(fontsize = font_title, fontface = "bold")
+                        )
+                    }),
+                    silent = TRUE
+                )
+            }
+            invisible(drawn_ht)
+        }
+        pdf_height <- base::max(
+            8.8,
+            base::min(
+                24.0,
+                (
+                    hc_body_h_mm +
+                        base::max(20, enrichment_colname_max_cm * 10) +
+                        46
+                ) / 25.4
+            )
+        )
+        hc_annotation_extra_mm <- (module_box_width_cm * 10) +
+            (if (heatmap_show_gene_counts) {
+                14 * overall_plot_scale
+            } else {
+                2
+            }) +
+            (2 * overall_plot_scale)
+        pdf_width <- base::max(
+            10.0,
+            base::min(
+                38.0,
+                (
+                    hc_body_w_mm +
+                        hc_annotation_extra_mm +
+                        enrichment_body_w_mm +
+                        sig_legend_width_mm +
+                        42
+                ) / 25.4
+            )
+        )
+
+        panel_export_files <- .hc_export_single_page_plot(
+            file = base::paste0(
+                hcobject[["working_directory"]][["dir_output"]],
+                hcobject[["global_settings"]][["save_folder"]],
+                "/Enrichment_",
+                i_title,
+                "_top_",
+                top,
+                ".pdf"
+            ),
+            width = resolve_pdf_device_dim(pdf_width_input, pdf_width),
+            height = resolve_pdf_device_dim(pdf_height_input, pdf_height),
+            pointsize = pdf_pointsize,
+            res = 300,
+            draw_fun = function() {
+                draw_with_body_borders(
+                    cp,
+                    panel_title = base::paste0(i_title, " enrichment"),
+                    panel_title_target = "enrichment",
+                    panel_title_slice = 1L,
+                    padding = draw_padding
+                )
+            }
+        )
+        cp_w_lgd <- draw_with_body_borders(
+            cp,
+            panel_title = base::paste0(i_title, " enrichment"),
+            panel_title_target = "enrichment",
+            panel_title_slice = 1L,
+            padding = draw_padding
+        )
+
+        .hc_write_xlsx_atomic(
+            x = build_enrichment_export(
+                res_list = res,
+                all_summary_tbl = all_summary,
+                selected_summary_tbl = selected_summary,
+                significant_summary_tbl = significant_summary,
+                top_n = top,
+                module_gene_list_tbl = module_gene_list_tbl
+            ),
+            file = base::paste0(
+                hcobject[["working_directory"]][["dir_output"]],
+                hcobject[["global_settings"]][["save_folder"]],
+                "/Enrichment_",
+                i_title,
+                ".xlsx"
+            ),
+            overwrite = TRUE
+        )
+
+        output <- list()
+        if (identical(store_panel_objects, "always")) {
+            output[["p"]] <- deep_clone(cp_w_lgd, context = "functional enrichment combined plot")
+            output[["enrichment_plot"]] <- deep_clone(enrichment_ht, context = "functional enrichment panel heatmap")
+            output[["hc_heatmap"]] <- deep_clone(hc_ht, context = "functional enrichment module heatmap")
+        } else {
+            output[["p"]] <- NULL
+            output[["enrichment_plot"]] <- NULL
+            output[["hc_heatmap"]] <- NULL
+        }
+        output[["panel_objects_stored"]] <- identical(store_panel_objects, "always")
+        output[["panel_storage_mode"]] <- store_panel_objects
+        output[["module_label_map"]] <- module_label_map_current
+        output[["result"]] <- top_enr_out
+        output[["enrichment"]] <- res
+        output[["all_enrichments"]] <- all_summary
+        output[["selected_enrichments"]] <- selected_summary
+        output[["significant_enrichments"]] <- significant_summary
+        output[["files"]] <- panel_export_files
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
+    } else {
+        warning("invalid database: ", i, call. = FALSE)
     }
+    # all_summary_all_dbs, selected_summary_all_dbs, significant_summary_all_dbs, hcobject, row_color_by_name may not be set; they are NULL then.
+    base::mget(c("all_summary_all_dbs", "selected_summary_all_dbs", "significant_summary_all_dbs", "hcobject", "row_color_by_name"), ifnotfound = list(NULL))
+}
 
-    combined_all_summary <- combine_summary_tables(all_summary_all_dbs)
-    combined_selected_summary <- combine_summary_tables(selected_summary_all_dbs)
-    combined_significant_summary <- combine_summary_tables(significant_summary_all_dbs)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs_mixed"), NULL)
-
+#' Combined enrichment panels across all databases (top_all_dbs, top_all_dbs_mixed)
+#' Part of .hc_functional_enrichment_driver().
+#' @noRd
+.hc_fe_combined_panels <- function(combined_selected_summary, cluster_order, interleaved_mixed_term_order, heatmap_mat, maybe_wrap_labels, visual_max_label_chars, compute_term_label_fontsize, enrichment_label_fontsize, estimate_rotated_label_height_cm, qval, q_to_sig_score, overall_plot_scale, label_fontsize, legend_fontsize, enrichment_column_spacing_scale, wrap_width_factor, enrichment_panel_compact_scale, enrichment_line_width_scale, shared_heatmap_line_lwd, hc_body_h_mm, db_header_fontsize, enrichment_vertical_line_mode, heatmap_side, hc_ht, font_title, module_box_width_cm, heatmap_show_gene_counts, hc_body_w_mm, hcobject, top, resolve_pdf_device_dim, pdf_width_input, pdf_height_input, pdf_pointsize, store_panel_objects, deep_clone, module_label_map_current, combined_all_summary, combined_significant_summary, module_gene_list_tbl) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (base::nrow(combined_selected_summary) > 0) {
         combined_plot_df <- combined_selected_summary
         combined_plot_df <- combined_plot_df[
@@ -2796,5 +2852,6 @@
     hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "selected_enrichments_all_dbs"), combined_selected_summary)
     hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "significant_enrichments_all_dbs"), combined_significant_summary)
     hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "module_gene_list"), module_gene_list_tbl)
-    .hc_legacy_out(hcobject, NULL)
+    # row_color_by_name may not be set; they are NULL then.
+    base::mget(c("row_color_by_name", "hcobject"), ifnotfound = list(NULL))
 }

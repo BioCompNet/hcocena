@@ -1026,31 +1026,10 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
         stop("`pdf_dpi` must be a single positive number.")
     }
 
-    normalize_scale_limits <- function(x) {
-        if (base::is.null(x)) {
-            return(NULL)
-        }
-        x <- .hc_as_numeric_safely(x)
-        if (base::length(x) == 1) {
-            if (!base::is.finite(x) || x <= 0) {
-                stop("`gfc_scale_limits` as single value must be finite and > 0.")
-            }
-            return(c(-base::abs(x), base::abs(x)))
-        }
-        if (base::length(x) != 2 || any(!base::is.finite(x))) {
-            stop("`gfc_scale_limits` must be NULL, one positive number, or a numeric vector of length 2.")
-        }
-        x <- base::sort(x)
-        if (x[1] == x[2]) {
-            stop("`gfc_scale_limits` must have different min/max values.")
-        }
-        x
-    }
-
-    gfc_scale_limits <- normalize_scale_limits(gfc_scale_limits)
+    gfc_scale_limits <- .hc_hm_normalize_scale_limits(gfc_scale_limits)
     if (base::is.null(gfc_scale_limits)) {
         stored_limits <- tryCatch(
-            normalize_scale_limits(hcobject[["integrated_output"]][["cluster_calc"]][["gfc_scale_limits"]]),
+            .hc_hm_normalize_scale_limits(hcobject[["integrated_output"]][["cluster_calc"]][["gfc_scale_limits"]]),
             error = function(e) NULL
         )
         if (!base::is.null(stored_limits)) {
@@ -1082,6 +1061,378 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
     # --- 1. Load Satellite Outputs (Enrichments & Metadata) ---
 
     # Collect available row-enrichment slots (legacy + dynamic per-database slots).
+    part <- .hc_hm_load_inputs(hcobject, include_dynamic_enrichment_slots, cat_as_bp, row_order, module_prefix)
+    satellite_outputs <- part$satellite_outputs
+    user_enrichment_slots <- part$user_enrichment_slots
+    column_anno_categorical <- part$column_anno_categorical
+    column_anno_numerical <- part$column_anno_numerical
+    cat_as_bp <- part$cat_as_bp
+    c_df <- part$c_df
+    row_order <- part$row_order
+
+    # --- 2. Build Heatmap Matrix (GFC Values) ---
+    target_clusters <- if (!base::is.null(row_order)) row_order else base::unique(c_df$color)
+    target_clusters <- base::as.character(target_clusters)
+    cluster_gene_map <- .hc_hm_build_cluster_gene_map(c_df, target_clusters)
+    mat_heatmap <- .hc_hm_build_mat_heatmap_fast(
+        gfc_df = hcobject[["integrated_output"]][["GFC_all_layers"]],
+        cluster_gene_map = cluster_gene_map,
+        target_clusters = target_clusters
+    )
+
+    existing_heatmap_col_order <- .hc_heatmap_cache_info(
+        hcobject[["integrated_output"]][["cluster_calc"]]
+    )$col_order
+    if (!isTRUE(cluster_columns)) {
+        selected_col_order <- .hc_select_heatmap_col_order(
+            available_cols = base::colnames(mat_heatmap),
+            plot_order = col_order,
+            main_order = existing_heatmap_col_order,
+            fallback_order = base::colnames(mat_heatmap),
+            context = "cluster heatmap"
+        )
+        if (base::length(selected_col_order) > 0) {
+            mat_heatmap <- .hc_subset_matrix_cols_with_duplicates(
+                mat_heatmap,
+                selected_col_order
+            ) %>% base::as.matrix()
+        }
+    }
+
+    # --- 3. Prepare Enrichment Data ---
+
+    part <- .hc_hm_enrichment_entries(user_enrichment_slots, target_clusters, celltype_bar_top_n, celltype_bar_include_other, celltype_bar_other_label)
+    enrichment_entries <- part$enrichment_entries
+
+
+    # --- 4. Setup Row Annotations (Colors, Labels, Gene Counts) ---
+
+    # Re-sort c_df to match row_order if necessary
+    part <- .hc_hm_module_significance(row_order, c_df, include_module_significance, satellite_outputs, module_significance_slot, module_significance_method, module_significance_p_cutoffs, module_significance_show_qvalue, hcobject)
+    cluster_colors <- part$cluster_colors
+    c_df <- part$c_df
+    row_order <- part$row_order
+    module_sig_labels <- part$module_sig_labels
+    module_sig_q <- part$module_sig_q
+    hcobject <- part$hcobject
+
+    part <- .hc_hm_module_labels(enrichment_entries, gene_count_mode, row_order, cluster_rows, c_df, mat_heatmap, module_label_mode, hcobject, module_prefix, module_label_numbering, include_module_significance, module_sig_labels, module_significance_show_qvalue)
+    show_gene_bar <- part$show_gene_bar
+    show_gene_text <- part$show_gene_text
+    cluster_rows_for_heatmap <- part$cluster_rows_for_heatmap
+    displayed_row_order <- part$displayed_row_order
+    module_labels <- part$module_labels
+    module_sig_integrated <- part$module_sig_integrated
+    module_labels_display <- part$module_labels_display
+    module_labels_have_split_suffix <- part$module_labels_have_split_suffix
+    max_sig_stars <- part$max_sig_stars
+    max_chars <- part$max_chars
+
+    part <- .hc_hm_label_sizes(mat_heatmap, hcobject, c_df, module_label_preset, user_set_module_label_fontsize, module_label_fontsize, user_set_module_box_width_cm, module_labels_display, module_label_mode, max_chars, module_box_width_cm, module_sig_integrated, max_sig_stars, overall_plot_scale, user_set_module_label_pt_size, module_label_pt_size, user_set_gene_count_fontsize, user_set_gene_count_pt_size, gene_count_renderer, gene_count_fontsize, gene_count_pt_size)
+    n_heat_rows <- part$n_heat_rows
+    n_heat_cols <- part$n_heat_cols
+    duplicate_condition_width_scale <- part$duplicate_condition_width_scale
+    module_label_fontsize <- part$module_label_fontsize
+    module_box_width_cm <- part$module_box_width_cm
+    module_box_width_cm_draw <- part$module_box_width_cm_draw
+    cell_size_mm <- part$cell_size_mm
+    module_label_pt_size <- part$module_label_pt_size
+    module_label_pt_size_draw <- part$module_label_pt_size_draw
+    module_label_fit <- part$module_label_fit
+    gene_count_fontsize <- part$gene_count_fontsize
+    gene_count_pt_size <- part$gene_count_pt_size
+
+    part <- .hc_hm_row_annotation_parts(include_module_significance, module_sig_labels, module_sig_integrated, module_significance_show_qvalue, module_significance_width_cm, row_order, cluster_colors, module_labels_display, module_label_color, module_label_fit, module_box_width_cm_draw, show_gene_bar, c_df, show_gene_text, gene_count_renderer, gene_count_fontsize, gene_count_fontface, gene_count_pt_size, module_sig_q, module_significance_p_cutoffs, show_celltype_bars, show_celltype_text, celltype_bar_dominant_width_cm, enrichment_entries, module_significance_annotation_name, celltype_bar_other_label)
+    module_box_border_gp <- part$module_box_border_gp
+    heatmap_cell_border_gp <- part$heatmap_cell_border_gp
+    dendrogram_line_gp <- part$dendrogram_line_gp
+    show_module_sig <- part$show_module_sig
+    module_sig_width_cm_use <- part$module_sig_width_cm_use
+    row_annotation_total_width_cm <- part$row_annotation_total_width_cm
+    lgd_list <- part$lgd_list
+    ha <- part$ha
+    build_row_annotation <- function(anno_scale = 1, build_legends = TRUE) {
+        anno_scale <- .hc_first_numeric_value(anno_scale[[1]])
+        if (!base::is.finite(anno_scale) || anno_scale <= 0) {
+            anno_scale <- 1
+        }
+        anno_scale <- base::max(0.55, base::min(1, anno_scale))
+
+        module_box_width_cm_use <- module_box_width_cm_draw * anno_scale
+        gene_bar_width_cm_use <- if (show_gene_bar) 2.5 * anno_scale else 0
+        gene_text_width_cm_use <- if (show_gene_text) 1.2 * anno_scale else 0
+        module_sig_width_cm_scaled <- if (show_module_sig) module_sig_width_cm_use * anno_scale else 0
+        enrichment_slot_bar_width_cm <- if (show_celltype_bars) 2.2 * anno_scale else 0
+        enrichment_slot_text_width_cm <- if (show_celltype_text) celltype_bar_dominant_width_cm * anno_scale else 0
+        enrichment_slot_gap_cm <- 0.15 * anno_scale
+        n_enrichment_slots <- base::length(enrichment_entries)
+        enrichment_total_width_cm <- if (n_enrichment_slots > 0) {
+            (n_enrichment_slots * (enrichment_slot_bar_width_cm + enrichment_slot_text_width_cm)) +
+                ((n_enrichment_slots - 1) * enrichment_slot_gap_cm)
+        } else {
+            0
+        }
+        base_row_width_cm <- module_box_width_cm_use +
+            gene_text_width_cm_use +
+            gene_bar_width_cm_use +
+            module_sig_width_cm_scaled +
+            (0.8 * anno_scale)
+        row_annotation_total_width_cm <- base_row_width_cm + enrichment_total_width_cm
+        module_label_fit_use <- .hc_module_label_fit_pt(
+            module_label_pt_size = module_label_pt_size_draw,
+            module_box_width_cm = module_box_width_cm_use,
+            module_labels_display = module_labels_display,
+            n_heat_rows = n_heat_rows,
+            cell_size_mm = cell_size_mm * anno_scale,
+            module_label_fontsize = module_label_fontsize,
+            use_fontsize_request = user_set_module_label_fontsize && !user_set_module_label_pt_size,
+            fontface = "bold"
+        )
+        module_label_pt_size_unit_use <- if (base::length(module_labels_display) > 0 &&
+            base::length(module_label_fit_use$pt_size) == base::length(module_labels_display)) {
+            grid::unit(module_label_fit_use$pt_size, "pt")
+        } else {
+            grid::unit(module_label_pt_size_draw, "snpc")
+        }
+        module_label_fontsize_draw_use <- .hc_module_label_effective_fontsize(
+            module_label_fit = module_label_fit_use,
+            fallback_fontsize = module_label_fontsize,
+            fallback_pt_size = module_label_pt_size_draw
+        )
+
+        module_box_anno <- .hc_module_label_box_annotation(
+            values = row_order,
+            colors = cluster_colors,
+            labels = module_labels_display,
+            label_color = module_label_color,
+            label_fontsize_pt = module_label_fit_use$base_pt_size,
+            fontface = "bold",
+            width_cm = module_box_width_cm_use,
+            border_gp = module_box_border_gp,
+            which = "row"
+        )
+
+        gene_bar_anno <- if (show_gene_bar) {
+            ComplexHeatmap::anno_barplot(
+                c_df$gene_no,
+                width = grid::unit(gene_bar_width_cm_use, "cm"),
+                which = "row"
+            )
+        } else {
+            ComplexHeatmap::anno_empty(width = grid::unit(0, "mm"), which = "row", border = FALSE)
+        }
+
+        gene_text_anno <- if (show_gene_text) {
+            if (gene_count_renderer == "pch") {
+                ComplexHeatmap::anno_simple(
+                    x = base::rep("count_text", base::nrow(c_df)),
+                    col = c(count_text = "transparent"),
+                    pch = base::as.character(c_df$gene_no),
+                    pt_gp = grid::gpar(
+                        col = "black",
+                        fontsize = gene_count_fontsize,
+                        fontface = gene_count_fontface
+                    ),
+                    pt_size = grid::unit(gene_count_pt_size, "snpc"),
+                    gp = grid::gpar(col = NA),
+                    simple_anno_size = grid::unit(gene_text_width_cm_use, "cm"),
+                    which = "row"
+                )
+            } else {
+                ComplexHeatmap::anno_text(
+                    base::as.character(c_df$gene_no),
+                    width = grid::unit(gene_text_width_cm_use, "cm"),
+                    just = "left",
+                    gp = grid::gpar(
+                        fontsize = gene_count_fontsize,
+                        fontface = gene_count_fontface
+                    ),
+                    which = "row"
+                )
+            }
+        } else {
+            ComplexHeatmap::anno_empty(width = grid::unit(0, "mm"), which = "row", border = FALSE)
+        }
+
+        module_sig_anno <- if (isTRUE(show_module_sig)) {
+            sig_cols <- if (!base::is.null(module_sig_q) && base::length(module_sig_q) == base::length(module_sig_labels)) {
+                base::ifelse(
+                    base::is.finite(module_sig_q) & module_sig_q <= module_significance_p_cutoffs[[3]],
+                    "black",
+                    "#8a8a8a"
+                )
+            } else {
+                base::ifelse(base::nzchar(module_sig_labels), "black", "#8a8a8a")
+            }
+            if (isTRUE(module_significance_show_qvalue)) {
+                ComplexHeatmap::anno_text(
+                    module_sig_labels,
+                    width = grid::unit(module_sig_width_cm_scaled, "cm"),
+                    just = "center",
+                    gp = grid::gpar(
+                        col = sig_cols,
+                        fontsize = base::max(9.5, gene_count_fontsize),
+                        fontface = "bold"
+                    ),
+                    which = "row"
+                )
+            } else {
+                ComplexHeatmap::anno_simple(
+                    x = base::rep("sig_bg", base::length(module_sig_labels)),
+                    col = c(sig_bg = "#f5f5f5"),
+                    pch = module_sig_labels,
+                    pt_gp = grid::gpar(
+                        col = sig_cols,
+                        fontsize = base::max(11, gene_count_fontsize + 1),
+                        fontface = "bold"
+                    ),
+                    pt_size = grid::unit(0.9, "snpc"),
+                    simple_anno_size = grid::unit(module_sig_width_cm_scaled, "cm"),
+                    gp = grid::gpar(col = "#d0d0d0"),
+                    which = "row"
+                )
+            }
+        } else {
+            ComplexHeatmap::anno_empty(width = grid::unit(0, "mm"), which = "row", border = FALSE)
+        }
+
+        lgd_list_local <- if (isTRUE(build_legends)) list() else NULL
+        ha_annos <- list(
+            modules = module_box_anno,
+            `# genes` = gene_text_anno,
+            genes = gene_bar_anno
+        )
+        if (isTRUE(show_module_sig)) {
+            sig_anno_name <- module_significance_annotation_name
+            if (sig_anno_name %in% base::names(ha_annos)) {
+                sig_anno_name <- base::paste0(sig_anno_name, "_sig")
+            }
+            ha_annos[[sig_anno_name]] <- module_sig_anno
+        }
+        if (n_enrichment_slots > 0) {
+            for (i in base::seq_along(enrichment_entries)) {
+                entry <- enrichment_entries[[i]]
+                anno_name <- entry$label
+                if (show_celltype_bars) {
+                    ha_annos[[anno_name]] <- ComplexHeatmap::anno_barplot(
+                        entry$mat,
+                        width = grid::unit(enrichment_slot_bar_width_cm, "cm"),
+                        gp = grid::gpar(fill = entry$colors, col = entry$colors),
+                        baseline = 0,
+                        which = "row"
+                    )
+                }
+                if (show_celltype_text) {
+                    dominant_name <- base::paste0(anno_name, "_dominant")
+                    dom_mat <- entry$mat
+                    dom_labels <- base::character(base::nrow(dom_mat))
+                    for (ri in base::seq_len(base::nrow(dom_mat))) {
+                        vv <- .hc_as_numeric_safely(dom_mat[ri, , drop = TRUE])
+                        if (!base::any(base::is.finite(vv) & vv > 0)) {
+                            dom_labels[[ri]] <- ""
+                            next
+                        }
+                        ctn <- .hc_hm_clean_celltype_label(base::colnames(dom_mat))
+                        is_other_like <- base::tolower(ctn) == base::tolower(celltype_bar_other_label)
+                        idx_pool <- base::which(!is_other_like & base::is.finite(vv) & vv > 0)
+                        if (base::length(idx_pool) == 0) {
+                            idx_pool <- base::which(base::is.finite(vv) & vv > 0)
+                        }
+                        if (base::length(idx_pool) == 0) {
+                            dom_labels[[ri]] <- ""
+                            next
+                        }
+                        j <- idx_pool[[base::which.max(vv[idx_pool])]]
+                        ct_lab <- ctn[[j]]
+                        ct_val <- vv[[j]]
+                        if (!base::nzchar(ct_lab) || !base::is.finite(ct_val)) {
+                            dom_labels[[ri]] <- ""
+                        } else {
+                            dom_labels[[ri]] <- base::paste0(ct_lab, " (", base::format(round(ct_val, 1), trim = TRUE, nsmall = 0), "%)")
+                        }
+                    }
+                    dominant_labels <- .hc_hm_truncate_for_label(dom_labels, max_chars = 34)
+                    dominant_labels[base::is.na(dominant_labels)] <- ""
+                    ha_annos[[dominant_name]] <- ComplexHeatmap::anno_text(
+                        dominant_labels,
+                        which = "row",
+                        just = "left",
+                        location = 0,
+                        width = grid::unit(enrichment_slot_text_width_cm, "cm"),
+                        gp = grid::gpar(fontsize = 7.2, col = "#333333")
+                    )
+                }
+                if (isTRUE(show_celltype_bars) && isTRUE(build_legends)) {
+                    lgd_list_local[[base::length(lgd_list_local) + 1]] <- ComplexHeatmap::Legend(
+                        labels = .hc_hm_clean_celltype_label(entry$cell_types),
+                        title = if (n_enrichment_slots == 1) "Cell type" else anno_name,
+                        legend_gp = grid::gpar(col = entry$colors),
+                        type = "points",
+                        pch = 15
+                    )
+                }
+            }
+        }
+
+        ha <- base::do.call(
+            ComplexHeatmap::HeatmapAnnotation,
+            base::c(
+                ha_annos,
+                list(
+                    which = "row",
+                    width = grid::unit(row_annotation_total_width_cm, "cm"),
+                    annotation_name_side = "top",
+                    gap = grid::unit(base::max(1, 2 * anno_scale), "mm"),
+                    annotation_name_gp = grid::gpar(fontsize = 8)
+                )
+            )
+        )
+
+        list(
+            annotation = ha,
+            row_annotation_total_width_cm = row_annotation_total_width_cm,
+            legend_list = lgd_list_local
+        )
+    }
+    # --- 6. Setup Column Annotations ---
+
+    part <- .hc_hm_column_annotations(column_anno_categorical, cat_as_bp, lgd_list, column_anno_numerical, mat_heatmap, hcobject, k, smart_column_gaps, column_gap_by, cluster_columns, column_gap_mm, overall_plot_scale)
+    anno_list <- part$anno_list
+    lgd_list <- part$lgd_list
+    column_labels_display <- part$column_labels_display
+    column_gap_spec <- part$column_gap_spec
+
+
+    # --- 7. Plotting and Output ---
+
+    # Keep module-expression tiles square-like for publication consistency.
+    part <- .hc_hm_layout(n_heat_rows, n_heat_cols, duplicate_condition_width_scale, module_box_width_cm_draw, overall_plot_scale, column_gap_spec, column_labels_display, cluster_rows, cluster_columns, gfc_colors, gfc_scale_limits, cell_size_mm)
+    cell_size_mm <- part$cell_size_mm
+    hm_width <- part$hm_width
+    hm_height <- part$hm_height
+    shared_column_name_max_cm <- part$shared_column_name_max_cm
+    row_dend_width_mm <- part$row_dend_width_mm
+    column_dend_height_mm <- part$column_dend_height_mm
+    gfc_col_fun <- part$gfc_col_fun
+
+    # ComplexHeatmap/grid objects can keep draw-time viewport state.
+    # Clone objects before repeated draws (PDF + current device) and retry safely.
+
+    part <- .hc_hm_draw_and_store(gfc_scale_breaks, overall_plot_scale, gfc_scale_labels, column_gap_spec, k, mat_heatmap, gfc_col_fun, cluster_columns, cluster_rows_for_heatmap, column_labels_display, dendrogram_line_gp, show_module_color_names, heatmap_cell_border_gp, hm_width, hm_height, ha, gfc_legend_side, show_celltype_text, show_celltype_bars, lgd_list, shared_column_name_max_cm, row_dend_width_mm, row_annotation_total_width_cm, column_dend_height_mm, pdf_width_is_default, pdf_height_is_default, pdf_width, pdf_height, write_pdf, hcobject, file_name, anno_list, pdf_pointsize, pdf_dpi, module_labels_have_split_suffix, duplicate_condition_width_scale, build_row_annotation, module_labels, row_order, cluster_gene_map, write_module_tables, module_label_fit, module_label_mode, module_label_numbering, module_label_fontsize, module_label_pt_size, module_box_width_cm, cell_size_mm, smart_column_gaps, column_gap_by, column_gap_mm, gene_count_fontsize, gene_count_renderer, gene_count_pt_size, gfc_colors, gfc_scale_limits, displayed_row_order, module_prefix)
+    hm_w_lgd <- part$hm_w_lgd
+    hcobject <- part$hcobject
+    .hc_legacy_out(hcobject, if (return_HM) {
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), hm_w_lgd)
+    } else {
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
+    })
+}
+
+#' Stored enrichments, column annotations and the module table used by the heatmap
+#' Part of plot_cluster_heatmap_new().
+#' @noRd
+.hc_hm_load_inputs <- function(hcobject, include_dynamic_enrichment_slots, cat_as_bp, row_order, module_prefix) {
+    on.exit(base::rm(hcobject), add = TRUE)
     satellite_outputs <- hcobject[["satellite_outputs"]]
     preferred_slots <- base::character(0)
     dynamic_slots <- base::character(0)
@@ -1163,66 +1514,6 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
 
     base::gc()
 
-    parse_gene_string <- function(x) {
-        if (base::is.null(x) || base::length(x) == 0 || base::all(base::is.na(x))) {
-            return(base::character(0))
-        }
-        genes <- base::trimws(
-            base::unlist(
-                base::strsplit(base::as.character(x), ",", fixed = TRUE),
-                use.names = FALSE
-            )
-        )
-        genes <- genes[!base::is.na(genes) & genes != ""]
-        base::unique(genes)
-    }
-
-    build_cluster_gene_map <- function(cluster_df, target_clusters) {
-        gene_strings <- base::split(base::as.character(cluster_df$gene_n), base::as.character(cluster_df$color))
-        out <- stats::setNames(base::vector("list", base::length(target_clusters)), target_clusters)
-        for (cl in target_clusters) {
-            out[[cl]] <- parse_gene_string(gene_strings[[cl]])
-        }
-        out
-    }
-
-    build_mat_heatmap_fast <- function(gfc_df, cluster_gene_map, target_clusters) {
-        if (!("Gene" %in% base::colnames(gfc_df))) {
-            stop("`GFC_all_layers` must contain a `Gene` column.")
-        }
-
-        gfc_cols <- base::seq_len(base::ncol(gfc_df) - 1)
-        gfc_mat <- base::as.matrix(gfc_df[, gfc_cols, drop = FALSE])
-        storage.mode(gfc_mat) <- "numeric"
-        gene_ids <- base::as.character(gfc_df$Gene)
-        valid_gene_ids <- !base::is.na(gene_ids) & base::nzchar(gene_ids)
-        gfc_mat <- gfc_mat[valid_gene_ids, , drop = FALSE]
-        gene_ids <- gene_ids[valid_gene_ids]
-        base::rownames(gfc_mat) <- gene_ids
-        gene_index <- base::split(base::seq_along(gene_ids), gene_ids)
-
-        out <- base::vapply(
-            target_clusters,
-            function(cl) {
-                genes <- cluster_gene_map[[cl]]
-                if (base::length(genes) == 0) {
-                    return(base::rep(NA_real_, base::ncol(gfc_mat)))
-                }
-                idx <- base::unlist(gene_index[genes], use.names = FALSE)
-                if (base::length(idx) == 0) {
-                    return(base::rep(NA_real_, base::ncol(gfc_mat)))
-                }
-                base::colMeans(gfc_mat[idx, , drop = FALSE], na.rm = TRUE)
-            },
-            FUN.VALUE = base::numeric(base::ncol(gfc_mat))
-        )
-
-        out <- base::t(out)
-        base::rownames(out) <- target_clusters
-        base::colnames(out) <- base::colnames(gfc_df)[gfc_cols]
-        out
-    }
-
     # Filter for included clusters (non-white)
     c_df <- dplyr::filter(hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]], cluster_included == "yes")
     available_row_colors <- base::unique(base::as.character(c_df$color))
@@ -1234,54 +1525,15 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
             module_prefix = module_prefix
         )
     }
+    # column_anno_categorical, column_anno_numerical may not be set; they are NULL then.
+    base::mget(c("satellite_outputs", "user_enrichment_slots", "column_anno_categorical", "column_anno_numerical", "cat_as_bp", "c_df", "row_order"), ifnotfound = list(NULL))
+}
 
-    # --- 2. Build Heatmap Matrix (GFC Values) ---
-    target_clusters <- if (!base::is.null(row_order)) row_order else base::unique(c_df$color)
-    target_clusters <- base::as.character(target_clusters)
-    cluster_gene_map <- build_cluster_gene_map(c_df, target_clusters)
-    mat_heatmap <- build_mat_heatmap_fast(
-        gfc_df = hcobject[["integrated_output"]][["GFC_all_layers"]],
-        cluster_gene_map = cluster_gene_map,
-        target_clusters = target_clusters
-    )
-
-    existing_heatmap_col_order <- .hc_heatmap_cache_info(
-        hcobject[["integrated_output"]][["cluster_calc"]]
-    )$col_order
-    if (!isTRUE(cluster_columns)) {
-        selected_col_order <- .hc_select_heatmap_col_order(
-            available_cols = base::colnames(mat_heatmap),
-            plot_order = col_order,
-            main_order = existing_heatmap_col_order,
-            fallback_order = base::colnames(mat_heatmap),
-            context = "cluster heatmap"
-        )
-        if (base::length(selected_col_order) > 0) {
-            mat_heatmap <- .hc_subset_matrix_cols_with_duplicates(
-                mat_heatmap,
-                selected_col_order
-            ) %>% base::as.matrix()
-        }
-    }
-
-    # --- 3. Prepare Enrichment Data ---
-
+#' Enrichment and cell-type entries shown next to the module rows
+#' Part of plot_cluster_heatmap_new().
+#' @noRd
+.hc_hm_enrichment_entries <- function(user_enrichment_slots, target_clusters, celltype_bar_top_n, celltype_bar_include_other, celltype_bar_other_label) {
     enrichment_entries <- list()
-    .truncate_for_label <- function(x, max_chars = 34) {
-        x <- base::as.character(x)
-        x[base::is.na(x)] <- ""
-        need_cut <- base::nchar(x) > max_chars
-        x[need_cut] <- base::paste0(base::substr(x[need_cut], 1, max_chars - 3), "...")
-        x
-    }
-    .clean_celltype_label <- function(x) {
-        x <- base::as.character(x)
-        x[base::is.na(x)] <- ""
-        x <- base::trimws(x)
-        x <- gsub("^\\[[^\\]]+\\]\\s*", "", x, perl = TRUE)
-        x[x %in% c("", "NA", "N/A", "na", "n/a")] <- ""
-        x
-    }
 
     # Helper logic to extract enrichment data
     if (base::length(user_enrichment_slots) > 0) {
@@ -1294,7 +1546,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                     !base::is.na(slot_df$cell_type), ,
                 drop = FALSE
             ]
-            slot_df$cell_type <- .clean_celltype_label(slot_df$cell_type)
+            slot_df$cell_type <- .hc_hm_clean_celltype_label(slot_df$cell_type)
             slot_df <- slot_df[base::nzchar(slot_df$cell_type), , drop = FALSE]
             if (base::nrow(slot_df) == 0) {
                 next
@@ -1364,7 +1616,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                     dominant_text[[cl]] <- ""
                     next
                 }
-                ct <- .clean_celltype_label(base::colnames(slot_mat_full))
+                ct <- .hc_hm_clean_celltype_label(base::colnames(slot_mat_full))
                 is_other_like <- base::tolower(ct) == base::tolower(celltype_bar_other_label)
                 idx_pool <- base::which(!is_other_like & base::is.finite(v) & v > 0)
                 if (base::length(idx_pool) == 0) {
@@ -1375,7 +1627,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                     next
                 }
                 idx <- idx_pool[[base::which.max(v[idx_pool])]]
-                dom_ct <- .clean_celltype_label(base::colnames(slot_mat_full)[[idx]])
+                dom_ct <- .hc_hm_clean_celltype_label(base::colnames(slot_mat_full)[[idx]])
                 dom_pct <- .hc_first_numeric_value(v[[idx]])
                 if (!base::nzchar(dom_ct) || !base::is.finite(dom_pct)) {
                     dominant_text[[cl]] <- ""
@@ -1383,7 +1635,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                     dominant_text[[cl]] <- base::paste0(dom_ct, " (", base::format(round(dom_pct, 1), trim = TRUE, nsmall = 0), "%)")
                 }
             }
-            dominant_text <- .truncate_for_label(dominant_text, max_chars = 34)
+            dominant_text <- .hc_hm_truncate_for_label(dominant_text, max_chars = 34)
 
             pal_offset <- ((slot_idx - 1) * 3) %% base::length(base_palette)
             ct_names <- base::colnames(slot_mat)
@@ -1419,11 +1671,16 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
             enrichment_entries[[i]]$label <- uniq_labels[[i]]
         }
     }
+    list(
+        enrichment_entries = enrichment_entries
+    )
+}
 
-
-    # --- 4. Setup Row Annotations (Colors, Labels, Gene Counts) ---
-
-    # Re-sort c_df to match row_order if necessary
+#' Row order of the module table and optional module-significance labels
+#' Part of plot_cluster_heatmap_new().
+#' @noRd
+.hc_hm_module_significance <- function(row_order, c_df, include_module_significance, satellite_outputs, module_significance_slot, module_significance_method, module_significance_p_cutoffs, module_significance_show_qvalue, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (!base::is.null(row_order)) {
         cluster_colors <- base::factor(row_order)
         base::names(cluster_colors) <- row_order
@@ -1594,7 +1851,15 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
             )
         }
     }
+    # cluster_colors may not be set; they are NULL then.
+    base::mget(c("cluster_colors", "c_df", "row_order", "module_sig_labels", "module_sig_q", "hcobject"), ifnotfound = list(NULL))
+}
 
+#' Row order (optional clustering) and the displayed module labels
+#' Part of plot_cluster_heatmap_new().
+#' @noRd
+.hc_hm_module_labels <- function(enrichment_entries, gene_count_mode, row_order, cluster_rows, c_df, mat_heatmap, module_label_mode, hcobject, module_prefix, module_label_numbering, include_module_significance, module_sig_labels, module_significance_show_qvalue) {
+    on.exit(base::rm(hcobject), add = TRUE)
     has_enrichment <- base::length(enrichment_entries) > 0
     show_gene_bar <- FALSE
     show_gene_text <- FALSE
@@ -1784,7 +2049,25 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
     } else {
         base::max(base::nchar(module_labels_display), na.rm = TRUE)
     }
+    list(
+        show_gene_bar = show_gene_bar,
+        show_gene_text = show_gene_text,
+        cluster_rows_for_heatmap = cluster_rows_for_heatmap,
+        displayed_row_order = displayed_row_order,
+        module_labels = module_labels,
+        module_sig_integrated = module_sig_integrated,
+        module_labels_display = module_labels_display,
+        module_labels_have_split_suffix = module_labels_have_split_suffix,
+        max_sig_stars = max_sig_stars,
+        max_chars = max_chars
+    )
+}
 
+#' Font sizes, module box widths and cell size of the module labels
+#' Part of plot_cluster_heatmap_new().
+#' @noRd
+.hc_hm_label_sizes <- function(mat_heatmap, hcobject, c_df, module_label_preset, user_set_module_label_fontsize, module_label_fontsize, user_set_module_box_width_cm, module_labels_display, module_label_mode, max_chars, module_box_width_cm, module_sig_integrated, max_sig_stars, overall_plot_scale, user_set_module_label_pt_size, module_label_pt_size, user_set_gene_count_fontsize, user_set_gene_count_pt_size, gene_count_renderer, gene_count_fontsize, gene_count_pt_size) {
+    on.exit(base::rm(hcobject), add = TRUE)
     n_heat_rows <- base::nrow(mat_heatmap)
     n_heat_cols <- base::ncol(mat_heatmap)
     duplicate_condition_width_scale <- .hc_gfc_duplicate_condition_width_scale(
@@ -1925,7 +2208,26 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
             gene_count_pt_size <- 0.5
         }
     }
+    list(
+        n_heat_rows = n_heat_rows,
+        n_heat_cols = n_heat_cols,
+        duplicate_condition_width_scale = duplicate_condition_width_scale,
+        module_label_fontsize = module_label_fontsize,
+        module_box_width_cm = module_box_width_cm,
+        module_box_width_cm_draw = module_box_width_cm_draw,
+        cell_size_mm = cell_size_mm,
+        module_label_pt_size = module_label_pt_size,
+        module_label_pt_size_draw = module_label_pt_size_draw,
+        module_label_fit = module_label_fit,
+        gene_count_fontsize = gene_count_fontsize,
+        gene_count_pt_size = gene_count_pt_size
+    )
+}
 
+#' Row annotation pieces: module boxes, gene counts, significance, enrichment slots
+#' Part of plot_cluster_heatmap_new().
+#' @noRd
+.hc_hm_row_annotation_parts <- function(include_module_significance, module_sig_labels, module_sig_integrated, module_significance_show_qvalue, module_significance_width_cm, row_order, cluster_colors, module_labels_display, module_label_color, module_label_fit, module_box_width_cm_draw, show_gene_bar, c_df, show_gene_text, gene_count_renderer, gene_count_fontsize, gene_count_fontface, gene_count_pt_size, module_sig_q, module_significance_p_cutoffs, show_celltype_bars, show_celltype_text, celltype_bar_dominant_width_cm, enrichment_entries, module_significance_annotation_name, celltype_bar_other_label) {
     shared_heatmap_line_lwd <- 0.5
     module_box_border_gp <- grid::gpar(col = "black", lwd = shared_heatmap_line_lwd)
     heatmap_cell_border_gp <- grid::gpar(col = "black", lwd = shared_heatmap_line_lwd)
@@ -2093,7 +2395,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                         dom_labels[[ri]] <- ""
                         next
                     }
-                    ctn <- .clean_celltype_label(base::colnames(dom_mat))
+                    ctn <- .hc_hm_clean_celltype_label(base::colnames(dom_mat))
                     is_other_like <- base::tolower(ctn) == base::tolower(celltype_bar_other_label)
                     idx_pool <- base::which(!is_other_like & base::is.finite(vv) & vv > 0)
                     if (base::length(idx_pool) == 0) {
@@ -2112,7 +2414,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                         dom_labels[[ri]] <- base::paste0(ct_lab, " (", base::format(round(ct_val, 1), trim = TRUE, nsmall = 0), "%)")
                     }
                 }
-                dominant_labels <- .truncate_for_label(dom_labels, max_chars = 34)
+                dominant_labels <- .hc_hm_truncate_for_label(dom_labels, max_chars = 34)
                 dominant_labels[base::is.na(dominant_labels)] <- ""
                 ha_annos[[dominant_name]] <- ComplexHeatmap::anno_text(
                     dominant_labels,
@@ -2125,7 +2427,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
             }
             if (show_celltype_bars) {
                 lgd_list[[base::length(lgd_list) + 1]] <- ComplexHeatmap::Legend(
-                    labels = .clean_celltype_label(entry$cell_types),
+                    labels = .hc_hm_clean_celltype_label(entry$cell_types),
                     title = if (n_enrichment_slots == 1) "Cell type" else anno_name,
                     legend_gp = grid::gpar(col = entry$colors),
                     type = "points",
@@ -2147,251 +2449,23 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
             )
         )
     )
-    build_row_annotation <- function(anno_scale = 1, build_legends = TRUE) {
-        anno_scale <- .hc_first_numeric_value(anno_scale[[1]])
-        if (!base::is.finite(anno_scale) || anno_scale <= 0) {
-            anno_scale <- 1
-        }
-        anno_scale <- base::max(0.55, base::min(1, anno_scale))
+    list(
+        module_box_border_gp = module_box_border_gp,
+        heatmap_cell_border_gp = heatmap_cell_border_gp,
+        dendrogram_line_gp = dendrogram_line_gp,
+        show_module_sig = show_module_sig,
+        module_sig_width_cm_use = module_sig_width_cm_use,
+        row_annotation_total_width_cm = row_annotation_total_width_cm,
+        lgd_list = lgd_list,
+        ha = ha
+    )
+}
 
-        module_box_width_cm_use <- module_box_width_cm_draw * anno_scale
-        gene_bar_width_cm_use <- if (show_gene_bar) 2.5 * anno_scale else 0
-        gene_text_width_cm_use <- if (show_gene_text) 1.2 * anno_scale else 0
-        module_sig_width_cm_scaled <- if (show_module_sig) module_sig_width_cm_use * anno_scale else 0
-        enrichment_slot_bar_width_cm <- if (show_celltype_bars) 2.2 * anno_scale else 0
-        enrichment_slot_text_width_cm <- if (show_celltype_text) celltype_bar_dominant_width_cm * anno_scale else 0
-        enrichment_slot_gap_cm <- 0.15 * anno_scale
-        n_enrichment_slots <- base::length(enrichment_entries)
-        enrichment_total_width_cm <- if (n_enrichment_slots > 0) {
-            (n_enrichment_slots * (enrichment_slot_bar_width_cm + enrichment_slot_text_width_cm)) +
-                ((n_enrichment_slots - 1) * enrichment_slot_gap_cm)
-        } else {
-            0
-        }
-        base_row_width_cm <- module_box_width_cm_use +
-            gene_text_width_cm_use +
-            gene_bar_width_cm_use +
-            module_sig_width_cm_scaled +
-            (0.8 * anno_scale)
-        row_annotation_total_width_cm <- base_row_width_cm + enrichment_total_width_cm
-        module_label_fit_use <- .hc_module_label_fit_pt(
-            module_label_pt_size = module_label_pt_size_draw,
-            module_box_width_cm = module_box_width_cm_use,
-            module_labels_display = module_labels_display,
-            n_heat_rows = n_heat_rows,
-            cell_size_mm = cell_size_mm * anno_scale,
-            module_label_fontsize = module_label_fontsize,
-            use_fontsize_request = user_set_module_label_fontsize && !user_set_module_label_pt_size,
-            fontface = "bold"
-        )
-        module_label_pt_size_unit_use <- if (base::length(module_labels_display) > 0 &&
-            base::length(module_label_fit_use$pt_size) == base::length(module_labels_display)) {
-            grid::unit(module_label_fit_use$pt_size, "pt")
-        } else {
-            grid::unit(module_label_pt_size_draw, "snpc")
-        }
-        module_label_fontsize_draw_use <- .hc_module_label_effective_fontsize(
-            module_label_fit = module_label_fit_use,
-            fallback_fontsize = module_label_fontsize,
-            fallback_pt_size = module_label_pt_size_draw
-        )
-
-        module_box_anno <- .hc_module_label_box_annotation(
-            values = row_order,
-            colors = cluster_colors,
-            labels = module_labels_display,
-            label_color = module_label_color,
-            label_fontsize_pt = module_label_fit_use$base_pt_size,
-            fontface = "bold",
-            width_cm = module_box_width_cm_use,
-            border_gp = module_box_border_gp,
-            which = "row"
-        )
-
-        gene_bar_anno <- if (show_gene_bar) {
-            ComplexHeatmap::anno_barplot(
-                c_df$gene_no,
-                width = grid::unit(gene_bar_width_cm_use, "cm"),
-                which = "row"
-            )
-        } else {
-            ComplexHeatmap::anno_empty(width = grid::unit(0, "mm"), which = "row", border = FALSE)
-        }
-
-        gene_text_anno <- if (show_gene_text) {
-            if (gene_count_renderer == "pch") {
-                ComplexHeatmap::anno_simple(
-                    x = base::rep("count_text", base::nrow(c_df)),
-                    col = c(count_text = "transparent"),
-                    pch = base::as.character(c_df$gene_no),
-                    pt_gp = grid::gpar(
-                        col = "black",
-                        fontsize = gene_count_fontsize,
-                        fontface = gene_count_fontface
-                    ),
-                    pt_size = grid::unit(gene_count_pt_size, "snpc"),
-                    gp = grid::gpar(col = NA),
-                    simple_anno_size = grid::unit(gene_text_width_cm_use, "cm"),
-                    which = "row"
-                )
-            } else {
-                ComplexHeatmap::anno_text(
-                    base::as.character(c_df$gene_no),
-                    width = grid::unit(gene_text_width_cm_use, "cm"),
-                    just = "left",
-                    gp = grid::gpar(
-                        fontsize = gene_count_fontsize,
-                        fontface = gene_count_fontface
-                    ),
-                    which = "row"
-                )
-            }
-        } else {
-            ComplexHeatmap::anno_empty(width = grid::unit(0, "mm"), which = "row", border = FALSE)
-        }
-
-        module_sig_anno <- if (isTRUE(show_module_sig)) {
-            sig_cols <- if (!base::is.null(module_sig_q) && base::length(module_sig_q) == base::length(module_sig_labels)) {
-                base::ifelse(
-                    base::is.finite(module_sig_q) & module_sig_q <= module_significance_p_cutoffs[[3]],
-                    "black",
-                    "#8a8a8a"
-                )
-            } else {
-                base::ifelse(base::nzchar(module_sig_labels), "black", "#8a8a8a")
-            }
-            if (isTRUE(module_significance_show_qvalue)) {
-                ComplexHeatmap::anno_text(
-                    module_sig_labels,
-                    width = grid::unit(module_sig_width_cm_scaled, "cm"),
-                    just = "center",
-                    gp = grid::gpar(
-                        col = sig_cols,
-                        fontsize = base::max(9.5, gene_count_fontsize),
-                        fontface = "bold"
-                    ),
-                    which = "row"
-                )
-            } else {
-                ComplexHeatmap::anno_simple(
-                    x = base::rep("sig_bg", base::length(module_sig_labels)),
-                    col = c(sig_bg = "#f5f5f5"),
-                    pch = module_sig_labels,
-                    pt_gp = grid::gpar(
-                        col = sig_cols,
-                        fontsize = base::max(11, gene_count_fontsize + 1),
-                        fontface = "bold"
-                    ),
-                    pt_size = grid::unit(0.9, "snpc"),
-                    simple_anno_size = grid::unit(module_sig_width_cm_scaled, "cm"),
-                    gp = grid::gpar(col = "#d0d0d0"),
-                    which = "row"
-                )
-            }
-        } else {
-            ComplexHeatmap::anno_empty(width = grid::unit(0, "mm"), which = "row", border = FALSE)
-        }
-
-        lgd_list_local <- if (isTRUE(build_legends)) list() else NULL
-        ha_annos <- list(
-            modules = module_box_anno,
-            `# genes` = gene_text_anno,
-            genes = gene_bar_anno
-        )
-        if (isTRUE(show_module_sig)) {
-            sig_anno_name <- module_significance_annotation_name
-            if (sig_anno_name %in% base::names(ha_annos)) {
-                sig_anno_name <- base::paste0(sig_anno_name, "_sig")
-            }
-            ha_annos[[sig_anno_name]] <- module_sig_anno
-        }
-        if (n_enrichment_slots > 0) {
-            for (i in base::seq_along(enrichment_entries)) {
-                entry <- enrichment_entries[[i]]
-                anno_name <- entry$label
-                if (show_celltype_bars) {
-                    ha_annos[[anno_name]] <- ComplexHeatmap::anno_barplot(
-                        entry$mat,
-                        width = grid::unit(enrichment_slot_bar_width_cm, "cm"),
-                        gp = grid::gpar(fill = entry$colors, col = entry$colors),
-                        baseline = 0,
-                        which = "row"
-                    )
-                }
-                if (show_celltype_text) {
-                    dominant_name <- base::paste0(anno_name, "_dominant")
-                    dom_mat <- entry$mat
-                    dom_labels <- base::character(base::nrow(dom_mat))
-                    for (ri in base::seq_len(base::nrow(dom_mat))) {
-                        vv <- .hc_as_numeric_safely(dom_mat[ri, , drop = TRUE])
-                        if (!base::any(base::is.finite(vv) & vv > 0)) {
-                            dom_labels[[ri]] <- ""
-                            next
-                        }
-                        ctn <- .clean_celltype_label(base::colnames(dom_mat))
-                        is_other_like <- base::tolower(ctn) == base::tolower(celltype_bar_other_label)
-                        idx_pool <- base::which(!is_other_like & base::is.finite(vv) & vv > 0)
-                        if (base::length(idx_pool) == 0) {
-                            idx_pool <- base::which(base::is.finite(vv) & vv > 0)
-                        }
-                        if (base::length(idx_pool) == 0) {
-                            dom_labels[[ri]] <- ""
-                            next
-                        }
-                        j <- idx_pool[[base::which.max(vv[idx_pool])]]
-                        ct_lab <- ctn[[j]]
-                        ct_val <- vv[[j]]
-                        if (!base::nzchar(ct_lab) || !base::is.finite(ct_val)) {
-                            dom_labels[[ri]] <- ""
-                        } else {
-                            dom_labels[[ri]] <- base::paste0(ct_lab, " (", base::format(round(ct_val, 1), trim = TRUE, nsmall = 0), "%)")
-                        }
-                    }
-                    dominant_labels <- .truncate_for_label(dom_labels, max_chars = 34)
-                    dominant_labels[base::is.na(dominant_labels)] <- ""
-                    ha_annos[[dominant_name]] <- ComplexHeatmap::anno_text(
-                        dominant_labels,
-                        which = "row",
-                        just = "left",
-                        location = 0,
-                        width = grid::unit(enrichment_slot_text_width_cm, "cm"),
-                        gp = grid::gpar(fontsize = 7.2, col = "#333333")
-                    )
-                }
-                if (isTRUE(show_celltype_bars) && isTRUE(build_legends)) {
-                    lgd_list_local[[base::length(lgd_list_local) + 1]] <- ComplexHeatmap::Legend(
-                        labels = .clean_celltype_label(entry$cell_types),
-                        title = if (n_enrichment_slots == 1) "Cell type" else anno_name,
-                        legend_gp = grid::gpar(col = entry$colors),
-                        type = "points",
-                        pch = 15
-                    )
-                }
-            }
-        }
-
-        ha <- base::do.call(
-            ComplexHeatmap::HeatmapAnnotation,
-            base::c(
-                ha_annos,
-                list(
-                    which = "row",
-                    width = grid::unit(row_annotation_total_width_cm, "cm"),
-                    annotation_name_side = "top",
-                    gap = grid::unit(base::max(1, 2 * anno_scale), "mm"),
-                    annotation_name_gp = grid::gpar(fontsize = 8)
-                )
-            )
-        )
-
-        list(
-            annotation = ha,
-            row_annotation_total_width_cm = row_annotation_total_width_cm,
-            legend_list = lgd_list_local
-        )
-    }
-    # --- 6. Setup Column Annotations ---
-
+#' Column annotations (categorical and numerical sample variables) and their legends
+#' Part of plot_cluster_heatmap_new().
+#' @noRd
+.hc_hm_column_annotations <- function(column_anno_categorical, cat_as_bp, lgd_list, column_anno_numerical, mat_heatmap, hcobject, k, smart_column_gaps, column_gap_by, cluster_columns, column_gap_mm, overall_plot_scale) {
+    on.exit(base::rm(hcobject), add = TRUE)
     anno_list <- NULL
 
     if (!base::length(column_anno_categorical) == 0) {
@@ -2488,11 +2562,18 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
     } else {
         anno_list <- ComplexHeatmap::add_heatmap(anno_list, ComplexHeatmap::columnAnnotation(groups = ComplexHeatmap::anno_text(all_conditions)), direction = c("vertical"))
     }
+    list(
+        anno_list = anno_list,
+        lgd_list = lgd_list,
+        column_labels_display = column_labels_display,
+        column_gap_spec = column_gap_spec
+    )
+}
 
-
-    # --- 7. Plotting and Output ---
-
-    # Keep module-expression tiles square-like for publication consistency.
+#' Cell size, heatmap dimensions and the GFC colour function
+#' Part of plot_cluster_heatmap_new().
+#' @noRd
+.hc_hm_layout <- function(n_heat_rows, n_heat_cols, duplicate_condition_width_scale, module_box_width_cm_draw, overall_plot_scale, column_gap_spec, column_labels_display, cluster_rows, cluster_columns, gfc_colors, gfc_scale_limits, cell_size_mm) {
     cell_size_mm <- .hc_cluster_heatmap_cell_size_mm(
         n_heat_rows = n_heat_rows,
         n_heat_cols = n_heat_cols,
@@ -2531,178 +2612,22 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
         seq(gfc_scale_limits[1], gfc_scale_limits[2], length.out = base::length(gfc_palette)),
         gfc_palette
     )
+    list(
+        cell_size_mm = cell_size_mm,
+        hm_width = hm_width,
+        hm_height = hm_height,
+        shared_column_name_max_cm = shared_column_name_max_cm,
+        row_dend_width_mm = row_dend_width_mm,
+        column_dend_height_mm = column_dend_height_mm,
+        gfc_col_fun = gfc_col_fun
+    )
+}
 
-    # ComplexHeatmap/grid objects can keep draw-time viewport state.
-    # Clone objects before repeated draws (PDF + current device) and retry safely.
-    deep_clone <- function(x) {
-        .hc_safe_deep_clone(x, context = "cluster heatmap object")
-    }
-
-    safe_draw <- function(ht_obj,
-                          legend_obj = NULL,
-                          padding_obj = NULL,
-                          heatmap_legend_side = "right",
-                          annotation_legend_side = "right",
-                          context = "cluster heatmap",
-                          capture_current_device = FALSE) {
-        draw_once <- function(obj,
-                              lgd,
-                              show_ann_legend = TRUE,
-                              show_heat_legend = TRUE,
-                              use_padding = TRUE) {
-            args <- list(
-                object = obj,
-                newpage = TRUE,
-                merge_legends = if (isTRUE(show_ann_legend)) TRUE else FALSE,
-                show_heatmap_legend = show_heat_legend,
-                show_annotation_legend = show_ann_legend,
-                heatmap_legend_side = heatmap_legend_side,
-                annotation_legend_side = annotation_legend_side
-            )
-            if (!base::is.null(lgd) && base::length(lgd) > 0) {
-                args$annotation_legend_list <- lgd
-            }
-            if (isTRUE(use_padding) && !base::is.null(padding_obj)) {
-                args$padding <- padding_obj
-            }
-            base::do.call(ComplexHeatmap::draw, args)
-        }
-        run_attempt <- function(expr_fun) {
-            if (!isTRUE(capture_current_device)) {
-                return(list(result = expr_fun(), grob = NULL))
-            }
-            result <- NULL
-            grob <- grid::grid.grabExpr(
-                {
-                    result <- expr_fun()
-                },
-                wrap = TRUE
-            )
-            list(result = result, grob = grob)
-        }
-        finish_attempt <- function(attempt) {
-            if (isTRUE(capture_current_device) && !base::is.null(attempt$grob)) {
-                grid::grid.newpage()
-                grid::grid.draw(attempt$grob)
-            }
-            attempt$result
-        }
-
-        first <- try(
-            run_attempt(function() draw_once(ht_obj, legend_obj, show_ann_legend = TRUE)),
-            silent = TRUE
-        )
-        if (!inherits(first, "try-error")) {
-            return(finish_attempt(first))
-        }
-
-        if (!isTRUE(capture_current_device)) {
-            try(grid::grid.newpage(), silent = TRUE)
-        }
-        second <- try(
-            run_attempt(
-                function() {
-                    draw_once(
-                        deep_clone(ht_obj),
-                        deep_clone(legend_obj),
-                        show_ann_legend = TRUE
-                    )
-                }
-            ),
-            silent = TRUE
-        )
-        if (!inherits(second, "try-error")) {
-            warning(
-                "Recovered from a transient grid viewport issue while drawing ",
-                context,
-                ".",
-                call. = FALSE
-            )
-            return(finish_attempt(second))
-        }
-
-        if (!isTRUE(capture_current_device)) {
-            try(grid::grid.newpage(), silent = TRUE)
-        }
-        third <- try(
-            run_attempt(
-                function() {
-                    draw_once(
-                        deep_clone(ht_obj),
-                        NULL,
-                        show_ann_legend = FALSE
-                    )
-                }
-            ),
-            silent = TRUE
-        )
-        if (!inherits(third, "try-error")) {
-            warning(
-                "Draw fallback for ",
-                context,
-                ": annotation legends were disabled after viewport issues.",
-                call. = FALSE
-            )
-            return(finish_attempt(third))
-        }
-
-        if (!isTRUE(capture_current_device)) {
-            try(grid::grid.newpage(), silent = TRUE)
-        }
-        fourth <- try(
-            run_attempt(
-                function() {
-                    draw_once(
-                        deep_clone(ht_obj),
-                        NULL,
-                        show_ann_legend = FALSE,
-                        show_heat_legend = TRUE,
-                        use_padding = FALSE
-                    )
-                }
-            ),
-            silent = TRUE
-        )
-        if (!inherits(fourth, "try-error")) {
-            warning(
-                "Draw fallback for ",
-                context,
-                ": legends/padding were simplified after viewport issues.",
-                call. = FALSE
-            )
-            return(finish_attempt(fourth))
-        }
-
-        if (!isTRUE(capture_current_device)) {
-            try(grid::grid.newpage(), silent = TRUE)
-        }
-        fifth <- try(
-            run_attempt(
-                function() {
-                    draw_once(
-                        deep_clone(ht_obj),
-                        NULL,
-                        show_ann_legend = FALSE,
-                        show_heat_legend = FALSE,
-                        use_padding = FALSE
-                    )
-                }
-            ),
-            silent = TRUE
-        )
-        if (!inherits(fifth, "try-error")) {
-            warning(
-                "Draw fallback for ",
-                context,
-                ": all legends were disabled after viewport issues.",
-                call. = FALSE
-            )
-            return(finish_attempt(fifth))
-        }
-
-        stop(fifth)
-    }
-
+#' Draw the module heatmap, write PDF/PNG and module tables, store the heatmap objects
+#' Part of plot_cluster_heatmap_new().
+#' @noRd
+.hc_hm_draw_and_store <- function(gfc_scale_breaks, overall_plot_scale, gfc_scale_labels, column_gap_spec, k, mat_heatmap, gfc_col_fun, cluster_columns, cluster_rows_for_heatmap, column_labels_display, dendrogram_line_gp, show_module_color_names, heatmap_cell_border_gp, hm_width, hm_height, ha, gfc_legend_side, show_celltype_text, show_celltype_bars, lgd_list, shared_column_name_max_cm, row_dend_width_mm, row_annotation_total_width_cm, column_dend_height_mm, pdf_width_is_default, pdf_height_is_default, pdf_width, pdf_height, write_pdf, hcobject, file_name, anno_list, pdf_pointsize, pdf_dpi, module_labels_have_split_suffix, duplicate_condition_width_scale, build_row_annotation, module_labels, row_order, cluster_gene_map, write_module_tables, module_label_fit, module_label_mode, module_label_numbering, module_label_fontsize, module_label_pt_size, module_box_width_cm, cell_size_mm, smart_column_gaps, column_gap_by, column_gap_mm, gene_count_fontsize, gene_count_renderer, gene_count_pt_size, gfc_colors, gfc_scale_limits, displayed_row_order, module_prefix) {
+    on.exit(base::rm(hcobject), add = TRUE)
     build_hm <- function(row_dend_mm,
                          col_dend_mm,
                          column_name_max_cm,
@@ -2733,7 +2658,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
         hm_args <- list(
             mat_heatmap,
             name = "GFC",
-            right_annotation = deep_clone(right_annotation_obj),
+            right_annotation = .hc_hm_deep_clone(right_annotation_obj),
             col = gfc_col_fun,
             clustering_distance_rows = "euclidean",
             clustering_distance_columns = "euclidean",
@@ -2833,8 +2758,8 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                 body_height_mm = base::as.numeric(hm_height)
             )
 
-            anno_list_export_src <- deep_clone(anno_list)
-            lgd_list_export <- deep_clone(lgd_list)
+            anno_list_export_src <- .hc_hm_deep_clone(anno_list)
+            lgd_list_export <- .hc_hm_deep_clone(lgd_list)
             anno_list_export <- if (base::is.null(anno_list_export_src)) {
                 hm_export
             } else {
@@ -2842,7 +2767,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
             }
 
             drawn_export <- tryCatch(
-                safe_draw(
+                .hc_hm_safe_draw(
                     ht_obj = anno_list_export,
                     legend_obj = lgd_list_export,
                     padding_obj = draw_padding_export,
@@ -2929,8 +2854,8 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
         body_height_mm = hm_screen_h_mm
     )
 
-    anno_list_screen_src <- deep_clone(anno_list)
-    lgd_list_screen <- deep_clone(lgd_list)
+    anno_list_screen_src <- .hc_hm_deep_clone(anno_list)
+    lgd_list_screen <- .hc_hm_deep_clone(lgd_list)
     anno_list_screen <- if (base::is.null(anno_list_screen_src)) {
         hm_screen
     } else {
@@ -2938,7 +2863,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
     }
 
     hm_w_lgd <- tryCatch(
-        safe_draw(
+        .hc_hm_safe_draw(
             ht_obj = anno_list_screen,
             legend_obj = lgd_list_screen,
             padding_obj = draw_padding_screen,
@@ -2955,7 +2880,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
             )
             fallback <- try(
                 ComplexHeatmap::draw(
-                    deep_clone(anno_list_screen),
+                    .hc_hm_deep_clone(anno_list_screen),
                     newpage = TRUE,
                     merge_legends = FALSE,
                     show_heatmap_legend = TRUE,
@@ -3167,10 +3092,293 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
     # Always cache the reusable raw heatmap object so downstream views such as
     # the LLM module summaries can mirror the main heatmap styling even when the
     # user does not request a heatmap object return value.
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster_raw"), deep_clone(anno_list_screen))
-    .hc_legacy_out(hcobject, if (return_HM) {
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), hm_w_lgd)
-    } else {
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
-    })
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster_raw"), .hc_hm_deep_clone(anno_list_screen))
+    list(
+        hm_w_lgd = hm_w_lgd,
+        hcobject = hcobject
+    )
 }
+
+#' Helper of plot_cluster_heatmap_new()
+#' @noRd
+.hc_hm_normalize_scale_limits <- function(x) {
+    if (base::is.null(x)) {
+        return(NULL)
+    }
+    x <- .hc_as_numeric_safely(x)
+    if (base::length(x) == 1) {
+        if (!base::is.finite(x) || x <= 0) {
+            stop("`gfc_scale_limits` as single value must be finite and > 0.")
+        }
+        return(c(-base::abs(x), base::abs(x)))
+    }
+    if (base::length(x) != 2 || any(!base::is.finite(x))) {
+        stop("`gfc_scale_limits` must be NULL, one positive number, or a numeric vector of length 2.")
+    }
+    x <- base::sort(x)
+    if (x[1] == x[2]) {
+        stop("`gfc_scale_limits` must have different min/max values.")
+    }
+    x
+}
+
+#' Helper of plot_cluster_heatmap_new()
+#' @noRd
+.hc_hm_parse_gene_string <- function(x) {
+    if (base::is.null(x) || base::length(x) == 0 || base::all(base::is.na(x))) {
+        return(base::character(0))
+    }
+    genes <- base::trimws(
+        base::unlist(
+            base::strsplit(base::as.character(x), ",", fixed = TRUE),
+            use.names = FALSE
+        )
+    )
+    genes <- genes[!base::is.na(genes) & genes != ""]
+    base::unique(genes)
+}
+
+#' Helper of plot_cluster_heatmap_new()
+#' @noRd
+.hc_hm_build_cluster_gene_map <- function(cluster_df, target_clusters) {
+    gene_strings <- base::split(base::as.character(cluster_df$gene_n), base::as.character(cluster_df$color))
+    out <- stats::setNames(base::vector("list", base::length(target_clusters)), target_clusters)
+    for (cl in target_clusters) {
+        out[[cl]] <- .hc_hm_parse_gene_string(gene_strings[[cl]])
+    }
+    out
+}
+
+#' Helper of plot_cluster_heatmap_new()
+#' @noRd
+.hc_hm_build_mat_heatmap_fast <- function(gfc_df, cluster_gene_map, target_clusters) {
+    if (!("Gene" %in% base::colnames(gfc_df))) {
+        stop("`GFC_all_layers` must contain a `Gene` column.")
+    }
+
+    gfc_cols <- base::seq_len(base::ncol(gfc_df) - 1)
+    gfc_mat <- base::as.matrix(gfc_df[, gfc_cols, drop = FALSE])
+    storage.mode(gfc_mat) <- "numeric"
+    gene_ids <- base::as.character(gfc_df$Gene)
+    valid_gene_ids <- !base::is.na(gene_ids) & base::nzchar(gene_ids)
+    gfc_mat <- gfc_mat[valid_gene_ids, , drop = FALSE]
+    gene_ids <- gene_ids[valid_gene_ids]
+    base::rownames(gfc_mat) <- gene_ids
+    gene_index <- base::split(base::seq_along(gene_ids), gene_ids)
+
+    out <- base::vapply(
+        target_clusters,
+        function(cl) {
+            genes <- cluster_gene_map[[cl]]
+            if (base::length(genes) == 0) {
+                return(base::rep(NA_real_, base::ncol(gfc_mat)))
+            }
+            idx <- base::unlist(gene_index[genes], use.names = FALSE)
+            if (base::length(idx) == 0) {
+                return(base::rep(NA_real_, base::ncol(gfc_mat)))
+            }
+            base::colMeans(gfc_mat[idx, , drop = FALSE], na.rm = TRUE)
+        },
+        FUN.VALUE = base::numeric(base::ncol(gfc_mat))
+    )
+
+    out <- base::t(out)
+    base::rownames(out) <- target_clusters
+    base::colnames(out) <- base::colnames(gfc_df)[gfc_cols]
+    out
+}
+
+#' Helper of plot_cluster_heatmap_new()
+#' @noRd
+.hc_hm_truncate_for_label <- function(x, max_chars = 34) {
+    x <- base::as.character(x)
+    x[base::is.na(x)] <- ""
+    need_cut <- base::nchar(x) > max_chars
+    x[need_cut] <- base::paste0(base::substr(x[need_cut], 1, max_chars - 3), "...")
+    x
+}
+
+#' Helper of plot_cluster_heatmap_new()
+#' @noRd
+.hc_hm_clean_celltype_label <- function(x) {
+    x <- base::as.character(x)
+    x[base::is.na(x)] <- ""
+    x <- base::trimws(x)
+    x <- gsub("^\\[[^\\]]+\\]\\s*", "", x, perl = TRUE)
+    x[x %in% c("", "NA", "N/A", "na", "n/a")] <- ""
+    x
+}
+
+#' Helper of plot_cluster_heatmap_new()
+#' @noRd
+.hc_hm_deep_clone <- function(x) {
+    .hc_safe_deep_clone(x, context = "cluster heatmap object")
+}
+
+#' Helper of plot_cluster_heatmap_new()
+#' @noRd
+.hc_hm_safe_draw <- function(ht_obj,
+                      legend_obj = NULL,
+                      padding_obj = NULL,
+                      heatmap_legend_side = "right",
+                      annotation_legend_side = "right",
+                      context = "cluster heatmap",
+                      capture_current_device = FALSE) {
+    draw_once <- function(obj,
+                          lgd,
+                          show_ann_legend = TRUE,
+                          show_heat_legend = TRUE,
+                          use_padding = TRUE) {
+        args <- list(
+            object = obj,
+            newpage = TRUE,
+            merge_legends = if (isTRUE(show_ann_legend)) TRUE else FALSE,
+            show_heatmap_legend = show_heat_legend,
+            show_annotation_legend = show_ann_legend,
+            heatmap_legend_side = heatmap_legend_side,
+            annotation_legend_side = annotation_legend_side
+        )
+        if (!base::is.null(lgd) && base::length(lgd) > 0) {
+            args$annotation_legend_list <- lgd
+        }
+        if (isTRUE(use_padding) && !base::is.null(padding_obj)) {
+            args$padding <- padding_obj
+        }
+        base::do.call(ComplexHeatmap::draw, args)
+    }
+    run_attempt <- function(expr_fun) {
+        if (!isTRUE(capture_current_device)) {
+            return(list(result = expr_fun(), grob = NULL))
+        }
+        result <- NULL
+        grob <- grid::grid.grabExpr(
+            {
+                result <- expr_fun()
+            },
+            wrap = TRUE
+        )
+        list(result = result, grob = grob)
+    }
+    finish_attempt <- function(attempt) {
+        if (isTRUE(capture_current_device) && !base::is.null(attempt$grob)) {
+            grid::grid.newpage()
+            grid::grid.draw(attempt$grob)
+        }
+        attempt$result
+    }
+
+    first <- try(
+        run_attempt(function() draw_once(ht_obj, legend_obj, show_ann_legend = TRUE)),
+        silent = TRUE
+    )
+    if (!inherits(first, "try-error")) {
+        return(finish_attempt(first))
+    }
+
+    if (!isTRUE(capture_current_device)) {
+        try(grid::grid.newpage(), silent = TRUE)
+    }
+    second <- try(
+        run_attempt(
+            function() {
+                draw_once(
+                    .hc_hm_deep_clone(ht_obj),
+                    .hc_hm_deep_clone(legend_obj),
+                    show_ann_legend = TRUE
+                )
+            }
+        ),
+        silent = TRUE
+    )
+    if (!inherits(second, "try-error")) {
+        warning(
+            "Recovered from a transient grid viewport issue while drawing ",
+            context,
+            ".",
+            call. = FALSE
+        )
+        return(finish_attempt(second))
+    }
+
+    if (!isTRUE(capture_current_device)) {
+        try(grid::grid.newpage(), silent = TRUE)
+    }
+    third <- try(
+        run_attempt(
+            function() {
+                draw_once(
+                    .hc_hm_deep_clone(ht_obj),
+                    NULL,
+                    show_ann_legend = FALSE
+                )
+            }
+        ),
+        silent = TRUE
+    )
+    if (!inherits(third, "try-error")) {
+        warning(
+            "Draw fallback for ",
+            context,
+            ": annotation legends were disabled after viewport issues.",
+            call. = FALSE
+        )
+        return(finish_attempt(third))
+    }
+
+    if (!isTRUE(capture_current_device)) {
+        try(grid::grid.newpage(), silent = TRUE)
+    }
+    fourth <- try(
+        run_attempt(
+            function() {
+                draw_once(
+                    .hc_hm_deep_clone(ht_obj),
+                    NULL,
+                    show_ann_legend = FALSE,
+                    show_heat_legend = TRUE,
+                    use_padding = FALSE
+                )
+            }
+        ),
+        silent = TRUE
+    )
+    if (!inherits(fourth, "try-error")) {
+        warning(
+            "Draw fallback for ",
+            context,
+            ": legends/padding were simplified after viewport issues.",
+            call. = FALSE
+        )
+        return(finish_attempt(fourth))
+    }
+
+    if (!isTRUE(capture_current_device)) {
+        try(grid::grid.newpage(), silent = TRUE)
+    }
+    fifth <- try(
+        run_attempt(
+            function() {
+                draw_once(
+                    .hc_hm_deep_clone(ht_obj),
+                    NULL,
+                    show_ann_legend = FALSE,
+                    show_heat_legend = FALSE,
+                    use_padding = FALSE
+                )
+            }
+        ),
+        silent = TRUE
+    )
+    if (!inherits(fifth, "try-error")) {
+        warning(
+            "Draw fallback for ",
+            context,
+            ": all legends were disabled after viewport issues.",
+            call. = FALSE
+        )
+        return(finish_attempt(fifth))
+    }
+
+    stop(fifth)
+}
+

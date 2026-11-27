@@ -1435,7 +1435,15 @@ test_that("regression: enrichment panel storage defaults to memory-saving for mu
 test_that("regression: large result stores are no longer mirrored across legacy slots", {
     fun_enrich_src <- paste(deparse(get(".hc_functional_enrichment_driver", asNamespace("hcocena"))), collapse = "\n")
     heatmap_src <- paste(deparse(get(".hc_plot_cluster_heatmap_driver", asNamespace("hcocena"))), collapse = "\n")
-    heatmap_new_src <- paste(deparse(get("plot_cluster_heatmap_new", asNamespace("hcocena"))), collapse = "\n")
+    # plot_cluster_heatmap_new() and its .hc_hm_* helpers
+    hm_funs <- c(
+        "plot_cluster_heatmap_new",
+        grep("^\\.hc_hm_", ls(asNamespace("hcocena"), all.names = TRUE), value = TRUE)
+    )
+    heatmap_new_src <- paste(
+        unlist(lapply(hm_funs, function(f) deparse(get(f, asNamespace("hcocena"))))),
+        collapse = "\n"
+    )
     upstream_src <- paste(deparse(get(".hc_upstream_inference_driver", asNamespace("hcocena"))), collapse = "\n")
     knowledge_src <- paste(deparse(get(".hc_plot_enrichment_upstream_network_driver", asNamespace("hcocena"))), collapse = "\n")
     network_plot_src <- paste(

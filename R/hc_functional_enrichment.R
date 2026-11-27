@@ -781,17 +781,17 @@
     }
 
     # Build a robust hCoCena heatmap matrix (rows = modules, columns = conditions).
-    block_out <- .hc_fe_module_heatmap(hcobject, all_clusters, cluster_info, col_order, gfc_colors_was_missing, gfc_colors, heatmap_order, heatmap_cluster_rows, clusters, heatmap_module_label_mode, font_module, heatmap_module_label_fontsize, enrichment_row_height_scale, overall_plot_scale, font_annotation, heatmap_show_gene_counts, cluster_columns, heatmap_column_label_fontsize, font_axis, gfc_scale_limits, gfc_scale_ticks, legend_fontsize, heatmap_show_row_dend, heatmap_show_column_dend)
-    cluster_order <- block_out$cluster_order
-    heatmap_mat <- block_out$heatmap_mat
-    module_label_map_current <- block_out$module_label_map_current
-    module_gene_list_tbl <- block_out$module_gene_list_tbl
-    label_fontsize <- block_out$label_fontsize
-    module_box_width_cm <- block_out$module_box_width_cm
-    shared_heatmap_line_lwd <- block_out$shared_heatmap_line_lwd
-    hc_body_w_mm <- block_out$hc_body_w_mm
-    hc_body_h_mm <- block_out$hc_body_h_mm
-    hc_ht <- block_out$hc_ht
+    part <- .hc_fe_module_heatmap(hcobject, all_clusters, cluster_info, col_order, gfc_colors_was_missing, gfc_colors, heatmap_order, heatmap_cluster_rows, clusters, heatmap_module_label_mode, font_module, heatmap_module_label_fontsize, enrichment_row_height_scale, overall_plot_scale, font_annotation, heatmap_show_gene_counts, cluster_columns, heatmap_column_label_fontsize, font_axis, gfc_scale_limits, gfc_scale_ticks, legend_fontsize, heatmap_show_row_dend, heatmap_show_column_dend)
+    cluster_order <- part$cluster_order
+    heatmap_mat <- part$heatmap_mat
+    module_label_map_current <- part$module_label_map_current
+    module_gene_list_tbl <- part$module_gene_list_tbl
+    label_fontsize <- part$label_fontsize
+    module_box_width_cm <- part$module_box_width_cm
+    shared_heatmap_line_lwd <- part$shared_heatmap_line_lwd
+    hc_body_w_mm <- part$hc_body_w_mm
+    hc_body_h_mm <- part$hc_body_h_mm
+    hc_ht <- part$hc_ht
 
     build_enrichment_export <- function(res_list,
                                         all_summary_tbl,
@@ -940,12 +940,12 @@
 
     # Perform the analysis for each of the selected gene sets
     for (i in gene_sets) {
-        part_out <- .hc_fe_one_gene_set(i, supplementary_data, clusters, cluster_info, padj, universe, module_label_map_current, qval, cluster_order, top, consistent_terms, normalize_enrichment_summary, all_summary_all_dbs, selected_summary_all_dbs, significant_summary_all_dbs, hcobject, build_enrichment_export, module_gene_list_tbl, interleaved_mixed_term_order, maybe_wrap_labels, visual_max_label_chars, compute_term_label_fontsize, enrichment_label_fontsize, estimate_rotated_label_height_cm, heatmap_mat, q_to_sig_score, overall_plot_scale, label_fontsize, legend_fontsize, enrichment_column_spacing_scale, wrap_width_factor, enrichment_panel_compact_scale, enrichment_line_width_scale, hc_body_h_mm, enrichment_vertical_line_mode, heatmap_side, hc_ht, shared_heatmap_line_lwd, font_title, module_box_width_cm, heatmap_show_gene_counts, hc_body_w_mm, resolve_pdf_device_dim, pdf_width_input, pdf_height_input, pdf_pointsize, store_panel_objects, deep_clone)
-        all_summary_all_dbs <- part_out$all_summary_all_dbs
-        selected_summary_all_dbs <- part_out$selected_summary_all_dbs
-        significant_summary_all_dbs <- part_out$significant_summary_all_dbs
-        hcobject <- part_out$hcobject
-        row_color_by_name <- part_out$row_color_by_name
+        part <- .hc_fe_one_gene_set(i, supplementary_data, clusters, cluster_info, padj, universe, module_label_map_current, qval, cluster_order, top, consistent_terms, normalize_enrichment_summary, all_summary_all_dbs, selected_summary_all_dbs, significant_summary_all_dbs, hcobject, build_enrichment_export, module_gene_list_tbl, interleaved_mixed_term_order, maybe_wrap_labels, visual_max_label_chars, compute_term_label_fontsize, enrichment_label_fontsize, estimate_rotated_label_height_cm, heatmap_mat, q_to_sig_score, overall_plot_scale, label_fontsize, legend_fontsize, enrichment_column_spacing_scale, wrap_width_factor, enrichment_panel_compact_scale, enrichment_line_width_scale, hc_body_h_mm, enrichment_vertical_line_mode, heatmap_side, hc_ht, shared_heatmap_line_lwd, font_title, module_box_width_cm, heatmap_show_gene_counts, hc_body_w_mm, resolve_pdf_device_dim, pdf_width_input, pdf_height_input, pdf_pointsize, store_panel_objects, deep_clone)
+        all_summary_all_dbs <- part$all_summary_all_dbs
+        selected_summary_all_dbs <- part$selected_summary_all_dbs
+        significant_summary_all_dbs <- part$significant_summary_all_dbs
+        hcobject <- part$hcobject
+        row_color_by_name <- part$row_color_by_name
     }
 
     combined_all_summary <- combine_summary_tables(all_summary_all_dbs)
@@ -954,7 +954,7 @@
     hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs"), NULL)
     hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs_mixed"), NULL)
 
-    part <- .hc_fe_combined_panels(combined_selected_summary, cluster_order, interleaved_mixed_term_order, heatmap_mat, maybe_wrap_labels, visual_max_label_chars, compute_term_label_fontsize, enrichment_label_fontsize, estimate_rotated_label_height_cm, qval, q_to_sig_score, overall_plot_scale, label_fontsize, legend_fontsize, enrichment_column_spacing_scale, wrap_width_factor, enrichment_panel_compact_scale, enrichment_line_width_scale, shared_heatmap_line_lwd, hc_body_h_mm, db_header_fontsize, enrichment_vertical_line_mode, heatmap_side, hc_ht, font_title, module_box_width_cm, heatmap_show_gene_counts, hc_body_w_mm, hcobject, top, resolve_pdf_device_dim, pdf_width_input, pdf_height_input, pdf_pointsize, store_panel_objects, deep_clone, module_label_map_current, combined_all_summary, combined_significant_summary, module_gene_list_tbl)
+    part <- .hc_fe_combined_panels(combined_selected_summary, cluster_order, interleaved_mixed_term_order, heatmap_mat, maybe_wrap_labels, visual_max_label_chars, compute_term_label_fontsize, enrichment_label_fontsize, estimate_rotated_label_height_cm, qval, q_to_sig_score, overall_plot_scale, label_fontsize, legend_fontsize, enrichment_column_spacing_scale, wrap_width_factor, enrichment_panel_compact_scale, enrichment_line_width_scale, shared_heatmap_line_lwd, hc_body_h_mm, db_header_fontsize, enrichment_vertical_line_mode, heatmap_side, hc_ht, font_title, module_box_width_cm, heatmap_show_gene_counts, hc_body_w_mm, hcobject, top, resolve_pdf_device_dim, pdf_width_input, pdf_height_input, pdf_pointsize, store_panel_objects, deep_clone, module_label_map_current, combined_all_summary, combined_significant_summary, module_gene_list_tbl, row_color_by_name)
     row_color_by_name <- part$row_color_by_name
     hcobject <- part$hcobject
     .hc_legacy_out(hcobject, NULL)
@@ -2140,7 +2140,7 @@
 #' Combined enrichment panels across all databases (top_all_dbs, top_all_dbs_mixed)
 #' Part of .hc_functional_enrichment_driver().
 #' @noRd
-.hc_fe_combined_panels <- function(combined_selected_summary, cluster_order, interleaved_mixed_term_order, heatmap_mat, maybe_wrap_labels, visual_max_label_chars, compute_term_label_fontsize, enrichment_label_fontsize, estimate_rotated_label_height_cm, qval, q_to_sig_score, overall_plot_scale, label_fontsize, legend_fontsize, enrichment_column_spacing_scale, wrap_width_factor, enrichment_panel_compact_scale, enrichment_line_width_scale, shared_heatmap_line_lwd, hc_body_h_mm, db_header_fontsize, enrichment_vertical_line_mode, heatmap_side, hc_ht, font_title, module_box_width_cm, heatmap_show_gene_counts, hc_body_w_mm, hcobject, top, resolve_pdf_device_dim, pdf_width_input, pdf_height_input, pdf_pointsize, store_panel_objects, deep_clone, module_label_map_current, combined_all_summary, combined_significant_summary, module_gene_list_tbl) {
+.hc_fe_combined_panels <- function(combined_selected_summary, cluster_order, interleaved_mixed_term_order, heatmap_mat, maybe_wrap_labels, visual_max_label_chars, compute_term_label_fontsize, enrichment_label_fontsize, estimate_rotated_label_height_cm, qval, q_to_sig_score, overall_plot_scale, label_fontsize, legend_fontsize, enrichment_column_spacing_scale, wrap_width_factor, enrichment_panel_compact_scale, enrichment_line_width_scale, shared_heatmap_line_lwd, hc_body_h_mm, db_header_fontsize, enrichment_vertical_line_mode, heatmap_side, hc_ht, font_title, module_box_width_cm, heatmap_show_gene_counts, hc_body_w_mm, hcobject, top, resolve_pdf_device_dim, pdf_width_input, pdf_height_input, pdf_pointsize, store_panel_objects, deep_clone, module_label_map_current, combined_all_summary, combined_significant_summary, module_gene_list_tbl, row_color_by_name) {
     on.exit(base::rm(hcobject), add = TRUE)
     if (base::nrow(combined_selected_summary) > 0) {
         combined_plot_df <- combined_selected_summary
@@ -2852,6 +2852,8 @@
     hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "selected_enrichments_all_dbs"), combined_selected_summary)
     hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "significant_enrichments_all_dbs"), combined_significant_summary)
     hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "module_gene_list"), module_gene_list_tbl)
-    # row_color_by_name may not be set; they are NULL then.
-    base::mget(c("row_color_by_name", "hcobject"), ifnotfound = list(NULL))
+    list(
+        row_color_by_name = row_color_by_name,
+        hcobject = hcobject
+    )
 }

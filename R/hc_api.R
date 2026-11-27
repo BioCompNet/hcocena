@@ -536,6 +536,13 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
         if (!methods::is(x, "SummarizedExperiment")) {
             x <- SummarizedExperiment::SummarizedExperiment(assays = list(expr = base::as.matrix(x)))
         }
+        if (base::ncol(x) == 0) {
+            stop(
+                "Experiment `", nm, "` of the MultiAssayExperiment has no samples; ",
+                "check that its samples are in colData() and sampleMap().",
+                call. = FALSE
+            )
+        }
         map <- smap[base::as.character(smap$assay) == nm, , drop = FALSE]
         primary <- base::as.character(map$primary[base::match(base::colnames(x), map$colname)])
         cd <- primary_cd[primary, , drop = FALSE]

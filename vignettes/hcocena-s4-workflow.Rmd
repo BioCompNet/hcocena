@@ -32,8 +32,8 @@ drive it, which functions it is enriched for, which genes sit at its centre.
 What makes it *h*CoCena ("horizontal CoCena") is that several datasets can be
 analysed **as one network**. Different tissues, platforms or cohorts each
 contribute their own correlation network; those are merged, and the modules
-are found on the merged graph. A module is therefore a programme that exists
-across layers, and its behaviour can be compared between them.
+are found on the merged graph. A module is therefore a programme found in the
+joint network of all layers, and its behaviour can be compared between them.
 
 This vignette runs the whole analysis end to end on a small simulated dataset,
 so every number and figure below is produced when the vignette is built. The
@@ -50,8 +50,11 @@ the topological overlap; `r Biocpkg("CEMiTool")`, `r Biocpkg("BioNERO")` and
 `r Biocpkg("GWENA")` wrap similar network construction into automated
 pipelines with enrichment, network plots and, in BioNERO and GWENA, the
 comparison of modules between datasets or conditions. Packages such as
-`r Biocpkg("MOFA2")` and `r Biocpkg("mixOmics")` integrate several data types
-measured on the *same* samples ("vertical" integration).
+`r Biocpkg("MOFA2")` and `r Biocpkg("mixOmics")` mainly integrate several data
+types measured on the same samples ("vertical" integration) with latent-factor
+or projection models; mixOmics' MINT and MOFA2's multi-group mode also combine
+independent studies, but find factors or components rather than co-expression
+modules.
 
 `hcocena` addresses a different situation: several transcriptomic datasets
 that do **not** share samples, and often not platform or tissue either -- for
@@ -555,14 +558,16 @@ using them:
 - `hc_celltype_annotation()` and `hc_celltype_activity_decoupler()` download
   gene-set libraries from Enrichr; only the library names are sent, the
   module genes are tested locally. `hc_upstream_inference()` likewise only
-  downloads the CollecTRI/OmniPath regulator networks.
+  downloads the CollecTRI (OmniPath) and PROGENy networks.
 - `hc_llm_enrichment()` sends the gene lists of the modules, the `context`
   text you supply and, depending on `evidence`, the enrichment and upstream
   results to the chosen LLM provider (Claude, OpenAI or Gemini) -- or to your
   own server with `provider = "local"`. With `provider = "manual"` nothing is
   sent; you paste the request into a chat yourself. With `evidence = "rag"`
   the gene lists and context are also sent to the DoRAG server given in
-  `rag_url`.
+  `rag_url` (or the environment variable `HCOCENA_RAG_URL`).
+  `hc_list_llm_models()` sends only your API key to the provider to list the
+  available models.
 - `hc_export_to_cytoscape()` sends the network to a Cytoscape instance, which
   normally runs on your own machine.
 

@@ -222,6 +222,7 @@ test_that("a MultiAssayExperiment becomes one layer per experiment", {
         data.frame(assay = "Layer1", primary = se1$donor, colname = colnames(se1)),
         data.frame(assay = "Layer2", primary = se2$donor, colname = colnames(se2))
     )
+    smap$assay <- factor(smap$assay)
     mae <- MultiAssayExperiment::MultiAssayExperiment(
         experiments = list(Layer1 = se1, Layer2 = se2),
         colData = primary, sampleMap = smap

@@ -18,7 +18,7 @@
 #' @noRd
 
 
-.hc_change_grouping_parameter_driver <- function(group_by, col_order = NULL, cluster_columns = FALSE, row_order = NULL, cluster_rows = TRUE) {
+.hc_change_grouping_parameter_driver <- function(group_by, col_order = NULL, cluster_columns = FALSE, row_order = NULL, cluster_rows = TRUE, hcobject) {
     # check if grouping variables are present:
     if (base::length(group_by) == 1) {
         for (i in base::seq_along(hcobject[["layers"]])) {
@@ -68,14 +68,14 @@
     old_overall_plot_scale <- tryCatch(hcobject[["integrated_output"]][["cluster_calc"]][["overall_plot_scale"]], error = function(e) NULL)
     on.exit(
         {
-            .hc_set_bridge_hcobject_slot(c("global_settings", "control"), old_control)
-            .hc_set_bridge_hcobject_slot(c("global_settings", "voi"), old_voi)
-            .hc_set_bridge_hcobject_slot(c("integrated_output", "GFC_all_layers"), old_gfc_all_layers)
-            .hc_set_bridge_hcobject_slot("data", old_data)
-            .hc_set_bridge_hcobject_slot("layer_specific_outputs", old_layer_specific)
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "control"), old_control)
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "voi"), old_voi)
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "GFC_all_layers"), old_gfc_all_layers)
+            hcobject <- .hc_set_hcobject_slot(hcobject, "data", old_data)
+            hcobject <- .hc_set_hcobject_slot(hcobject, "layer_specific_outputs", old_layer_specific)
             if (sat_outputs_present) {
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "column_annos_categorical"), old_col_annos_categorical)
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "column_annos_numerical"), old_col_annos_numerical)
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_categorical"), old_col_annos_categorical)
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_numerical"), old_col_annos_numerical)
             }
         },
         add = TRUE
@@ -90,11 +90,11 @@
         # mark controls:
         if (!hcobject[["global_settings"]][["control"]] == "none") {
             # temporarily change control to none, since controls in new grouping variable is not known:
-            .hc_set_bridge_hcobject_slot(c("global_settings", "control"), "none")
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "control"), "none")
             message("Regrouped GFCs will be calculated without reference to controls.")
         }
 
-        sep_GFCs_list[[i]] <- GFC_calculation(info_dataset = meta_data, grouping_v = "regrouped", x = i)
+        sep_GFCs_list[[i]] <- GFC_calculation(info_dataset = meta_data, grouping_v = "regrouped", x = i, hcobject = hcobject)
         tmp_data[[base::paste0("set", i, "_anno")]] <- meta_data
     }
 
@@ -142,13 +142,13 @@
     }
 
     if (sat_outputs_present) {
-        .hc_set_bridge_hcobject_slot(c("satellite_outputs", "column_annos_categorical"), NULL)
-        .hc_set_bridge_hcobject_slot(c("satellite_outputs", "column_annos_numerical"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_categorical"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_numerical"), NULL)
     }
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "GFC_all_layers"), sep_GFCs)
-    .hc_set_bridge_hcobject_slot("data", tmp_data_full)
-    .hc_set_bridge_hcobject_slot("layer_specific_outputs", tmp_layer_specific)
-    .hc_set_bridge_hcobject_slot(c("global_settings", "voi"), "regrouped")
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "GFC_all_layers"), sep_GFCs)
+    hcobject <- .hc_set_hcobject_slot(hcobject, "data", tmp_data_full)
+    hcobject <- .hc_set_hcobject_slot(hcobject, "layer_specific_outputs", tmp_layer_specific)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "voi"), "regrouped")
 
     plot_args <- list(
         col_order = col_order,
@@ -194,7 +194,10 @@
         plot_args$overall_plot_scale <- old_overall_plot_scale
     }
 
-    hm <- base::do.call(plot_cluster_heatmap_new, plot_args)
+    plot_args$hcobject <- hcobject
+    hm_out <- base::do.call(plot_cluster_heatmap_new, plot_args)
+    hcobject <- hm_out$hcobject
+    hm <- hm_out$result
 
-    invisible(hm)
+    .hc_legacy_out(hcobject, invisible(hm))
 }

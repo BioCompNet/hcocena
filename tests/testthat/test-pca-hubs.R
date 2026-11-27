@@ -59,13 +59,12 @@
     )
 }
 
+# Call an internal function with `hcobject` passed as its argument.
 .with_pca_hub_bridge <- function(hcobject, code) {
-    state <- hcocena:::.hc_bind_bridge_hcobject(
-        hcobject,
-        envo = asNamespace("hcocena")
-    )
-    on.exit(hcocena:::.hc_restore_bridge_hcobject(state), add = TRUE)
-    force(code)
+    call <- substitute(code)
+    call$hcobject <- hcobject
+    out <- eval(call, parent.frame())
+    if (inherits(out, "hc_legacy_out")) out$result else out
 }
 
 test_that("PCA accepts sparse topvar expression matrices", {

@@ -4,8 +4,8 @@
 #'  Format: Two columns, the first one named gene (containing the gene names) and the second one named color (containing the corresponding cluster color to which the gene belonged).
 #' @noRd
 
-.hc_export_clusters_driver <- function() {
-    gtc <- .hc_gene_to_cluster_impl()
+.hc_export_clusters_driver <- function(hcobject) {
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     readr::write_delim(gtc,
         file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/gtc.txt"),
         delim = "\t",

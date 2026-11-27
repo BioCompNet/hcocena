@@ -377,7 +377,7 @@ hc_preview_celltype_database <- function(database,
     base::unique(genes)
 }
 
-.hc_find_output_dir <- function() {
+.hc_find_output_dir <- function(hcobject) {
     out_dir <- tryCatch(hcobject[["working_directory"]][["dir_output"]], error = function(e) NULL)
     save_folder <- tryCatch(hcobject[["global_settings"]][["save_folder"]], error = function(e) NULL)
     if (base::is.null(out_dir) || base::is.null(save_folder)) {
@@ -476,7 +476,7 @@ hc_preview_celltype_database <- function(database,
   excel_file = "Module_Celltype_Annotation.xlsx",
   plot_heatmap = FALSE,
   heatmap_file_name = "Heatmap_modules_celltype_annotation.pdf",
-  ...
+  ..., hcobject
 ) {
     mode <- base::match.arg(mode)
     annotation_slot <- base::match.arg(annotation_slot)
@@ -584,7 +584,7 @@ hc_preview_celltype_database <- function(database,
         default_prefix = "CustomCellType",
         uppercase_genes = TRUE,
         add_database_prefix = TRUE,
-        title_case_names = FALSE
+        title_case_names = FALSE, hcobject = hcobject
     )
     custom_gmt_paths <- base::attr(custom_t2g, "paths")
 
@@ -1017,10 +1017,10 @@ hc_preview_celltype_database <- function(database,
     base::attr(out$categories_per_cluster, "hidden") <- hidden_common
 
     sat_out[["celltype_annotation"]] <- out
-    .hc_set_bridge_hcobject_slot("satellite_outputs", sat_out)
+    hcobject <- .hc_set_hcobject_slot(hcobject, "satellite_outputs", sat_out)
 
     if (isTRUE(export_excel)) {
-        out_dir <- .hc_find_output_dir()
+        out_dir <- .hc_find_output_dir(hcobject = hcobject)
         if (!base::is.null(out_dir)) {
             if (!dir.exists(out_dir)) {
                 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -1146,8 +1146,9 @@ hc_preview_celltype_database <- function(database,
         if (base::length(extra) > 0) {
             hm_args <- utils::modifyList(hm_args, extra)
         }
-        base::do.call(.hc_plot_cluster_heatmap_driver, hm_args)
+        hm_args$hcobject <- hcobject
+        hcobject <- base::do.call(.hc_plot_cluster_heatmap_driver, hm_args)$hcobject
     }
 
-    invisible(out)
+    .hc_legacy_out(hcobject, invisible(out))
 }

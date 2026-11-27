@@ -9,9 +9,9 @@
 #' @param plot A Boolean. Wheather or not to plot the network (per cluster) with highlighted hub nodes. Default is FALSE.
 #' @noRd
 
-.hc_highlight_geneset_driver <- function(gene_set, name = NULL, col = "black", label_offset = 3, plot = TRUE, save = TRUE) {
+.hc_highlight_geneset_driver <- function(gene_set, name = NULL, col = "black", label_offset = 3, plot = TRUE, save = TRUE, hcobject) {
     g <- hcobject[["integrated_output"]][["merged_net"]]
-    gtc <- .hc_gene_to_cluster_impl()
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     colnames(gtc) <- c("name", "color")
     gtc$name <- base::as.character(gtc$name)
     gtc$color <- base::as.character(gtc$color)
@@ -57,7 +57,7 @@
 
         l <- .hc_with_seed(123L, igraph::layout.fruchterman.reingold(g))
         base::rownames(l) <- igraph::V(g)$name
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "layout"), l)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "layout"), l)
         l <- l[base::rownames(l) %in% igraph::V(g)$name, ]
         l <- l[igraph::V(g)$name, ]
     } else {
@@ -188,7 +188,7 @@
     }
     if (save) {
         .hc_export_single_page_plot(
-            file = .hc_output_file(base::paste0(plot_title, "_network.pdf")),
+            file = .hc_output_file(base::paste0(plot_title, "_network.pdf"), hcobject = hcobject),
             width = 20,
             height = 15,
             draw_fun = function() {
@@ -217,7 +217,7 @@
             }
         )
     }
-    if (plot) {
+    .hc_legacy_out(hcobject, if (plot) {
         igraph::plot.igraph(network2,
             vertex.size = vertex_size,
             vertex.label = NA,
@@ -239,5 +239,5 @@
             ylim = c(min(l2[, 2]), max(l2[, 2]))
         )
         graphics::title(main = plot_title, cex.main = 2)
-    }
+    })
 }

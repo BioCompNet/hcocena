@@ -9,7 +9,7 @@
 
 .hc_plot_sample_distributions_driver <- function(plot_type = "boxplot",
                                                  log_2 = TRUE,
-                                                 plot = TRUE) { # plot_type: one of "boxplot" or "freqdist"
+                                                 plot = TRUE, hcobject) { # plot_type: one of "boxplot" or "freqdist"
 
     data <- list()
 
@@ -19,13 +19,13 @@
 
     # boxplot or frequency distibution?
     if (plot_type == "boxplot") {
-        plt <- boxplot_from_list(data = data, log_2 = log_2, bool_plot = plot)
+        plt <- boxplot_from_list(data = data, log_2 = log_2, bool_plot = plot, hcobject = hcobject)
 
         if (plot == TRUE) {
             plot_list_of_plots(plt)
         }
     } else if (plot_type == "freqdist") {
-        plt <- freqdist_plot_from_list(data = data, log_2 = log_2, bool_plot = plot)
+        plt <- freqdist_plot_from_list(data = data, log_2 = log_2, bool_plot = plot, hcobject = hcobject)
 
         if (plot == TRUE) {
             plot_list_of_plots(plt)
@@ -34,5 +34,6 @@
         stop("plot_type should be either 'boxplot' or 'freqdist'.")
     }
 
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "sample_distribution_plots"), plt)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "sample_distribution_plots"), plt)
+    .hc_legacy_out(hcobject, NULL)
 }

@@ -68,9 +68,9 @@ root <- file.path(tempdir(), "hcocena-paths")
 dir.create(file.path(root, "reference_files"), recursive = TRUE, showWarnings = FALSE)
 dir.create(file.path(root, "output"), recursive = TRUE, showWarnings = FALSE)
 paths <- hc_resolve_paths(
-  project_root_hint = root,
-  local_count_subdir = NULL,
-  local_annotation_subdir = NULL
+    project_root_hint = root,
+    local_count_subdir = NULL,
+    local_annotation_subdir = NULL
 )
 names(paths)
 }

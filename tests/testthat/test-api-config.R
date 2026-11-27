@@ -60,7 +60,8 @@ test_that("extended S4 wrappers are exported", {
     )
 
     exported <- getNamespaceExports("hcocena")
-    public_exports <- exported[!grepl("^\\.__T__", exported)]
+    # S4 methods for generics of other packages (show) keep their own name.
+    public_exports <- setdiff(exported[!grepl("^\\.__T__", exported)], "show")
 
     expect_true(all(expected %in% public_exports))
     expect_true(all(grepl("^hc_", public_exports)))

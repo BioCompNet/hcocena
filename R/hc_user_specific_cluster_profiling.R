@@ -25,7 +25,7 @@
                                                        enrichment_keys = NULL,
                                                        db = c("Go", "Kegg", "Hallmark"),
                                                        padj = "BH",
-                                                       qval = 0.1) {
+                                                       qval = 0.1, hcobject) {
     cluster_info <- hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]]
     output <- list()
     clusters <- base::unique(cluster_info$color)
@@ -35,7 +35,7 @@
     if (!from_file) {
         if (base::is.null(enrichment_keys)) {
             warning("file is set to FALSE but no enrichment keys were provided", call. = FALSE)
-            return(NULL)
+            return(.hc_legacy_out(hcobject, NULL))
         }
 
         enriched_list <- list()
@@ -56,7 +56,7 @@
                 )
             } else {
                 warning("invalid database", call. = FALSE)
-                return(NULL)
+                return(.hc_legacy_out(hcobject, NULL))
             }
 
             enriched_list[[c]] <- enrich
@@ -142,15 +142,15 @@
     }
     output[["categories_per_cluster"]] <- categories_per_cluster
     base::attr(output[["categories_per_cluster"]], "hidden") <- list(from_file, path, enrichment_keys, db, padj, qval)
-    if ("enriched_per_cluster" %in% base::names(hcobject[["satellite_outputs"]])) {
+    .hc_legacy_out(hcobject, if ("enriched_per_cluster" %in% base::names(hcobject[["satellite_outputs"]])) {
         if (identical(base::attr(output[["categories_per_cluster"]], "hidden"), base::attr(hcobject[["satellite_outputs"]][["enriched_per_cluster"]][["categories_per_cluster"]], "hidden"))) {
-            .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enriched_per_cluster"), output)
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enriched_per_cluster"), output)
         } else {
-            .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enriched_per_cluster2"), output)
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enriched_per_cluster2"), output)
         }
     } else {
-        .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enriched_per_cluster"), output)
-    }
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enriched_per_cluster"), output)
+    })
 }
 
 

@@ -10,9 +10,9 @@
 #' @noRd
 
 
-.hc_meta_correlation_num_driver <- function(set, meta, p_val = 0.05, padj = "BH") {
+.hc_meta_correlation_num_driver <- function(set, meta, p_val = 0.05, padj = "BH", hcobject) {
     meta_data <- dplyr::select(hcobject[["data"]][[base::paste0("set", set, "_anno")]], dplyr::all_of(meta))
-    counts <- sample_wise_cluster_expression(set = set)
+    counts <- sample_wise_cluster_expression(set = set, hcobject = hcobject)
     cors <- base::lapply(base::colnames(meta_data), function(x) {
         meta_vals <- dplyr::pull(meta_data, x) %>%
             base::as.character() %>%
@@ -73,7 +73,7 @@
 
     graphics::plot(g)
     .hc_export_ggplot_file(
-        file = .hc_output_file(base::paste0("numerical_meta_correlation_", hcobject[["layers_names"]][set], ".pdf")),
+        file = .hc_output_file(base::paste0("numerical_meta_correlation_", hcobject[["layers_names"]][set], ".pdf"), hcobject = hcobject),
         plot = g,
         width = 10,
         height = 8
@@ -93,7 +93,7 @@
 #' @param padj Method to use for multiple testing correction. Can be one of "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none".  Default is "BH" (Benjamini-Hochberg).
 #' @noRd
 
-.hc_meta_correlation_cat_driver <- function(meta, set, p_val = 0.05, padj = "BH") {
+.hc_meta_correlation_cat_driver <- function(meta, set, p_val = 0.05, padj = "BH", hcobject) {
     set_name <- base::paste0("set", set)
     gfc_all_genes <- hcobject[["layer_specific_outputs"]][[set_name]][["part2"]][["GFC_all_genes"]]
 
@@ -125,7 +125,7 @@
 
 
     # create data frame with moduels as rows and samples as columns. The value of a cell [i,j] is the mean expression of all genes in cluster i in sample j:
-    cluster_X_sample_counts <- sample_wise_cluster_expression(set = set)
+    cluster_X_sample_counts <- sample_wise_cluster_expression(set = set, hcobject = hcobject)
 
     # Group the samples into their voi groups to correspond to the module heatmap.
     # Grouping of values happens by calculating their mean:

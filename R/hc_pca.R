@@ -144,7 +144,7 @@
 }
 
 
-.hc_PCA_driver <- function(which = "all", color_by = NULL, ellipses = FALSE, cols = NULL) {
+.hc_PCA_driver <- function(which = "all", color_by = NULL, ellipses = FALSE, cols = NULL, hcobject) {
     default_color_by <- hcobject[["global_settings"]][["voi"]]
     if (is.null(default_color_by) || length(default_color_by) == 0 || is.na(default_color_by[[1]])) {
         default_color_by <- "none"
@@ -249,7 +249,7 @@
         graphics::plot(g)
 
         .hc_export_ggplot_file(
-            file = .hc_output_file(base::paste0("PCA_", which, "_", hcobject[["layers_names"]][x], ".pdf")),
+            file = .hc_output_file(base::paste0("PCA_", which, "_", hcobject[["layers_names"]][x], ".pdf"), hcobject = hcobject),
             plot = g,
             width = 10,
             height = 7
@@ -259,5 +259,6 @@
     })
 
 
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "pca"), out)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "pca"), out)
+    .hc_legacy_out(hcobject, NULL)
 }

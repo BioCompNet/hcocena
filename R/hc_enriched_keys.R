@@ -1,6 +1,6 @@
 ############ NOT GONE THROUGH YET ############
 enriched_keys <- function(file = FALSE, path, enrichment_keys = NULL,
-                          cluster_info = integrated_output$cluster_calc$cluster_information, db = "GO") {
+                          cluster_info = integrated_output$cluster_calc$cluster_information, db = "GO", hcobject) {
     output <- list()
     clusters <- unique(cluster_info$color)
     clusters <- clusters[!clusters == "white"]
@@ -8,7 +8,7 @@ enriched_keys <- function(file = FALSE, path, enrichment_keys = NULL,
     if (!file) {
         if (is.null(enrichment_keys)) {
             warning("file is set to FALSE but no enrichment keys were provided", call. = FALSE)
-            return(NULL)
+            return(.hc_legacy_out(hcobject, NULL))
         }
         enriched_list <- list()
         categories_per_cluster <- NULL
@@ -52,7 +52,7 @@ enriched_keys <- function(file = FALSE, path, enrichment_keys = NULL,
                 }
             } else {
                 warning("invalid database", call. = FALSE)
-                return(NULL)
+                return(.hc_legacy_out(hcobject, NULL))
             }
 
 
@@ -140,9 +140,9 @@ enriched_keys <- function(file = FALSE, path, enrichment_keys = NULL,
     }
     output[["categories_per_cluster"]] <- categories_per_cluster
 
-    if ("enriched_per_cluster" %in% names(hcobject[["satellite_outputs"]])) {
-        .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enriched_per_cluster2"), output)
+    .hc_legacy_out(hcobject, if ("enriched_per_cluster" %in% names(hcobject[["satellite_outputs"]])) {
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enriched_per_cluster2"), output)
     } else {
-        .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enriched_per_cluster"), output)
-    }
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enriched_per_cluster"), output)
+    })
 }

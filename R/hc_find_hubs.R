@@ -16,18 +16,18 @@
                                  tree_layout = FALSE,
                                  TF_only = FALSE,
                                  save = FALSE,
-                                 plot = FALSE) {
-    gtc <- .hc_gene_to_cluster_impl()
+                                 plot = FALSE, hcobject) {
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     if (clusters[1] == "all") {
         clusters <- base::unique(gtc$color[!gtc$color == "white"])
     }
 
-    cluster_labels <- .hc_hub_display_labels(clusters)
+    cluster_labels <- .hc_hub_display_labels(clusters, hcobject = hcobject)
 
     hubs <- base::lapply(clusters, function(x) {
         tmp <- hub_node_detection(
             cluster = x, top = top, save = save, tree_layout = tree_layout,
-            TF_only = TF_only, plot = plot, label = cluster_labels[[x]]
+            TF_only = TF_only, plot = plot, label = cluster_labels[[x]], hcobject = hcobject
         )
         return(tmp$hub_nodes)
     })
@@ -71,10 +71,10 @@
         }
 
         if ("hub_out" %in% base::names(hcobject[["satellite_outputs"]])) {
-            .hc_set_bridge_hcobject_slot(c("satellite_outputs", "hub_out", col), dplyr::select(hubs_df, tidyselect::all_of(col)))
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "hub_out", col), dplyr::select(hubs_df, tidyselect::all_of(col)))
         } else {
-            .hc_set_bridge_hcobject_slot(c("satellite_outputs", "hub_out"), list())
-            .hc_set_bridge_hcobject_slot(c("satellite_outputs", "hub_out", col), dplyr::select(hubs_df, tidyselect::all_of(col)))
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "hub_out"), list())
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "hub_out", col), dplyr::select(hubs_df, tidyselect::all_of(col)))
         }
     }
 
@@ -89,10 +89,11 @@
                 width = 10,
                 height = 10,
                 save = save,
-                label_map = cluster_labels
+                label_map = cluster_labels, hcobject = hcobject
             )
         }
     }
+    .hc_legacy_out(hcobject, NULL)
 }
 
 
@@ -105,7 +106,7 @@
 #' names such as `#30A89C` that cannot be matched to any other output.
 #' Falls back to the colour itself when no label is available.
 #' @noRd
-.hc_hub_display_labels <- function(clusters) {
+.hc_hub_display_labels <- function(clusters, hcobject) {
     clusters <- base::as.character(clusters)
     cluster_calc <- hcobject[["integrated_output"]][["cluster_calc"]]
     label_map <- if (!base::is.null(cluster_calc) &&

@@ -75,7 +75,7 @@
                                                         pdf_width = NULL,
                                                         pdf_height = NULL,
                                                         pdf_pointsize = 11,
-                                                        overall_plot_scale = 1) {
+                                                        overall_plot_scale = 1, hcobject) {
     enrichment_mode <- base::match.arg(
         base::tolower(base::as.character(enrichment_mode)),
         choices = c("selected", "significant")
@@ -1509,8 +1509,8 @@
             max_upstream_per_module = max_upstream_per_module
         )
     )
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "knowledge_network"), output)
-    output
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "knowledge_network"), output)
+    .hc_legacy_out(hcobject, output)
 }
 
 

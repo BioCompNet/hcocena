@@ -83,10 +83,10 @@ dir.create(file.path(root, "reference_files"), recursive = TRUE, showWarnings = 
 dir.create(file.path(root, "output"), recursive = TRUE, showWarnings = FALSE)
 hc <- hc_init()
 hc <- hc_auto_set_paths(
-  hc,
-  project_root_hint = root,
-  local_count_subdir = NULL,
-  local_annotation_subdir = NULL
+    hc,
+    project_root_hint = root,
+    local_count_subdir = NULL,
+    local_annotation_subdir = NULL
 )
 as.data.frame(hc_paths(hc))
 }

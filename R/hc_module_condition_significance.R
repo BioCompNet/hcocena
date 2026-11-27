@@ -65,7 +65,7 @@
                                                      padj = "BH",
                                                      export_excel = TRUE,
                                                      excel_file = "Module_condition_significance.xlsx",
-                                                     slot_name = "module_condition_significance") {
+                                                     slot_name = "module_condition_significance", hcobject) {
     if (isTRUE(run_limma) && !requireNamespace("limma", quietly = TRUE)) {
         warning(
             "Package `limma` is not installed; skipping limma contrasts (`run_limma = FALSE`). ",
@@ -101,13 +101,13 @@
         stop("Could not infer `condition_col`. Set it explicitly.")
     }
 
-    set_indices <- .hc_mc_parse_set_indices(set = set)
+    set_indices <- .hc_mc_parse_set_indices(set = set, hcobject = hcobject)
     prep <- .hc_mc_collect_module_scores(
         set_indices = set_indices,
         condition_col = condition_col,
         donor_col = donor_col,
         time_col = time_col,
-        standardize_modules = standardize_modules
+        standardize_modules = standardize_modules, hcobject = hcobject
     )
     module_mat <- prep$module_mat
     sample_meta <- prep$sample_meta
@@ -227,7 +227,7 @@
         )
     )
 
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", slot_name), slot_out)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", slot_name), slot_out)
 
     if (isTRUE(export_excel)) {
         xlsx_tables <- list(summary = summary_tbl)
@@ -261,7 +261,7 @@
         )
     }
 
-    invisible(slot_out)
+    .hc_legacy_out(hcobject, invisible(slot_out))
 }
 
 .hc_mc_signif_label <- function(p) {
@@ -273,7 +273,7 @@
     out
 }
 
-.hc_mc_parse_set_indices <- function(set = "all") {
+.hc_mc_parse_set_indices <- function(set = "all", hcobject) {
     n_layers <- base::length(hcobject[["layers_names"]])
     if (n_layers == 0) {
         stop("No layers found in `hcobject`. Run data import first.")
@@ -297,7 +297,7 @@
                                          condition_col,
                                          donor_col = NULL,
                                          time_col = NULL,
-                                         standardize_modules = FALSE) {
+                                         standardize_modules = FALSE, hcobject) {
     cluster_info <- hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]]
     if (base::is.null(cluster_info) || base::nrow(cluster_info) == 0) {
         stop("Missing `integrated_output$cluster_calc$cluster_information`.")
@@ -336,7 +336,7 @@
             stop("`time_col` = '", time_col, "' is missing in `", anno_name, "`.")
         }
 
-        m <- sample_wise_cluster_expression(set = si, standardize = standardize_modules)
+        m <- sample_wise_cluster_expression(set = si, standardize = standardize_modules, hcobject = hcobject)
         if (base::is.null(m) || base::length(m) == 0) {
             next
         }

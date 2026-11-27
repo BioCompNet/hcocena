@@ -270,7 +270,7 @@ get_cluster_colours <- function() {
 #'   'RBConfigurationVertexPartition' and 'RBERVertexPartition'
 #'   (Default: 'RBConfigurationVertexPartition').
 #' @noRd
-leiden_clustering <- function(g, num_it, resolution, partition_type) {
+leiden_clustering <- function(g, num_it, resolution, partition_type, hcobject) {
     color.cluster <- get_cluster_colours()
 
     # run Leiden algorithm ion network:
@@ -1235,7 +1235,7 @@ run_expression_analysis_1_body <- function(
   export,
   import,
   corr_method,
-  corr_backend = "auto"
+  corr_backend = "auto", hcobject
 ) {
     message("Currently processed dataset: ", hcobject[["layers_names"]][x])
     output <- list()
@@ -1281,7 +1281,7 @@ run_expression_analysis_1_body <- function(
         layer = x,
         import = import,
         corr_method = corr_method,
-        corr_backend = corr_backend
+        corr_backend = corr_backend, hcobject = hcobject
     )
 
     output[["corr_calc_out"]] <- corr_calc_out
@@ -1293,7 +1293,7 @@ run_expression_analysis_1_body <- function(
         range_cutoff = corr_calc_out[["range_cutoff"]],
         print.all.plots = hcobject[["layer_settings"]][[base::paste0("set", x)]][["print_distribution_plots"]],
         x = x,
-        min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]]
+        min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], hcobject = hcobject
     )
 
 
@@ -1545,7 +1545,7 @@ pwcorr <- function(
   layer,
   import,
   corr_method,
-  corr_backend = "auto"
+  corr_backend = "auto", hcobject
 ) {
     message("...calculating pairwise correlations...")
 
@@ -1917,7 +1917,7 @@ Bayes_Corr <- function(alpha0, beta0, X) {
     )
 }
 
-cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]]) {
+cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], hcobject) {
     ### filter correlations above the cutoff
     filteredmatrix <- corrdf_r[corrdf_r[["rval"]] >= cutoff, ]
 
@@ -1940,7 +1940,7 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
             output
         },
         gtzero = {
-            rsquaredfun(graph_df = filteredmatrix, cutoff = cutoff, print.all.plots = print.all.plots, min_nodes = min_nodes, x = x)
+            rsquaredfun(graph_df = filteredmatrix, cutoff = cutoff, print.all.plots = print.all.plots, min_nodes = min_nodes, x = x, hcobject = hcobject)
         }
     )
 }
@@ -1963,7 +1963,7 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
                                   range_cutoff,
                                   print.all.plots = FALSE,
                                   x = NULL,
-                                  min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]]) {
+                                  min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], hcobject) {
     zero_row <- function(cutoff) {
         base::data.frame(
             R.squared = 0,
@@ -2043,7 +2043,7 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
             stats_summary = stats_summary,
             cutoff = cutoff,
             print.all.plots = print.all.plots,
-            x = x
+            x = x, hcobject = hcobject
         )
     }))
 }
@@ -2056,20 +2056,20 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
 #' @noRd
 
 
-rsquaredfun <- function(graph_df, cutoff, print.all.plots, min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], x = NULL) {
+rsquaredfun <- function(graph_df, cutoff, print.all.plots, min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], x = NULL, hcobject) {
     stats_summary <- .hc_cutoff_component_summary(graph_df = graph_df, min_nodes = min_nodes)
     .hc_rsquared_from_summary(
         stats_summary = stats_summary,
         cutoff = cutoff,
         print.all.plots = print.all.plots,
-        x = x
+        x = x, hcobject = hcobject
     )
 }
 
 # Scale-free-fit statistics for one cutoff from a precomputed component summary
 # (see `.hc_cutoff_component_summary`). Identical to the tail of the original
 # `rsquaredfun`; factored out so the fast cutoff loop can reuse it.
-.hc_rsquared_from_summary <- function(stats_summary, cutoff, print.all.plots, x = NULL) {
+.hc_rsquared_from_summary <- function(stats_summary, cutoff, print.all.plots, x = NULL, hcobject) {
     num_networks <- stats_summary[["num_networks"]]
     num_nodes <- stats_summary[["num_nodes"]]
     num_edges <- stats_summary[["num_edges"]]
@@ -2115,7 +2115,7 @@ rsquaredfun <- function(graph_df, cutoff, print.all.plots, min_nodes = hcobject[
                 .hc_export_ggplot_file(
                     file = .hc_output_file(
                         base::paste0("Degree_distribution_plot_", cutoff, "_set_", x, ".pdf"),
-                        degree_distribution_wd
+                        degree_distribution_wd, hcobject = hcobject
                     ),
                     plot = dd_plot,
                     width = 7,
@@ -2253,10 +2253,10 @@ reshape_cutoff_stats <- function(cutoff_stats) {
 #' @param cols A named list of color vectors. The list names need to match the chosen annotation column names. Default is NULL which uses implemented colors.
 #' @noRd
 
-run_expression_analysis_2_body <- function(x, grouping_v, plot_HM, method, additional_anno, title, cols) {
+run_expression_analysis_2_body <- function(x, grouping_v, plot_HM, method, additional_anno, title, cols, hcobject) {
     message("...Currently processed dataset: ", hcobject[["layers_names"]][x], "...")
 
-    .hc_set_bridge_hcobject_slot(
+    hcobject <- .hc_set_hcobject_slot(hcobject, 
         c("layer_specific_outputs", base::paste0("set", x), "part2", "heatmap_out"),
         heatmap_network_genes(
             x = x,
@@ -2264,19 +2264,20 @@ run_expression_analysis_2_body <- function(x, grouping_v, plot_HM, method, addit
             method = method,
             additional_anno = additional_anno,
             title = title,
-            cols = cols
+            cols = cols, hcobject = hcobject
         )
     )
 
 
-    .hc_set_bridge_hcobject_slot(
+    hcobject <- .hc_set_hcobject_slot(hcobject, 
         c("layer_specific_outputs", base::paste0("set", x), "part2", "GFC_all_genes"),
         GFC_calculation(
             info_dataset = hcobject[["data"]][[base::paste0("set", x, "_anno")]],
             grouping_v = grouping_v,
-            x = x
+            x = x, hcobject = hcobject
         )
     )
+    .hc_legacy_out(hcobject, NULL)
 }
 
 
@@ -2290,7 +2291,7 @@ run_expression_analysis_2_body <- function(x, grouping_v, plot_HM, method, addit
 #' @param cols A named list of color vectors. The list names need to match the chosen annotation column names. Default is NULL which uses implemented colors.
 #' @noRd
 
-heatmap_network_genes <- function(x, plot_HM, method, additional_anno, title, cols) {
+heatmap_network_genes <- function(x, plot_HM, method, additional_anno, title, cols, hcobject) {
     # extract annotation data for current data layer:
     info_dataset <- hcobject[["data"]][[base::paste0("set", x, "_anno")]]
 
@@ -2416,7 +2417,7 @@ heatmap_network_genes <- function(x, plot_HM, method, additional_anno, title, co
 #' @param trans_norm The dataframe containing the data.
 #' @noRd
 
-gfc_calc <- function(grp, trans_norm, group_means) {
+gfc_calc <- function(grp, trans_norm, group_means, hcobject) {
     df1 <- trans_norm[, grp]
     df2 <- gtools::foldchange(df1, group_means) %>%
         base::ifelse(. > hcobject[["global_settings"]][["range_GFC"]], hcobject[["global_settings"]][["range_GFC"]], .) %>%
@@ -2436,7 +2437,7 @@ gfc_calc <- function(grp, trans_norm, group_means) {
 #' @noRd
 
 
-GFC_calculation <- function(info_dataset, grouping_v, x) {
+GFC_calculation <- function(info_dataset, grouping_v, x, hcobject) {
     message("...calculate Group-Fold-Changes...")
 
     if (!base::is.null(grouping_v)) {
@@ -2504,7 +2505,7 @@ GFC_calculation <- function(info_dataset, grouping_v, x) {
         grplist <- base::colnames(trans_norm)[-(base::ncol(trans_norm))]
 
 
-        GFC_all_genes <- base::do.call("cbind", base::lapply(grplist, gfc_calc, trans_norm = trans_norm, group_means = trans_norm[, "group_mean"]))
+        GFC_all_genes <- base::do.call("cbind", base::lapply(grplist, gfc_calc, trans_norm = trans_norm, group_means = trans_norm[, "group_mean"], hcobject = hcobject))
         GFC_all_genes <- base::round(GFC_all_genes, 3)
         GFC_all_genes$Gene <- base::rownames(GFC_all_genes)
 
@@ -2577,7 +2578,7 @@ GFC_calculation <- function(info_dataset, grouping_v, x) {
         base::colnames(trans_norm)[base::ncol(trans_norm)] <- "group_mean"
         grplist <- base::colnames(trans_norm)[-(base::ncol(trans_norm))]
 
-        GFC_all_genes <- base::do.call("cbind", base::lapply(grplist, gfc_calc, trans_norm = trans_norm, group_means = trans_norm[, "group_mean"]))
+        GFC_all_genes <- base::do.call("cbind", base::lapply(grplist, gfc_calc, trans_norm = trans_norm, group_means = trans_norm[, "group_mean"], hcobject = hcobject))
         GFC_all_genes <- base::round(GFC_all_genes, 3)
         base::rownames(GFC_all_genes) <- base::rownames(trans_norm)
         GFC_all_genes$Gene <- base::rownames(GFC_all_genes)
@@ -2597,7 +2598,7 @@ GFC_calculation <- function(info_dataset, grouping_v, x) {
 #'  Thus, also network parts that are unique to some layers will be present in the resulting integrated network, creating an integrated network that provides a wholistic, cross-dataset view on gene co-expression.
 #' @noRd
 
-get_union <- function() {
+get_union <- function(hcobject) {
     combined_edgelist <- NULL
 
     for (x in base::seq_along(hcobject[["layer_specific_outputs"]])) {
@@ -2608,7 +2609,8 @@ get_union <- function() {
     combined_edgelist$pval <- NULL
 
 
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "combined_edgelist"), combined_edgelist)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "combined_edgelist"), combined_edgelist)
+    .hc_legacy_out(hcobject, NULL)
 }
 
 
@@ -2619,7 +2621,7 @@ get_union <- function() {
 #' @param with Either an integer giving the number of the dataset to be used as reference (e.g., 1) or the name given to the layer.
 #' @noRd
 
-get_intersection <- function(with) {
+get_intersection <- function(with, hcobject) {
     # change to numeric representation of the dataset in case it was given as the name of a dataset:
     if (with %in% hcobject[["layers_names"]]) {
         with <- match(with, hcobject[["layers_names"]])
@@ -2661,7 +2663,8 @@ get_intersection <- function(with) {
     combined_edgelist$merged <- NULL
     combined_edgelist$revmerged <- NULL
 
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "combined_edgelist"), combined_edgelist)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "combined_edgelist"), combined_edgelist)
+    .hc_legacy_out(hcobject, NULL)
 }
 
 #' Merge GFCs From Different Datasets
@@ -2670,7 +2673,7 @@ get_intersection <- function(with) {
 #' @param GFC_when_missing The GFC value to enter when a gene has not been measured in a dataset, but in others. Default is the lower bound of the set GFC range.
 #' @noRd
 
-merge_GFCs <- function(GFC_when_missing = -hcobject[["global_settings"]][["range_GFC"]]) {
+merge_GFCs <- function(GFC_when_missing = -hcobject[["global_settings"]][["range_GFC"]], hcobject) {
     col_names_new_GFC <- NULL
     for (x in base::seq_along(hcobject[["layer_specific_outputs"]])) {
         new_col <- base::colnames(hcobject[["layer_specific_outputs"]][[x]][["part2"]][["GFC_all_genes"]])[-base::ncol(hcobject[["layer_specific_outputs"]][[x]][["part2"]][["GFC_all_genes"]])]
@@ -2748,7 +2751,7 @@ fix_dir <- function(directory) {
 plot_cutoffs_internal_static <- function(cutoff_stats,
                                          hline = list("R.squared" = NULL, "no_edges" = NULL, "no_nodes" = NULL, "no_networks" = NULL),
                                          x,
-                                         tuning_marker = NULL) {
+                                         tuning_marker = NULL, hcobject) {
     as_num1 <- function(z) {
         out <- .hc_as_numeric_safely(z)
         if (base::length(out) < 1) {
@@ -3085,7 +3088,7 @@ plot_cutoffs_internal_static <- function(cutoff_stats,
 
 plot_cutoffs_internal_interactive <- function(cutoff_stats,
                                               x,
-                                              tuning_marker = NULL) {
+                                              tuning_marker = NULL, hcobject) {
     as_num1 <- function(z) {
         out <- .hc_as_numeric_safely(z)
         if (base::length(out) < 1) {
@@ -3613,7 +3616,7 @@ plot_cutoffs_internal_interactive <- function(cutoff_stats,
 #' Helper Function To Plot TF Enrichment
 #' @noRd
 
-plot_TF <- function(hubs_df) {
+plot_TF <- function(hubs_df, hcobject) {
     # get column order from module heatmap:
     heatmap_info <- .hc_heatmap_cache_info(hcobject[["integrated_output"]][["cluster_calc"]])
     co <- heatmap_info$col_order
@@ -3687,7 +3690,7 @@ makeTransparent <- function(color, alpha = 100) {
 #' Plot Boxplots From A List Of Dataframes As Input
 #' @noRd
 
-boxplot_from_list <- function(data, log_2, bool_plot) {
+boxplot_from_list <- function(data, log_2, bool_plot, hcobject) {
     plts <- list()
 
     for (x in base::seq_along(data)) {
@@ -3701,7 +3704,7 @@ boxplot_from_list <- function(data, log_2, bool_plot) {
             stop("Your list needs to contain data frames only!")
         }
 
-        plts[[x]] <- boxplot_from_df(data[[x]], it = hcobject[["layers_names"]][x], log_2 = log_2, bool_plot = bool_plot)
+        plts[[x]] <- boxplot_from_df(data[[x]], it = hcobject[["layers_names"]][x], log_2 = log_2, bool_plot = bool_plot, hcobject = hcobject)
     }
     return(plts)
 }
@@ -3710,7 +3713,7 @@ boxplot_from_list <- function(data, log_2, bool_plot) {
 #' Plot Boxplots From A Dataframe As Input
 #' @noRd
 
-boxplot_from_df <- function(data, it = NULL, log_2, bool_plot) {
+boxplot_from_df <- function(data, it = NULL, log_2, bool_plot, hcobject) {
     # in case of large data set inform the user about the plots being split:
     if (base::ncol(data) > 50) {
         message("To avoid over-crowded plots, several plots will be created with up to 50 samples each.")
@@ -3736,7 +3739,7 @@ boxplot_from_df <- function(data, it = NULL, log_2, bool_plot) {
             )
 
         .hc_export_ggplot_file(
-            file = .hc_output_file(base::paste0("Sample_distribution_bp_", it, ".pdf")),
+            file = .hc_output_file(base::paste0("Sample_distribution_bp_", it, ".pdf"), hcobject = hcobject),
             plot = p,
             width = 17,
             height = 7.8
@@ -3778,7 +3781,7 @@ boxplot_from_df <- function(data, it = NULL, log_2, bool_plot) {
                 )
 
             .hc_export_ggplot_file(
-                file = .hc_output_file(base::paste0("Sample_distribution_bp_", it, "_", x, ".pdf")),
+                file = .hc_output_file(base::paste0("Sample_distribution_bp_", it, "_", x, ".pdf"), hcobject = hcobject),
                 plot = p,
                 width = 10,
                 height = 8
@@ -3794,7 +3797,7 @@ boxplot_from_df <- function(data, it = NULL, log_2, bool_plot) {
 #' Plot Frequency Distributions From A List Of Dataframes As Input
 #' @noRd
 
-freqdist_plot_from_list <- function(data, log_2, bool_plot) {
+freqdist_plot_from_list <- function(data, log_2, bool_plot, hcobject) {
     plts <- list()
 
     for (x in base::seq_along(data)) {
@@ -3808,7 +3811,7 @@ freqdist_plot_from_list <- function(data, log_2, bool_plot) {
             stop("Your list needs to contain data frames only!")
         }
 
-        plts[[x]] <- freqdist_plot_from_df(data = data[[x]], log_2 = log_2, it = hcobject[["layers_names"]][x], bool_plot = bool_plot)
+        plts[[x]] <- freqdist_plot_from_df(data = data[[x]], log_2 = log_2, it = hcobject[["layers_names"]][x], bool_plot = bool_plot, hcobject = hcobject)
     }
 
     return(plts)
@@ -3818,7 +3821,7 @@ freqdist_plot_from_list <- function(data, log_2, bool_plot) {
 #' Plot Frequency Distributions From A Dataframe As Input
 #' @noRd
 
-freqdist_plot_from_df <- function(data, log_2, bool_plot, it = NULL) {
+freqdist_plot_from_df <- function(data, log_2, bool_plot, it = NULL, hcobject) {
     if (base::ncol(data) > 42) {
         message("A high number of samples was detected. Frequency distributions are saved per sample.")
     }
@@ -3830,7 +3833,7 @@ freqdist_plot_from_df <- function(data, log_2, bool_plot, it = NULL) {
     }
 
     plts <- list()
-    out_path <- .hc_output_dir()
+    out_path <- .hc_output_dir(hcobject = hcobject)
 
     for (x in base::seq_len(base::ncol(data))) {
         sample_name <- base::colnames(data)[x]
@@ -3916,8 +3919,8 @@ find_best_mod <- function(nc, ref) {
 #' Filter Integrated Network For Non-White Genes
 #' @noRd
 
-network_filt <- function() {
-    gtc <- .hc_gene_to_cluster_impl()
+network_filt <- function(hcobject) {
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     network <- hcobject[["integrated_output"]][["merged_net"]]
     del_v <- igraph::V(network)$name[!igraph::V(network)$name %in% gtc$gene]
     network <- igraph::delete.vertices(network, del_v)
@@ -3932,8 +3935,8 @@ network_filt <- function() {
 #'   absolute expression level. Default `FALSE` keeps the raw means.
 #' @noRd
 
-sample_wise_cluster_expression <- function(set, standardize = FALSE) {
-    gtc <- .hc_gene_to_cluster_impl()
+sample_wise_cluster_expression <- function(set, standardize = FALSE, hcobject) {
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     counts <- hcobject[["data"]][[base::paste0("set", set, "_counts")]]
     modules <- base::unique(gtc$color[!gtc$color == "white"])
 
@@ -3993,7 +3996,7 @@ sample_wise_cluster_expression <- function(set, standardize = FALSE) {
 
 
 hub_node_detection <- function(cluster, top, save, tree_layout, TF_only, plot,
-                               label = NULL) {
+                               label = NULL, hcobject) {
     # `cluster` selects the subnetwork by colour; `label` is what the user sees
     # (module label such as "M2.1"). Falls back to the colour when not supplied.
     if (base::is.null(label) || base::length(label) == 0 ||
@@ -4002,9 +4005,9 @@ hub_node_detection <- function(cluster, top, save, tree_layout, TF_only, plot,
     }
     label <- base::as.character(label[[1]])
     # extract chosen cluster as an isolated network:
-    g <- cluster_to_network(cluster = cluster)
+    g <- cluster_to_network(cluster = cluster, hcobject = hcobject)
     # determine hub nodes:
-    hub_out <- get_hub_nodes(network = g, top = top, TF_only = TF_only)
+    hub_out <- get_hub_nodes(network = g, top = top, TF_only = TF_only, hcobject = hcobject)
 
     # rank_df <- hub_out$rank_df
     if (base::nrow(hub_out$rank_df) == 0) {
@@ -4062,7 +4065,7 @@ hub_node_detection <- function(cluster, top, save, tree_layout, TF_only, plot,
             centrality = stats::setNames(hub_out$rank_df$sum, hub_out$rank_df$node),
             title = base::c(label, top),
             save = save,
-            plot = plot
+            plot = plot, hcobject = hcobject
         )
     } else {
         network_with_labels(
@@ -4073,7 +4076,7 @@ hub_node_detection <- function(cluster, top, save, tree_layout, TF_only, plot,
             label_offset = 10,
             title = base::c(label, top),
             save = save,
-            plot = plot
+            plot = plot, hcobject = hcobject
         )
     }
 
@@ -4087,8 +4090,8 @@ hub_node_detection <- function(cluster, top, save, tree_layout, TF_only, plot,
 #' Extracts a cluster as a standalone network.
 #' @noRd
 
-cluster_to_network <- function(cluster) {
-    gtc <- .hc_gene_to_cluster_impl() %>% dplyr::filter(., color == cluster)
+cluster_to_network <- function(cluster, hcobject) {
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject) %>% dplyr::filter(., color == cluster)
     g <- hcobject[["integrated_output"]][["merged_net"]]
     g <- igraph::delete_vertices(g, igraph::V(g)$name[!igraph::V(g)$name %in% gtc$gene])
 
@@ -4101,7 +4104,7 @@ cluster_to_network <- function(cluster) {
 #' Subroutine to .hc_find_hubs_driver().
 #' @noRd
 
-.hc_hub_tf_filter_genes <- function(TF_only = FALSE) {
+.hc_hub_tf_filter_genes <- function(TF_only = FALSE, hcobject) {
     if (base::identical(TF_only, FALSE)) {
         return(NULL)
     }
@@ -4220,8 +4223,8 @@ cluster_to_network <- function(cluster) {
 
 get_hub_nodes <- function(network = hcobject[["integrated_output"]][["merged_net"]],
                           top = 10,
-                          TF_only = FALSE) {
-    tf_genes <- .hc_hub_tf_filter_genes(TF_only)
+                          TF_only = FALSE, hcobject) {
+    tf_genes <- .hc_hub_tf_filter_genes(TF_only, hcobject = hcobject)
     rank_df <- combined_centrality(network = network)
     if (!"node" %in% base::colnames(rank_df) ||
         base::all(base::is.na(rank_df$node) | !base::nzchar(base::as.character(rank_df$node)))) {
@@ -4516,7 +4519,7 @@ centrality_colours <- function(rank_df, network) {
                                         save,
                                         plot,
                                         label_fontsize = 3.6,
-                                        node_size_range = base::c(3, 8)) {
+                                        node_size_range = base::c(3, 8), hcobject) {
     plot_title <- base::paste0("cluster '", title[1], "' hub genes [top ", title[2], "]")
 
     node_names <- igraph::V(network)$name
@@ -4593,7 +4596,7 @@ centrality_colours <- function(rank_df, network) {
 
     if (isTRUE(save)) {
         .hc_ggsave_pdf_png(
-            filename = .hc_output_file(base::paste0("Hub_genes_", title[1], "_module_network.pdf")),
+            filename = .hc_output_file(base::paste0("Hub_genes_", title[1], "_module_network.pdf"), hcobject = hcobject),
             plot = p, width = 10, height = 9, bg = "white"
         )
     }
@@ -4609,7 +4612,7 @@ centrality_colours <- function(rank_df, network) {
 #' Subroutine to .hc_find_hubs_driver().
 #' @noRd
 
-network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offset, title, save, plot) {
+network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offset, title, save, plot, hcobject) {
     plot_title <- base::paste0("cluster '", title[1], "' hub genes [top ", title[2], "]")
 
     # Normalise the layout to a stable coordinate scale and derive the side-label
@@ -4786,7 +4789,7 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
 
     if (save == TRUE) {
         .hc_export_single_page_plot(
-            file = .hc_output_file(base::paste0("Hub_genes_", title[1], "_module_network.pdf")),
+            file = .hc_output_file(base::paste0("Hub_genes_", title[1], "_module_network.pdf"), hcobject = hcobject),
             width = 20,
             height = 15,
             draw_fun = function() {
@@ -4830,7 +4833,7 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
 #' Runs all clustering algorithms on the network and returns the clustering.
 #' @noRd
 
-run_all_cluster_algos <- function() {
+run_all_cluster_algos <- function(hcobject) {
     output <- list()
 
     network <- hcobject[["integrated_output"]][["merged_net"]]
@@ -4916,7 +4919,7 @@ run_all_cluster_algos <- function() {
 #' Subroutine to .hc_PCA_algo_compare_driver().
 #' @noRd
 
-plot_PCA_topvar <- function(PCA_save_folder, cols = cols) {
+plot_PCA_topvar <- function(PCA_save_folder, cols = cols, hcobject) {
     plotlist <- list()
     pca_list <- list()
     for (i in base::seq_along(hcobject[["layers"]])) {
@@ -4961,12 +4964,12 @@ plot_PCA_topvar <- function(PCA_save_folder, cols = cols) {
 
 
         folder <- PCA_save_folder
-        .hc_output_dir(folder)
+        .hc_output_dir(folder, hcobject = hcobject)
 
         .hc_export_ggplot_file(
             file = .hc_output_file(
                 base::paste0("PCA_topvar_", hcobject[["layers_names"]][i], ".pdf"),
-                folder
+                folder, hcobject = hcobject
             ),
             plot = p,
             width = 10,
@@ -4990,14 +4993,14 @@ plot_PCA_topvar <- function(PCA_save_folder, cols = cols) {
 #' Subroutine to .hc_PCA_algo_compare_driver().
 #' @noRd
 
-plot_PCA_cluster <- function(gtc = NULL, algo = NULL, PCA_save_folder, cols = cols) {
+plot_PCA_cluster <- function(gtc = NULL, algo = NULL, PCA_save_folder, cols = cols, hcobject) {
     plotlist <- list()
     pca_list <- list()
     for (l in base::seq_along(hcobject[["layers"]])) {
         if (base::is.null(gtc)) {
-            FC <- intra_sample_FC(l)
+            FC <- intra_sample_FC(l, hcobject = hcobject)
         } else {
-            FC <- intra_sample_FC(l, gtc = gtc)
+            FC <- intra_sample_FC(l, gtc = gtc, hcobject = hcobject)
         }
 
         pca <- stats::prcomp(base::t(FC), scale = TRUE)
@@ -5044,12 +5047,12 @@ plot_PCA_cluster <- function(gtc = NULL, algo = NULL, PCA_save_folder, cols = co
         pca_list[[l]] <- pca
 
         folder <- PCA_save_folder
-        .hc_output_dir(folder)
+        .hc_output_dir(folder, hcobject = hcobject)
 
         .hc_export_ggplot_file(
             file = .hc_output_file(
                 base::paste0("PCA_module_", hcobject[["layers_names"]][l], "_", algo, ".pdf"),
-                folder
+                folder, hcobject = hcobject
             ),
             plot = p,
             width = 10,
@@ -5072,9 +5075,9 @@ plot_PCA_cluster <- function(gtc = NULL, algo = NULL, PCA_save_folder, cols = co
 #' Subroutine to .hc_PCA_algo_compare_driver().
 #' @noRd
 
-intra_sample_FC <- function(l, gtc = NULL) {
+intra_sample_FC <- function(l, gtc = NULL, hcobject) {
     if (base::is.null(gtc)) {
-        gene_to_cluster <- .hc_gene_to_cluster_impl()
+        gene_to_cluster <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     } else {
         base::colnames(gtc) <- base::c("gene", "cluster")
         gene_to_cluster <- gtc
@@ -5127,7 +5130,7 @@ intra_sample_FC <- function(l, gtc = NULL) {
 #' Detects sample subset with highest control content. Subroutine to .hc_cut_hclust_impl().
 #' @noRd
 
-find_new_ctrl <- function(anno, l) {
+find_new_ctrl <- function(anno, l, hcobject) {
     ctrl_samples <- anno[base::grepl(hcobject[["global_settings"]][["control"]], anno[[base::paste0(hcobject[["global_settings"]][["voi"]], "_old")]], ignore.case = TRUE), ] %>% base::rownames()
     new_cons <- base::unique(dplyr::pull(anno, hcobject[["global_settings"]][["voi"]]))
 
@@ -5148,7 +5151,7 @@ find_new_ctrl <- function(anno, l) {
 #' Subroutine to .hc_col_anno_categorical_driver().
 #' @noRd
 
-get_anno_matrix <- function(variables) {
+get_anno_matrix <- function(variables, hcobject) {
     all_mats <- list()
     for (v in base::seq_along(variables)) {
         if (base::is.na(variables[v])) {
@@ -5234,7 +5237,7 @@ replot_cluster_heatmap <- function(col_order = NULL,
                                    file_name = "module_heatmap.pdf",
                                    GFCs,
                                    group,
-                                   data) {
+                                   data, hcobject) {
     # set user specific enrichments if they exist:
     if ("enriched_per_cluster" %in% base::names(hcobject[["satellite_outputs"]])) {
         if (!base::is.null(hcobject[["satellite_outputs"]][["enriched_per_cluster"]])) {

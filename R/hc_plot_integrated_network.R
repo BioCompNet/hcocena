@@ -21,7 +21,7 @@
                                                gene_labels = NULL,
                                                save = TRUE,
                                                store_plot = FALSE,
-                                               label_offset = 50) {
+                                               label_offset = 50, hcobject) {
     network <- hcobject[["integrated_output"]][["merged_net"]]
     sat <- hcobject[["satellite_outputs"]]
     if (base::is.null(sat) || !base::is.list(sat)) {
@@ -52,10 +52,10 @@
     if (layout_algorithm == "cytoscape") {
         if (is.null(layout)) {
             message("Please calculate the Cytoscape layout in the satellite markdown. If you have already done that, set the 'layout' parameter to hcobject[['integrated_output']][['cluster_calc']][['layout']].")
-            return()
+            return(.hc_legacy_out(hcobject, NULL))
         }
     }
-    gene_to_cluster <- .hc_gene_to_cluster_impl()
+    gene_to_cluster <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     colnames(gene_to_cluster) <- c("name", "color")
 
     gene_to_cluster$name <- base::as.character(gene_to_cluster$name)
@@ -236,7 +236,7 @@
 
         if (save == TRUE) {
             .hc_export_single_page_plot(
-                file = .hc_output_file("Network_col_by_module.pdf"),
+                file = .hc_output_file("Network_col_by_module.pdf", hcobject = hcobject),
                 width = 15,
                 height = 15,
                 draw_fun = function() {
@@ -270,13 +270,13 @@
             sat[["labelled_network"]] <- NULL
             sat[["network_col_by_module"]] <- NULL
         }
-        .hc_set_bridge_hcobject_slot("satellite_outputs", sat)
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "labelled_network"), NULL)
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, "satellite_outputs", sat)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "labelled_network"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
     } else {
         if (save == TRUE) {
             .hc_export_single_page_plot(
-                file = .hc_output_file("Network_modules.pdf"),
+                file = .hc_output_file("Network_modules.pdf", hcobject = hcobject),
                 width = 15,
                 height = 15,
                 draw_fun = function() {
@@ -303,13 +303,13 @@
         } else {
             sat[["network_col_by_module"]] <- NULL
         }
-        .hc_set_bridge_hcobject_slot("satellite_outputs", sat)
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "labelled_network"), NULL)
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, "satellite_outputs", sat)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "labelled_network"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
     }
 
 
-    if (base::is.null(layout)) {
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "layout"), l)
-    }
+    .hc_legacy_out(hcobject, if (base::is.null(layout)) {
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "layout"), l)
+    })
 }

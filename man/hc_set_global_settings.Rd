@@ -49,41 +49,41 @@ Receives all settings that are globally valid, i.e., that are not dataset specif
 }
 \examples{
 extdir <- paste0(
-  normalizePath(system.file("extdata", package = "hcocena"), winslash = "/"),
-  "/"
+    normalizePath(system.file("extdata", package = "hcocena"), winslash = "/"),
+    "/"
 )
 outdir <- file.path(tempdir(), "hcocena-global-settings")
 dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 hc <- hc_init()
 hc <- hc_set_paths(
-  hc,
-  dir_count_data = extdir,
-  dir_annotation = extdir,
-  dir_reference_files = extdir,
-  dir_output = outdir
+    hc,
+    dir_count_data = extdir,
+    dir_annotation = extdir,
+    dir_reference_files = extdir,
+    dir_output = outdir
 )
 hc <- hc_define_layers(
-  hc,
-  data_sets = list(
-    Layer1 = c("toy_layer1_counts.tsv", "toy_layer1_anno.tsv"),
-    Layer2 = c("toy_layer2_counts.tsv", "toy_layer2_anno.tsv")
-  )
+    hc,
+    data_sets = list(
+        Layer1 = c("toy_layer1_counts.tsv", "toy_layer1_anno.tsv"),
+        Layer2 = c("toy_layer2_counts.tsv", "toy_layer2_anno.tsv")
+    )
 )
 hc <- hc_read_data(
-  hc,
-  sep_counts = "\t",
-  sep_anno = "\t",
-  gene_symbol_col = "SYMBOL",
-  sample_col = "SampleID",
-  count_has_rn = FALSE,
-  anno_has_rn = FALSE
+    hc,
+    sep_counts = "\t",
+    sep_anno = "\t",
+    gene_symbol_col = "SYMBOL",
+    sample_col = "SampleID",
+    count_has_rn = FALSE,
+    anno_has_rn = FALSE
 )
 hc <- hc_set_global_settings(
-  hc,
-  organism = "human",
-  control_keyword = "control",
-  variable_of_interest = "group",
-  data_in_log = TRUE
+    hc,
+    organism = "human",
+    control_keyword = "control",
+    variable_of_interest = "group",
+    data_in_log = TRUE
 )
 as.data.frame(hc_global_settings(hc))
 }

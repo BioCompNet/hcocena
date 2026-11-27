@@ -39,9 +39,9 @@ Receives the file names of the supplementary files
 \examples{
 hc <- hc_init()
 hc <- hc_set_supp_files(
-  hc,
-  Hallmark = "hallmark.gmt",
-  Go = "go.gmt"
+    hc,
+    Hallmark = "hallmark.gmt",
+    Go = "go.gmt"
 )
 sort(names(hcocena:::as_hcobject(hc)$supplement))
 }

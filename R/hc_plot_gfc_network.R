@@ -6,7 +6,7 @@
 #' @noRd
 
 
-.hc_plot_GFC_network_driver <- function() {
+.hc_plot_GFC_network_driver <- function(hcobject) {
     GFCs <- hcobject[["integrated_output"]][["GFC_all_layers"]]
     sat <- hcobject[["satellite_outputs"]]
     network <- NULL
@@ -66,7 +66,7 @@
         if (!x == "name") {
             igraph::V(network)$color <- colors %>% dplyr::pull(., var = x)
             .hc_export_single_page_plot(
-                file = .hc_output_file(base::paste0("Network_GFC_", x, ".pdf")),
+                file = .hc_output_file(base::paste0("Network_GFC_", x, ".pdf"), hcobject = hcobject),
                 width = 15,
                 height = 15,
                 draw_fun = function() {

@@ -12,9 +12,9 @@
 #' @param clusters Either "all" (default) or a vector of clusters as strings. Defines for which clusters to perform the analysis.
 #' @noRd
 
-.hc_TF_overrep_module_driver <- function(clusters = "all", topTF = 5, topTarget = 5) {
+.hc_TF_overrep_module_driver <- function(clusters = "all", topTF = 5, topTarget = 5, hcobject) {
     output <- list()
-    gtc <- .hc_gene_to_cluster_impl()
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     base::colnames(gtc) <- base::c("gene", "cluster")
 
     all_clusters <- base::unique(hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]][["color"]])
@@ -159,7 +159,7 @@
     }
 
     # Save TF enrichment results
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "TF_overrep_results"), output)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "TF_overrep_results"), output)
 
 
     # Generate plots
@@ -264,8 +264,8 @@
         )
     }), use.names = FALSE)
 
-    .hc_export_multi_page_plot(
-        file = .hc_output_file("TF_overrep_module.pdf"),
+    .hc_legacy_out(hcobject, .hc_export_multi_page_plot(
+        file = .hc_output_file("TF_overrep_module.pdf", hcobject = hcobject),
         page_labels = page_labels,
         width = 15,
         height = 8,
@@ -278,11 +278,11 @@
                 .hc_visualize_gene_expression_driver(
                     genes = exp_plot_list[[module_idx]] %>% base::unlist(use.names = FALSE),
                     name = module_titles[[module_idx]],
-                    save = FALSE
+                    save = FALSE, hcobject = hcobject
                 )
             }
         }
-    )
+    ))
 }
 
 
@@ -294,8 +294,8 @@
 #' @noRd
 
 
-.hc_TF_overrep_network_driver <- function(topTF = 100, topTarget = 30) {
-    gtc <- .hc_gene_to_cluster_impl()
+.hc_TF_overrep_network_driver <- function(topTF = 100, topTarget = 30, hcobject) {
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     base::colnames(gtc) <- base::c("gene", "cluster")
     genes <- gtc$gene
 
@@ -346,8 +346,9 @@
             resultlist[[tf]] <- list(TF = tf, targets = overlapping_genes)
         }
     }
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "enrichall"), resultlist)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "enrichall"), resultlist)
     # `integrated_output$enrichall` is not carried back into the S4 object, so
     # keep a copy where it survives; hc_check_tf() reads it from there.
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "tf_network_targets"), resultlist)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "tf_network_targets"), resultlist)
+    .hc_legacy_out(hcobject, NULL)
 }

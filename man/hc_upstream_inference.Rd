@@ -195,18 +195,19 @@ module targets largely overlap (see \code{collapse_redundant}).
 }
 \examples{
 if (requireNamespace("decoupleR", quietly = TRUE)) {
-  hc <- hc_example_data("clustered")
-  gmt <- system.file("extdata", "toy_celltype_markers.gmt",
-                     package = "hcocena")
-  # Pathways from a local GMT; TF regulons (`resources = "TF"`) need
-  # the `OmnipathR` (CollecTRI) or `dorothea` package.
-  hc <- hc_upstream_inference(
-    hc,
-    resources = "Pathway",
-    custom_pathway_gmt = c(CellTypes = gmt),
-    plot = FALSE,
-    save_pdf = FALSE
-  )
-  head(hc_satellite(hc, "upstream_inference")$selected_upstream_all)
+    hc <- hc_example_data("clustered")
+    gmt <- system.file("extdata", "toy_celltype_markers.gmt",
+        package = "hcocena"
+    )
+    # Pathways from a local GMT; TF regulons (`resources = "TF"`) need
+    # the `OmnipathR` (CollecTRI) or `dorothea` package.
+    hc <- hc_upstream_inference(
+        hc,
+        resources = "Pathway",
+        custom_pathway_gmt = c(CellTypes = gmt),
+        plot = FALSE,
+        save_pdf = FALSE
+    )
+    head(hc_satellite(hc, "upstream_inference")$selected_upstream_all)
 }
 }

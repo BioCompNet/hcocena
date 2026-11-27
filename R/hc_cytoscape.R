@@ -36,8 +36,8 @@
 #' @param file Path to the folder where the network information should be saved. Default path is set to the save folder defined in the global settings.
 #' @noRd
 
-.hc_export_to_local_folder_driver <- function(file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]])) {
-    network_df <- igraph::as_data_frame(network_filt())
+.hc_export_to_local_folder_driver <- function(file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]]), hcobject) {
+    network_df <- igraph::as_data_frame(network_filt(hcobject = hcobject))
     network_df$weight <- NULL
 
     readr::write_delim(network_df,
@@ -56,10 +56,10 @@
 #' @param docker_container Deprecated legacy flag kept for backward compatibility.
 #' @noRd
 
-.hc_export_to_cytoscape_driver <- function(name = "my igraph", docker_container = FALSE) {
+.hc_export_to_cytoscape_driver <- function(name = "my igraph", docker_container = FALSE, hcobject) {
     .hc_require_cytoscape("`hc_export_to_cytoscape()`")
 
-    RCy3::createNetworkFromIgraph(network_filt(), name)
+    RCy3::createNetworkFromIgraph(network_filt(hcobject = hcobject), name)
 }
 
 
@@ -68,7 +68,7 @@
 #' Imports the layout of a network currently open in Cytoscape.
 #' @noRd
 
-.hc_import_layout_from_cytoscape_driver <- function() {
+.hc_import_layout_from_cytoscape_driver <- function(hcobject) {
     .hc_require_cytoscape("`hc_import_layout_from_cytoscape()`")
 
     l <- RCy3::getNodePosition() %>% as.matrix()
@@ -76,7 +76,8 @@
     l <- apply(l, 2, as.numeric)
     rownames(l) <- rn
 
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "layout"), l)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "layout"), l)
+    .hc_legacy_out(hcobject, NULL)
 }
 
 
@@ -85,7 +86,7 @@
 #' @param file Exact path and file name containing the Cytoscape layout. Default path is set to the save folder defined in the global settings.
 #' @noRd
 
-.hc_import_layout_from_local_folder_driver <- function(file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/network_layout.csv")) {
+.hc_import_layout_from_local_folder_driver <- function(file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/network_layout.csv"), hcobject) {
     if (!base::file.exists(file)) {
         stop(
             "No layout file at `", file, "`. `hc_import_layout_from_local_folder()` ",
@@ -103,5 +104,6 @@
     l <- apply(l, 2, as.numeric)
     rownames(l) <- rn
 
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "layout"), l)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "layout"), l)
+    .hc_legacy_out(hcobject, NULL)
 }

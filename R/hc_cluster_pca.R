@@ -10,28 +10,29 @@
 #' @param cols A user-defined color vector.
 #' @noRd
 
-.hc_PCA_algo_compare_driver <- function(gtc = NULL, algo = NULL, cols = NULL) {
+.hc_PCA_algo_compare_driver <- function(gtc = NULL, algo = NULL, cols = NULL, hcobject) {
     # recycle clustering of all algos from alluvial function, if it exists, otherwise conduct clustering now:
     if (!"alluvials" %in% names(hcobject[["integrated_output"]])) {
-        all_clusterings <- run_all_cluster_algos()
+        all_clusterings <- run_all_cluster_algos(hcobject = hcobject)
     } else {
         all_clusterings <- hcobject[["integrated_output"]][["alluvials"]]
     }
 
     PCAs <- list()
-    PCAs[["topvar"]] <- plot_PCA_topvar(PCA_save_folder = "pca_algo_compare", cols = cols)
+    PCAs[["topvar"]] <- plot_PCA_topvar(PCA_save_folder = "pca_algo_compare", cols = cols, hcobject = hcobject)
 
     if (base::is.null(gtc)) {
         if (base::is.null(algo)) {
             for (a in base::names(all_clusterings)) {
-                PCAs[[base::paste0("module ", a)]] <- plot_PCA_cluster(gtc = all_clusterings[[a]], algo = a, PCA_save_folder = "pca_algo_compare", cols = cols)
+                PCAs[[base::paste0("module ", a)]] <- plot_PCA_cluster(gtc = all_clusterings[[a]], algo = a, PCA_save_folder = "pca_algo_compare", cols = cols, hcobject = hcobject)
             }
         } else {
-            PCAs[[base::paste0("module ", algo)]] <- plot_PCA_cluster(gtc = all_clusterings[[algo]], algo = algo, PCA_save_folder = "pca_algo_compare", cols = cols)
+            PCAs[[base::paste0("module ", algo)]] <- plot_PCA_cluster(gtc = all_clusterings[[algo]], algo = algo, PCA_save_folder = "pca_algo_compare", cols = cols, hcobject = hcobject)
         }
     } else {
-        PCAs[[base::paste0("module my_clusters")]] <- plot_PCA_cluster(gtc = gtc, algo = "my clusters", PCA_save_folder = "pca_algo_compare", cols = cols)
+        PCAs[[base::paste0("module my_clusters")]] <- plot_PCA_cluster(gtc = gtc, algo = "my clusters", PCA_save_folder = "pca_algo_compare", cols = cols, hcobject = hcobject)
     }
 
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "PCAs"), PCAs)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "PCAs"), PCAs)
+    .hc_legacy_out(hcobject, NULL)
 }

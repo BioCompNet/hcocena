@@ -22,7 +22,7 @@
                                       k_min = 2,
                                       k_max = NULL,
                                       auto_parsimony_penalty = 1e-04,
-                                      verbose = TRUE) {
+                                      verbose = TRUE, hcobject) {
     heatmap_info <- .hc_heatmap_cache_info(hcobject[["integrated_output"]][["cluster_calc"]])
     m <- heatmap_info$matrix
     if (is.null(m)) {
@@ -80,14 +80,14 @@
         cutree_rows = selected_k
     )
 
-    if (isTRUE(save)) {
+    .hc_legacy_out(hcobject, if (isTRUE(save)) {
         cut <- stats::cutree(p$tree_row, k = selected_k)
         new_group <- base::data.frame(old_cluster = base::names(cut), group = cut)
         new_group$new_cluster <- base::lapply(new_group$group, function(x) {
             get_cluster_colours()[x]
         }) %>% base::unlist()
 
-        gtc <- .hc_gene_to_cluster_impl()
+        gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
         base::colnames(gtc) <- base::c("gene", "old_color")
         gtc$color <- base::lapply(gtc$old_color, function(x) {
             nc <- dplyr::filter(new_group, as.character(old_cluster) == x) %>% dplyr::pull(., "new_cluster")
@@ -136,21 +136,21 @@
                 )
             )
         }
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "cluster_information"), new_cluster_info)
-        .hc_plot_cluster_heatmap_driver()
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "cluster_information"), new_cluster_info)
+        hcobject <- .hc_plot_cluster_heatmap_driver(hcobject = hcobject)$hcobject
 
-        return(invisible(list(
+        return(.hc_legacy_out(hcobject, invisible(list(
             selected_k = selected_k,
             auto_summary = if (isTRUE(auto_mode)) auto_report$summary else NULL
-        )))
+        ))))
     } else {
         message("This is only a preview. To save these new clusters, set `save = TRUE`.")
-        return(invisible(list(
+        return(.hc_legacy_out(hcobject, invisible(list(
             selected_k = selected_k,
             auto_summary = if (isTRUE(auto_mode)) auto_report$summary else NULL,
             plot = p
-        )))
-    }
+        ))))
+    })
 }
 
 

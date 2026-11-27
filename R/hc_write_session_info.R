@@ -5,7 +5,7 @@
 #'     the layer settings set for each dataset as well as the cut-offs and the clustering algorithm used.
 #' @noRd
 
-.hc_write_session_info_driver <- function() {
+.hc_write_session_info_driver <- function(hcobject) {
     f <- base::file(base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/session_info.txt"), "w")
     # number of layers:
     base::writeLines(base::paste0("Number of layers: ", base::length(hcobject[["layers"]])), f, sep = "\n")

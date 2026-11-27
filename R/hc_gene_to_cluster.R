@@ -6,7 +6,7 @@
 #' @return A data frame with two columns, the first containing gene names as strings, the second containing cluster colours as strings.
 #' @noRd
 
-.hc_gene_to_cluster_impl <- function(cluster_information = hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]]) {
+.hc_gene_to_cluster_impl <- function(cluster_information = hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]], hcobject) {
     # Nearly every downstream analysis starts here, so this is the right place to
     # notice that there are no modules - after an input or parameter change
     # discarded them, or before clustering has been run at all.

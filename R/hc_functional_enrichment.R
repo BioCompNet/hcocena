@@ -200,7 +200,7 @@
                                              pdf_height = NULL,
                                              pdf_pointsize = 11,
                                              overall_plot_scale = 1,
-                                             store_panel_objects = c("auto", "always", "never")) {
+                                             store_panel_objects = c("auto", "always", "never"), hcobject) {
     gfc_colors_was_missing <- missing(gfc_colors)
 
     supplementary_data <- hcobject[["supplementary_data"]]
@@ -213,7 +213,7 @@
         default_prefix = "CustomEnrichment",
         uppercase_genes = FALSE,
         add_database_prefix = FALSE,
-        title_case_names = TRUE
+        title_case_names = TRUE, hcobject = hcobject
     )
     if (base::length(custom_gmt_sets) > 0) {
         for (nm in base::names(custom_gmt_sets)) {
@@ -771,9 +771,9 @@
     }
     if (base::is.null(hcobject[["satellite_outputs"]][["enrichments"]]) ||
         !base::is.list(hcobject[["satellite_outputs"]][["enrichments"]])) {
-        .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments"), list())
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments"), list())
     } else {
-        .hc_set_bridge_hcobject_slot(
+        hcobject <- .hc_set_hcobject_slot(hcobject, 
             c("satellite_outputs", "enrichments"),
             as.list(hcobject[["satellite_outputs"]][["enrichments"]])
         )
@@ -1572,7 +1572,7 @@
                     selected_enrichments = selected_summary,
                     significant_enrichments = significant_summary
                 )
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
                 .hc_write_xlsx_atomic(
                     x = build_enrichment_export(
                         res_list = res,
@@ -1641,7 +1641,7 @@
                     selected_enrichments = selected_summary,
                     significant_enrichments = significant_summary
                 )
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
                 .hc_write_xlsx_atomic(
                     x = build_enrichment_export(
                         res_list = res,
@@ -2073,7 +2073,7 @@
             output[["selected_enrichments"]] <- selected_summary
             output[["significant_enrichments"]] <- significant_summary
             output[["files"]] <- panel_export_files
-            .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", base::paste0("top_", i)), output)
         } else {
             warning("invalid database: ", i, call. = FALSE)
         }
@@ -2082,8 +2082,8 @@
     combined_all_summary <- combine_summary_tables(all_summary_all_dbs)
     combined_selected_summary <- combine_summary_tables(selected_summary_all_dbs)
     combined_significant_summary <- combine_summary_tables(significant_summary_all_dbs)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", "top_all_dbs"), NULL)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", "top_all_dbs_mixed"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs_mixed"), NULL)
 
     if (base::nrow(combined_selected_summary) > 0) {
         combined_plot_df <- combined_selected_summary
@@ -2534,7 +2534,7 @@
             )
 
             if (identical(store_panel_objects, "always")) {
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", "top_all_dbs"), list(
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs"), list(
                     p = deep_clone(cp_all_w_lgd, context = "functional enrichment all-db combined plot"),
                     enrichment_plot = deep_clone(enrichment_ht_all, context = "functional enrichment all-db panel heatmap"),
                     hc_heatmap = deep_clone(hc_ht, context = "functional enrichment all-db module heatmap"),
@@ -2545,7 +2545,7 @@
                     files = all_db_export_files
                 ))
             } else {
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", "top_all_dbs"), list(
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs"), list(
                     p = NULL,
                     enrichment_plot = NULL,
                     hc_heatmap = NULL,
@@ -2737,7 +2737,7 @@
             )
 
             if (identical(store_panel_objects, "always")) {
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", "top_all_dbs_mixed"), list(
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs_mixed"), list(
                     p = deep_clone(cp_all_mixed_w_lgd, context = "functional enrichment mixed all-db combined plot"),
                     enrichment_plot = deep_clone(enrichment_ht_all_mixed, context = "functional enrichment mixed all-db panel heatmap"),
                     hc_heatmap = deep_clone(hc_ht, context = "functional enrichment mixed all-db module heatmap"),
@@ -2748,7 +2748,7 @@
                     files = all_db_mixed_export_files
                 ))
             } else {
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", "top_all_dbs_mixed"), list(
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "top_all_dbs_mixed"), list(
                     p = NULL,
                     enrichment_plot = NULL,
                     hc_heatmap = NULL,
@@ -2791,8 +2791,9 @@
         ),
         overwrite = TRUE
     )
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", "all_enrichments_all_dbs"), combined_all_summary)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", "selected_enrichments_all_dbs"), combined_selected_summary)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments", "significant_enrichments_all_dbs"), combined_significant_summary)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "module_gene_list"), module_gene_list_tbl)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "all_enrichments_all_dbs"), combined_all_summary)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "selected_enrichments_all_dbs"), combined_selected_summary)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments", "significant_enrichments_all_dbs"), combined_significant_summary)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "module_gene_list"), module_gene_list_tbl)
+    .hc_legacy_out(hcobject, NULL)
 }

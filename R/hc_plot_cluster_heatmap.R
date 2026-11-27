@@ -166,7 +166,7 @@
                                             module_significance_width_cm = 1.6,
                                             module_significance_p_cutoffs = c(0.001, 0.01, 0.05),
                                             module_significance_annotation_name = "sig",
-                                            write_module_tables = TRUE) {
+                                            write_module_tables = TRUE, hcobject) {
     plot_cluster_heatmap_new(
         col_order = col_order,
         row_order = row_order,
@@ -215,7 +215,7 @@
         module_significance_width_cm = module_significance_width_cm,
         module_significance_p_cutoffs = module_significance_p_cutoffs,
         module_significance_annotation_name = module_significance_annotation_name,
-        write_module_tables = write_module_tables
+        write_module_tables = write_module_tables, hcobject = hcobject
     )
 }
 
@@ -822,7 +822,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                                      module_significance_width_cm = 1.6,
                                      module_significance_p_cutoffs = c(0.001, 0.01, 0.05),
                                      module_significance_annotation_name = "sig",
-                                     write_module_tables = TRUE) {
+                                     write_module_tables = TRUE, hcobject) {
     pdf_width_is_default <- isTRUE(all.equal(as.numeric(pdf_width), 50))
     pdf_height_is_default <- isTRUE(all.equal(as.numeric(pdf_height), 30))
 
@@ -1577,7 +1577,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                 significance = module_sig_labels,
                 stringsAsFactors = FALSE
             )
-            .hc_set_bridge_hcobject_slot(c("satellite_outputs", "module_significance_last_heatmap"), module_sig_table)
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "module_significance_last_heatmap"), module_sig_table)
             message(
                 "Module-significance summary table (method: ",
                 if (base::is.null(module_sig_method_used)) "unknown" else module_sig_method_used,
@@ -3035,8 +3035,8 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
             }
         )
     }
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_map"), module_label_map)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "module_gene_list"), module_gene_list_tbl)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_map"), module_label_map)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "module_gene_list"), module_gene_list_tbl)
 
     # Mean-GFC-per-module-and-group table: the numeric values behind the heatmap
     # cells (rows = modules, columns = sample groups). `mat_heatmap` is keyed by
@@ -3093,7 +3093,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                 }
             )
         }
-        .hc_set_bridge_hcobject_slot(c("satellite_outputs", "module_gfc_means"), module_gfc_means_tbl)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "module_gfc_means"), module_gfc_means_tbl)
     }
 
     module_label_fit_pt <- .hc_as_numeric_safely(module_label_fit$pt_size)
@@ -3107,37 +3107,37 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
     } else {
         NA_real_
     }
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_mode"), module_label_mode)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_numbering"), module_label_numbering)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_fontsize"), module_label_fontsize)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_pt_size"), module_label_pt_size)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_pt_size_effective_pt_min"), module_label_fit_min)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_pt_size_effective_pt_max"), module_label_fit_max)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_pt_size_requested_pt_max"), module_label_fit_requested_max)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_auto_fit_shrunk"), isTRUE(module_label_fit$shrunk))
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_auto_fit_width_limited"), isTRUE(module_label_fit$width_limited))
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_auto_fit_height_limited"), isTRUE(module_label_fit$height_limited))
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_box_width_cm"), module_box_width_cm)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_mode"), module_label_mode)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_numbering"), module_label_numbering)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_fontsize"), module_label_fontsize)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_pt_size"), module_label_pt_size)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_pt_size_effective_pt_min"), module_label_fit_min)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_pt_size_effective_pt_max"), module_label_fit_max)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_pt_size_requested_pt_max"), module_label_fit_requested_max)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_auto_fit_shrunk"), isTRUE(module_label_fit$shrunk))
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_auto_fit_width_limited"), isTRUE(module_label_fit$width_limited))
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_auto_fit_height_limited"), isTRUE(module_label_fit$height_limited))
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_box_width_cm"), module_box_width_cm)
     module_box_to_cell_ratio <- (.hc_first_numeric_value(module_box_width_cm) * 10) /
         .hc_first_numeric_value(cell_size_mm)
     if (!base::is.finite(module_box_to_cell_ratio) || module_box_to_cell_ratio <= 0) {
         module_box_to_cell_ratio <- NULL
     }
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_box_to_cell_ratio"), module_box_to_cell_ratio)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_cell_size_mm"), cell_size_mm)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "duplicate_condition_width_scale"), duplicate_condition_width_scale)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "smart_column_gaps"), smart_column_gaps)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "column_gap_by"), column_gap_by)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "column_gap_mm"), column_gap_mm)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_column_gap_mm"), column_gap_spec$total_gap_mm)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_column_gap_source"), column_gap_spec$source)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "gene_count_fontsize"), gene_count_fontsize)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "gene_count_renderer"), gene_count_renderer)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "gene_count_pt_size"), gene_count_pt_size)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "gfc_colors"), gfc_colors)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "gfc_scale_limits"), gfc_scale_limits)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "overall_plot_scale"), overall_plot_scale)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_output_files"), heatmap_export_files)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_box_to_cell_ratio"), module_box_to_cell_ratio)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cell_size_mm"), cell_size_mm)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "duplicate_condition_width_scale"), duplicate_condition_width_scale)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "smart_column_gaps"), smart_column_gaps)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "column_gap_by"), column_gap_by)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "column_gap_mm"), column_gap_mm)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_column_gap_mm"), column_gap_spec$total_gap_mm)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_column_gap_source"), column_gap_spec$source)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "gene_count_fontsize"), gene_count_fontsize)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "gene_count_renderer"), gene_count_renderer)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "gene_count_pt_size"), gene_count_pt_size)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "gfc_colors"), gfc_colors)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "gfc_scale_limits"), gfc_scale_limits)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "overall_plot_scale"), overall_plot_scale)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_output_files"), heatmap_export_files)
     final_row_order <- .hc_normalize_heatmap_axis_order(
         tryCatch(ComplexHeatmap::row_order(hm_w_lgd), error = function(e) NULL),
         base::rownames(mat_heatmap)
@@ -3152,23 +3152,23 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
     if (base::is.null(final_col_order) || base::length(final_col_order) == 0) {
         final_col_order <- .hc_normalize_heatmap_axis_order(base::colnames(mat_heatmap), base::colnames(mat_heatmap))
     }
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_matrix"), mat_heatmap)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_row_order"), final_row_order)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_column_order"), final_col_order)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_column_labels_display"), column_labels_display)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_matrix"), mat_heatmap)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_row_order"), final_row_order)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_column_order"), final_col_order)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_column_labels_display"), column_labels_display)
     if (module_label_mode == "prefix") {
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_prefix"), module_prefix)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_prefix"), module_prefix)
     } else {
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_prefix"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_prefix"), NULL)
     }
 
     # Always cache the reusable raw heatmap object so downstream views such as
     # the LLM module summaries can mirror the main heatmap styling even when the
     # user does not request a heatmap object return value.
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_cluster_raw"), deep_clone(anno_list_screen))
-    if (return_HM) {
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_cluster"), hm_w_lgd)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster_raw"), deep_clone(anno_list_screen))
+    .hc_legacy_out(hcobject, if (return_HM) {
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), hm_w_lgd)
     } else {
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
-    }
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
+    })
 }

@@ -6,14 +6,14 @@
 #' @param TF A string giving the name of the transcription factor to be queried.
 #' @noRd
 
-.hc_check_tf_driver <- function(TF) {
+.hc_check_tf_driver <- function(TF, hcobject) {
     # get edgelist from integrated network:
     edgelist <- hcobject[["integrated_output"]][["combined_edgelist"]][, base::c(1, 2)]
     edgelist[] <- base::lapply(edgelist, as.character)
     edgelist$merged <- base::paste0(edgelist$V1, edgelist$V2)
     edgelist$merged2 <- base::paste0(edgelist$V2, edgelist$V1)
 
-    gtc <- .hc_gene_to_cluster_impl()
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     base::colnames(gtc) <- base::c("gene", "cluster")
 
     # the targets of the transcription factor in question:
@@ -62,7 +62,7 @@
     l <- igraph::layout.star(g, center = igraph::V(g)[TF])
     # plot to PDF:
     .hc_export_single_page_plot(
-        file = .hc_output_file(base::paste0("TF_", TF, "_starplot.pdf")),
+        file = .hc_output_file(base::paste0("TF_", TF, "_starplot.pdf"), hcobject = hcobject),
         width = 10,
         height = 10,
         draw_fun = function() {

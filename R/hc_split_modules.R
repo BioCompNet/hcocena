@@ -57,7 +57,7 @@
                                      drop_small_submodules = TRUE,
                                      min_submodule_size = NULL,
                                      min_module_size = NULL,
-                                     verbose = TRUE) {
+                                     verbose = TRUE, hcobject) {
     if (missing(modules) || is.null(modules) || length(modules) == 0) {
         stop("`modules` must contain at least one module identifier.")
     }
@@ -266,7 +266,7 @@
             by_module = preview$by_module,
             by_resolution = preview$by_resolution
         )
-        .hc_set_bridge_hcobject_slot("satellite_outputs", sat)
+        hcobject <- .hc_set_hcobject_slot(hcobject, "satellite_outputs", sat)
 
         if (isTRUE(verbose)) {
             message(
@@ -281,7 +281,7 @@
             if (isTRUE(verbose)) {
                 message("hc_split_modules(): `resolution_test_only = TRUE`; no split applied.")
             }
-            return(invisible(NULL))
+            return(.hc_legacy_out(hcobject, invisible(NULL)))
         }
     }
 
@@ -503,11 +503,11 @@
     }
     module_label_map <- module_label_map[included_new]
 
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "cluster_information"), new_cluster_info)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_map"), module_label_map)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "cluster_information"), new_cluster_info)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_map"), module_label_map)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
 
-    .hc_clear_outputs_after_module_change()
+    hcobject <- .hc_clear_outputs_after_module_change(hcobject = hcobject)$hcobject
 
     split_summary <- if (length(split_summary_rows) > 0) {
         do.call(rbind, split_summary_rows)
@@ -559,7 +559,7 @@
         module_label_map = module_label_map
     )
     sat[["module_gene_list"]] <- module_gene_list_tbl
-    .hc_set_bridge_hcobject_slot("satellite_outputs", sat)
+    hcobject <- .hc_set_hcobject_slot(hcobject, "satellite_outputs", sat)
 
     module_gene_list_name <- .hc_module_gene_list_filename(
         module_label_map = module_label_map,
@@ -568,7 +568,7 @@
     tryCatch(
         .hc_write_xlsx_atomic(
             x = list(module_gene_list = module_gene_list_tbl),
-            file = .hc_output_file(module_gene_list_name),
+            file = .hc_output_file(module_gene_list_name, hcobject = hcobject),
             overwrite = TRUE
         ),
         error = function(e) {
@@ -580,7 +580,7 @@
         }
     )
 
-    if (isTRUE(verbose)) {
+    .hc_legacy_out(hcobject, if (isTRUE(verbose)) {
         split_ok <- if (nrow(split_summary) > 0) {
             sum(split_summary$status == "split_ok")
         } else {
@@ -601,7 +601,7 @@
             "resulting included modules = ", total_modules_after, "; ",
             "history depth = ", length(hist), "."
         )
-    }
+    })
 }
 
 
@@ -752,7 +752,7 @@
 #'  original pre-split cluster state).
 #' @param verbose Logical; print progress messages.
 #' @noRd
-.hc_unsplit_modules_driver <- function(which = c("last", "all"), verbose = TRUE) {
+.hc_unsplit_modules_driver <- function(which = c("last", "all"), verbose = TRUE, hcobject) {
     which <- base::match.arg(which)
 
     sat <- hcobject[["satellite_outputs"]]
@@ -781,15 +781,15 @@
         stop("Split history entry is malformed: missing `before$cluster_information`.")
     }
 
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "cluster_information"), before[["cluster_information"]])
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "cluster_information"), before[["cluster_information"]])
     if (!is.null(before[["module_label_map"]])) {
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_map"), before[["module_label_map"]])
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_map"), before[["module_label_map"]])
     } else {
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "module_label_map"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_map"), NULL)
     }
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
 
-    .hc_clear_outputs_after_module_change()
+    hcobject <- .hc_clear_outputs_after_module_change(hcobject = hcobject)$hcobject
 
     sat[["module_split_history"]] <- hist
     sat[["module_split_last_restore"]] <- list(
@@ -802,14 +802,14 @@
     } else {
         sat[["module_split_last"]] <- hist[[length(hist)]]
     }
-    .hc_set_bridge_hcobject_slot("satellite_outputs", sat)
+    hcobject <- .hc_set_hcobject_slot(hcobject, "satellite_outputs", sat)
 
-    if (isTRUE(verbose)) {
+    .hc_legacy_out(hcobject, if (isTRUE(verbose)) {
         message(
             "hc_unsplit_modules(): restored `", which, "` split state; ",
             "history depth = ", length(hist), "."
         )
-    }
+    })
 }
 
 
@@ -1364,16 +1364,16 @@
     cols
 }
 
-.hc_clear_outputs_after_module_change <- function() {
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "enrichments"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "upstream_inference"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "knowledge_network"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "labelled_network"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_cluster_raw"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_matrix"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "heatmap_row_order"), NULL)
+.hc_clear_outputs_after_module_change <- function(hcobject) {
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "enrichments"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "upstream_inference"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "knowledge_network"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "labelled_network"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster_raw"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_matrix"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_row_order"), NULL)
 
     sat <- hcobject[["satellite_outputs"]]
     if (is.null(sat) || !is.list(sat)) {
@@ -1402,7 +1402,8 @@
         }
     }
 
-    .hc_set_bridge_hcobject_slot("satellite_outputs", sat)
+    hcobject <- .hc_set_hcobject_slot(hcobject, "satellite_outputs", sat)
+    .hc_legacy_out(hcobject, NULL)
 }
 
 .hc_module_gene_list_from_cluster_info <- function(cluster_info,

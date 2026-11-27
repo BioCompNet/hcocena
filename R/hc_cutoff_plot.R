@@ -11,7 +11,7 @@
                                         "no_edges" = NULL,
                                         "no_nodes" = NULL,
                                         "no_networks" = NULL
-                                    )) {
+                                    ), hcobject) {
     .hc_get_cutoff_tuning_marker <- function(layer_id, layer_index) {
         .as_num1 <- function(x) {
             y <- .hc_as_numeric_safely(x)
@@ -246,18 +246,19 @@
             p <- plot_cutoffs_internal_interactive(
                 cutoff_stats = cutoff_df,
                 x = x,
-                tuning_marker = tuning_marker
+                tuning_marker = tuning_marker, hcobject = hcobject
             )
         } else {
             p <- plot_cutoffs_internal_static(
                 cutoff_stats = cutoff_df,
                 hline = hline,
                 x = x,
-                tuning_marker = tuning_marker
+                tuning_marker = tuning_marker, hcobject = hcobject
             )
         }
 
         .hc_display_object(p)
-        .hc_set_bridge_hcobject_slot(c("layer_specific_outputs", base::paste0("set", x), "cutoff_plot"), p)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("layer_specific_outputs", base::paste0("set", x), "cutoff_plot"), p)
     }
+    .hc_legacy_out(hcobject, NULL)
 }

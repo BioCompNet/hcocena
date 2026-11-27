@@ -20,10 +20,10 @@ Define layers in an \code{HCoCenaExperiment}
 \examples{
 hc <- hc_init()
 hc <- hc_define_layers(
-  hc,
-  data_sets = list(
-    Layer1 = c("counts.tsv", "anno.tsv")
-  )
+    hc,
+    data_sets = list(
+        Layer1 = c("counts.tsv", "anno.tsv")
+    )
 )
 as.data.frame(hc_layer_settings(hc))
 }

@@ -20,11 +20,11 @@ Iteratively calls fix_dir() on the provided working directory paths to fix them 
 \examples{
 hc <- hc_example_data("prepared")
 hc <- hc_set_paths(
-  hc,
-  dir_count_data = FALSE,
-  dir_annotation = FALSE,
-  dir_reference_files = FALSE,
-  dir_output = tempdir()
+    hc,
+    dir_count_data = FALSE,
+    dir_annotation = FALSE,
+    dir_reference_files = FALSE,
+    dir_output = tempdir()
 )
 hc <- hc_check_dirs(hc)
 }

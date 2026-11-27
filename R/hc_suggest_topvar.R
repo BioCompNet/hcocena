@@ -58,7 +58,7 @@ plot_inflections <- function(var.df, i, setname = "my data") {
 #' @noRd
 
 
-.hc_suggest_topvar_driver <- function() {
+.hc_suggest_topvar_driver <- function(hcobject) {
     for (l in base::seq_along(hcobject[["layers"]])) {
         var.df <- rank_variance(hcobject[["data"]][[base::paste0("set", l, "_counts")]])
         i <- find_span(var.df = var.df)

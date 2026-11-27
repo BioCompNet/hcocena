@@ -13,11 +13,11 @@
 #' @param type A string defining whether meta variables should be converted into percentages ("percent") or absolute ("abs"; default) values
 #' @noRd
 
-.hc_col_anno_categorical_driver <- function(variables, variable_label = NULL, type = "abs") {
+.hc_col_anno_categorical_driver <- function(variables, variable_label = NULL, type = "abs", hcobject) {
     if (base::is.null(variables) || base::length(variables) == 0) {
         annos <- hcobject[["satellite_outputs"]][["column_annos_categorical"]]
         if (base::is.null(variable_label) || base::length(variable_label) == 0) {
-            .hc_set_bridge_hcobject_slot(c("satellite_outputs", "column_annos_categorical"), NULL)
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_categorical"), NULL)
             message("Removed all categorical heatmap column annotations.")
         } else {
             variable_label <- base::as.character(variable_label[[1]])
@@ -26,16 +26,16 @@
                 if (base::length(annos) == 0) {
                     annos <- NULL
                 }
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "column_annos_categorical"), annos)
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_categorical"), annos)
                 message("Removed categorical heatmap column annotation '", variable_label, "'.")
             } else {
                 message("No categorical heatmap column annotation named '", variable_label, "' was found.")
             }
         }
-        return(invisible(NULL))
+        return(.hc_legacy_out(hcobject, invisible(NULL)))
     }
 
-    ml <- get_anno_matrix(variables = variables)
+    ml <- get_anno_matrix(variables = variables, hcobject = hcobject)
     m <- unify_mats(ml)
     if (type == "percent") {
         m <- base::apply(m, 1, function(x) {
@@ -58,7 +58,8 @@
         message("More than one label has been provided (parameter 'variable_label'). Only the first argument will be used as the label.")
     }
     attr(m, "type") <- type
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "column_annos_categorical", variable_label), m)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_categorical", variable_label), m)
+    .hc_legacy_out(hcobject, NULL)
 }
 
 
@@ -76,11 +77,11 @@
 #'  If none is provided, the first non-NA string from 'variables' is used as the label.
 #' @noRd
 
-.hc_col_anno_numerical_driver <- function(variables, variable_label) {
+.hc_col_anno_numerical_driver <- function(variables, variable_label, hcobject) {
     if (base::is.null(variables) || base::length(variables) == 0) {
         annos <- hcobject[["satellite_outputs"]][["column_annos_numerical"]]
         if (base::is.null(variable_label) || base::length(variable_label) == 0) {
-            .hc_set_bridge_hcobject_slot(c("satellite_outputs", "column_annos_numerical"), NULL)
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_numerical"), NULL)
             message("Removed all numerical heatmap column annotations.")
         } else {
             variable_label <- base::as.character(variable_label[[1]])
@@ -89,13 +90,13 @@
                 if (base::length(annos) == 0) {
                     annos <- NULL
                 }
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "column_annos_numerical"), annos)
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_numerical"), annos)
                 message("Removed numerical heatmap column annotation '", variable_label, "'.")
             } else {
                 message("No numerical heatmap column annotation named '", variable_label, "' was found.")
             }
         }
-        return(invisible(NULL))
+        return(.hc_legacy_out(hcobject, invisible(NULL)))
     }
 
     vals <- list()
@@ -132,7 +133,8 @@
         variable_label <- variable_label[1]
         message("More than one label has been provided (parameter 'variable_label'). Only the first argument will be used as the label.")
     }
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "column_annos_numerical", variable_label), vals)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_numerical", variable_label), vals)
+    .hc_legacy_out(hcobject, NULL)
 }
 
 

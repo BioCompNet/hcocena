@@ -12,7 +12,7 @@
 #' @return The heatmap object for replotting/re-sizing etc. and the result matrix. Output can be found under hcobject$satellite_outputs$network_comparison_1
 #' @noRd
 
-.hc_network_comparison_1_driver <- function(gtc1_path, gtc2_path, sep = "\t", header = TRUE, cellsize = 18) {
+.hc_network_comparison_1_driver <- function(gtc1_path, gtc2_path, sep = "\t", header = TRUE, cellsize = 18, hcobject) {
     gtc1 <- readr::read_delim(file = gtc1_path, delim = sep, col_names = header)
     base::colnames(gtc1) <- c("gene", "color")
     gtc2 <- readr::read_delim(file = gtc2_path, delim = sep, col_names = header)
@@ -57,7 +57,7 @@
         number_color = "orange", main = "Jaccard Index of Cluster Pairs"
     )
     .hc_export_single_page_plot(
-        file = .hc_output_file("network_comparison_1.pdf"),
+        file = .hc_output_file("network_comparison_1.pdf", hcobject = hcobject),
         width = 10,
         height = 7,
         draw_fun = function() {
@@ -65,7 +65,8 @@
         }
     )
 
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "network_comparison_1"), list(heatmap = p, matrix = as.matrix(out)))
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "network_comparison_1"), list(heatmap = p, matrix = as.matrix(out)))
+    .hc_legacy_out(hcobject, NULL)
 }
 
 
@@ -97,7 +98,7 @@ calc_jaccard <- function(set1, set2) {
 #' @return The ggplot object for replotting/re-sizing/modification etc. and the data used to plot the ggplot. Output can be found under hcobject$satellite_outputs$network_comparison_2
 #' @noRd
 
-.hc_network_comparison_2_driver <- function(net1, net2, as = "igraph", gene_vec) {
+.hc_network_comparison_2_driver <- function(net1, net2, as = "igraph", gene_vec, hcobject) {
     nodes1 <- igraph::V(net1)$name
     nodes1 <- nodes1[nodes1 %in% gene_vec]
     nodes2 <- igraph::V(net2)$name
@@ -106,7 +107,7 @@ calc_jaccard <- function(set1, set2) {
     intersection <- base::intersect(nodes1, nodes2)
     if (length(intersection) == 0) {
         base::message("None of the given genes are present in both networks. Aborting.")
-        return(NULL)
+        return(.hc_legacy_out(hcobject, NULL))
     } else {
         base::message(length(intersection), " of the given genes are present in both networks.")
     }
@@ -143,12 +144,13 @@ calc_jaccard <- function(set1, set2) {
         ggplot2::labs(color = "Jaccard-Index of Neighbours", size = ggplot2::element_blank())
     graphics::plot(g)
     .hc_export_ggplot_file(
-        file = .hc_output_file("network_comparison_2.pdf"),
+        file = .hc_output_file("network_comparison_2.pdf", hcobject = hcobject),
         plot = g,
         width = 8,
         height = 6
     )
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "network_comparison_2"), list(plot = g, data = out))
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "network_comparison_2"), list(plot = g, data = out))
+    .hc_legacy_out(hcobject, NULL)
 }
 
 

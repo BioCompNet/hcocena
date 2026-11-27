@@ -5,8 +5,8 @@
 #' @param save A Boolean. Whether or not to save the plot to PDF (default is TRUE).
 #' @noRd
 
-.hc_get_module_scores_driver <- function(save = TRUE) {
-    gtc <- .hc_gene_to_cluster_impl()
+.hc_get_module_scores_driver <- function(save = TRUE, hcobject) {
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     # remove white cluster since not of interest:
     gtc <- dplyr::filter(gtc, !color == "white")
 
@@ -69,7 +69,7 @@
 
     if (save) {
         .hc_export_ggplot_file(
-            file = .hc_output_file("Module_scores.pdf"),
+            file = .hc_output_file("Module_scores.pdf", hcobject = hcobject),
             plot = p,
             width = 8,
             height = 7
@@ -77,5 +77,6 @@
     }
 
     gtc$label <- NULL
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "module_scores"), list(scores_per_gene = gtc, plot = p))
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "module_scores"), list(scores_per_gene = gtc, plot = p))
+    .hc_legacy_out(hcobject, NULL)
 }

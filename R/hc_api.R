@@ -1185,9 +1185,9 @@ hc_read_supplementary <- function(hc) {
                                                  prior,
                                                  alpha,
                                                  corr_method,
-                                                 corr_backend) {
+                                                 corr_backend, hcobject) {
     for (x in base::seq_len(base::length(hcobject[["layers"]]))) {
-        .hc_set_bridge_hcobject_slot(
+        hcobject <- .hc_set_hcobject_slot(hcobject, 
             c("layer_specific_outputs", base::paste0("set", x), "part1"),
             run_expression_analysis_1_body(
                 x = x,
@@ -1198,10 +1198,11 @@ hc_read_supplementary <- function(hc) {
                 export = export,
                 import = import,
                 corr_method = corr_method,
-                corr_backend = corr_backend
+                corr_backend = corr_backend, hcobject = hcobject
             )
         )
     }
+    .hc_legacy_out(hcobject, NULL)
 }
 
 .hc_run_expression_analysis_1_impl <- function(hc,
@@ -1302,8 +1303,9 @@ hc_run_expression_analysis_1 <- function(hc,
     )
 }
 
-.hc_set_cutoff_driver <- function(cutoff_vector) {
-    .hc_set_bridge_hcobject_slot("cutoff_vec", cutoff_vector)
+.hc_set_cutoff_driver <- function(cutoff_vector, hcobject) {
+    hcobject <- .hc_set_hcobject_slot(hcobject, "cutoff_vec", cutoff_vector)
+    .hc_legacy_out(hcobject, NULL)
 }
 
 #' Set network cutoffs (S4 API)
@@ -1603,7 +1605,7 @@ hc_set_cutoff <- function(hc,
                                                  plot_HM,
                                                  method,
                                                  additional_anno,
-                                                 cols) {
+                                                 cols, hcobject) {
     for (x in base::seq_len(base::length(hcobject[["layers"]]))) {
         extra_anno <- if (base::is.null(additional_anno) || base::length(additional_anno) < x) {
             NULL
@@ -1611,16 +1613,17 @@ hc_set_cutoff <- function(hc,
             additional_anno[[x]]
         }
 
-        run_expression_analysis_2_body(
+        hcobject <- run_expression_analysis_2_body(
             x = x,
             grouping_v = grouping_v,
             plot_HM = plot_HM,
             method = method,
             additional_anno = extra_anno,
             title = hcobject[["layers_names"]][x],
-            cols = cols
-        )
+            cols = cols, hcobject = hcobject
+        )$hcobject
     }
+    .hc_legacy_out(hcobject, NULL)
 }
 
 .hc_run_expression_analysis_2_impl <- function(hc,
@@ -1685,16 +1688,16 @@ hc_run_expression_analysis_2 <- function(hc,
 .hc_build_integrated_network_driver <- function(mode,
                                                 with,
                                                 multi_edges,
-                                                GFC_when_missing) {
+                                                GFC_when_missing, hcobject) {
     if (mode == "u") {
         message("Intergrating network based on union.")
-        get_union()
+        hcobject <- get_union(hcobject = hcobject)$hcobject
     } else if (mode == "i") {
         message("Intergrating network based on intersection.")
         if (is.null(with)) {
             stop("The 'with' parameter must be specified.")
         }
-        get_intersection(with = with)
+        hcobject <- get_intersection(with = with, hcobject = hcobject)$hcobject
     } else {
         stop("No valid choice of 'mode'. Must be either 'u' for integration by union or 'i' for integration by intersection.")
     }
@@ -1715,23 +1718,24 @@ hc_run_expression_analysis_2 <- function(hc,
     base::colnames(new_edgelist) <- base::colnames(
         hcobject[["integrated_output"]][["combined_edgelist"]]
     )
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "combined_edgelist"), new_edgelist)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "merged_net"), merged_net)
-    .hc_set_bridge_hcobject_slot(
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "combined_edgelist"), new_edgelist)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "merged_net"), merged_net)
+    hcobject <- .hc_set_hcobject_slot(hcobject, 
         c("integrated_output", "GFC_all_layers"),
-        merge_GFCs(GFC_when_missing = GFC_when_missing)
+        merge_GFCs(GFC_when_missing = GFC_when_missing, hcobject = hcobject)
     )
 
     # Rebuilding the integrated graph invalidates prior cluster-dependent outputs.
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc"), list())
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "enrichments"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "upstream_inference"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "knowledge_network"), NULL)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "enrichments"), NULL)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "upstream_inference"), NULL)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "knowledge_network"), NULL)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "labelled_network"), NULL)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "network_col_by_module"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc"), list())
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "enrichments"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "upstream_inference"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "knowledge_network"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "upstream_inference"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "knowledge_network"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "labelled_network"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "network_col_by_module"), NULL)
+    .hc_legacy_out(hcobject, NULL)
 }
 #
 #' Network integration
@@ -1782,24 +1786,24 @@ hc_build_integrated_network <- function(hc,
                                            resolution,
                                            partition_type,
                                            max_cluster_count_per_gene,
-                                           return_result) {
-    .hc_set_bridge_hcobject_slot(c("global_settings", "chosen_clustering_algo"), cluster_algo)
+                                           return_result, hcobject) {
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "chosen_clustering_algo"), cluster_algo)
 
     if (cluster_algo == "cluster_leiden") {
-        .hc_set_bridge_hcobject_slot(
+        hcobject <- .hc_set_hcobject_slot(hcobject, 
             c("integrated_output", "cluster_calc", "cluster_information"),
             leiden_clustering(
                 g = hcobject[["integrated_output"]][["merged_net"]],
                 num_it = no_of_iterations,
                 resolution = resolution,
-                partition_type = partition_type
+                partition_type = partition_type, hcobject = hcobject
             )
         )
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "labelled_network"), NULL)
-        .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
-        .hc_set_bridge_hcobject_slot(c("satellite_outputs", "labelled_network"), NULL)
-        .hc_set_bridge_hcobject_slot(c("satellite_outputs", "network_col_by_module"), NULL)
-        return(invisible(NULL))
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "labelled_network"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "labelled_network"), NULL)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "network_col_by_module"), NULL)
+        return(.hc_legacy_out(hcobject, invisible(NULL)))
     }
 
     cluster_algo_list <- c(
@@ -1975,15 +1979,15 @@ hc_build_integrated_network <- function(hc,
     dfk_allinfo$vertexsize <- base::ifelse(dfk_allinfo$cluster_included == "yes", 3, 1)
 
     if (isTRUE(return_result)) {
-        return(dfk_allinfo)
+        return(.hc_legacy_out(hcobject, dfk_allinfo))
     }
 
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "cluster_information"), dfk_allinfo)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "labelled_network"), NULL)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "labelled_network"), NULL)
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "network_col_by_module"), NULL)
-    invisible(NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "cluster_information"), dfk_allinfo)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "labelled_network"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "labelled_network"), NULL)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "network_col_by_module"), NULL)
+    .hc_legacy_out(hcobject, invisible(NULL))
 }
 
 .hc_cluster_calculation_impl <- function(hc,
@@ -3813,21 +3817,14 @@ hc_plot_cluster_heatmap <- function(hc, file_name = "Heatmap_modules.pdf", ...) 
         dot_args[["module_label_numbering"]] <- "preserve_existing"
     }
 
-    legacy_envo <- .hc_bridge_state_env()
-    legacy_state <- .hc_bind_bridge_hcobject(
-        .hc_as_bridge_object_for_cluster_plot(hc),
-        envo = legacy_envo
+    hcobject <- .hc_as_bridge_object_for_cluster_plot(hc)
+    out <- base::do.call(
+        .hc_plot_cluster_heatmap_driver,
+        c(list(file_name = file_name), dot_args, list(hcobject = hcobject))
     )
-    on.exit(.hc_restore_bridge_hcobject(legacy_state), add = TRUE)
-
-    old_opt <- getOption("hcocena.suppress_legacy_warning", FALSE)
-    options(hcocena.suppress_legacy_warning = TRUE)
-    on.exit(options(hcocena.suppress_legacy_warning = old_opt), add = TRUE)
-
-    base::do.call(.hc_plot_cluster_heatmap_driver, c(list(file_name = file_name), dot_args))
     .hc_update_hc_from_cluster_plot(
         hc = hc,
-        hcobject = base::get("hcobject", envir = legacy_envo, inherits = FALSE)
+        hcobject = .hc_legacy_split(out, hcobject)$hcobject
     )
 }
 

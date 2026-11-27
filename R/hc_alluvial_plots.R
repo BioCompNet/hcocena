@@ -4,7 +4,7 @@
 #'     The produced plot is interactive, hover over it to get more details.
 #' @noRd
 
-.hc_algo_alluvial_driver <- function() {
+.hc_algo_alluvial_driver <- function(hcobject) {
     if (!requireNamespace("networkD3", quietly = TRUE)) {
         stop("Package `networkD3` is required for `.hc_algo_alluvial_driver()`. Install it first.")
     }
@@ -129,6 +129,6 @@
         warning("No alternative clustering algorithm completed in `.hc_algo_alluvial_driver()`.", call. = FALSE)
     }
 
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "alluvials"), output)
-    invisible(output)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "alluvials"), output)
+    .hc_legacy_out(hcobject, invisible(output))
 }

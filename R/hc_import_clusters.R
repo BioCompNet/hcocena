@@ -7,7 +7,7 @@
 #' @param header A Boolean. Whether or not the file has headers (column names).
 #' @noRd
 
-.hc_import_clusters_driver <- function(file, sep = "\t", header = TRUE) {
+.hc_import_clusters_driver <- function(file, sep = "\t", header = TRUE, hcobject) {
     gtc <- readr::read_delim(file = file, delim = sep, col_names = header)
     base::colnames(gtc) <- base::c("gene", "cluster")
     gtc[] <- base::lapply(gtc, base::as.character)
@@ -50,7 +50,8 @@
             )
         )
     }
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "cluster_information"), new_cluster_info)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "cluster_information"), new_cluster_info)
+    .hc_legacy_out(hcobject, NULL)
 }
 
 

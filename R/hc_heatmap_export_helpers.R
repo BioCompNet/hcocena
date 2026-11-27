@@ -864,7 +864,7 @@
     x
 }
 
-.hc_output_root <- function() {
+.hc_output_root <- function(hcobject) {
     out_dir <- tryCatch(hcobject[["working_directory"]][["dir_output"]], error = function(e) NULL)
     save_folder <- tryCatch(hcobject[["global_settings"]][["save_folder"]], error = function(e) NULL)
 
@@ -890,9 +890,9 @@
     base::file.path(out_dir, save_folder_value)
 }
 
-.hc_output_dir <- function(...) {
+.hc_output_dir <- function(..., hcobject) {
     parts <- base::list(...)
-    path <- .hc_output_root()
+    path <- .hc_output_root(hcobject = hcobject)
     for (part in parts) {
         if (base::is.null(part) || !base::nzchar(base::as.character(part[[1]]))) {
             next
@@ -905,8 +905,8 @@
     path
 }
 
-.hc_output_file <- function(filename, ..., create_dirs = TRUE) {
-    dir_path <- .hc_output_root()
+.hc_output_file <- function(filename, ..., create_dirs = TRUE, hcobject) {
+    dir_path <- .hc_output_root(hcobject = hcobject)
     parts <- base::list(...)
     for (part in parts) {
         if (base::is.null(part) || !base::nzchar(base::as.character(part[[1]]))) {

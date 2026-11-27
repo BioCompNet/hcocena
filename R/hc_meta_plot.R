@@ -10,7 +10,7 @@
 #' @noRd
 
 
-.hc_meta_plot_driver <- function(set, group_col = NULL, meta_col = NULL, type = "cat", cols = NULL) {
+.hc_meta_plot_driver <- function(set, group_col = NULL, meta_col = NULL, type = "cat", cols = NULL, hcobject) {
     anno <- hcobject[["data"]][[base::paste0("set", set, "_anno")]]
 
     if (base::is.null(group_col)) {
@@ -74,7 +74,7 @@
                     "_",
                     .hc_export_sanitize_stem(meta_col, "meta"),
                     "_cat.pdf"
-                )
+                ), hcobject = hcobject
             ),
             plot = p,
             width = 8,
@@ -119,7 +119,7 @@
                     "_",
                     .hc_export_sanitize_stem(meta_col, "meta"),
                     "_num.pdf"
-                )
+                ), hcobject = hcobject
             ),
             plot = p,
             width = 8,

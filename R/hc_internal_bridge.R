@@ -1,96 +1,10 @@
-# Internal helpers for the S4 transition phase.
-
-hcobject <- NULL
-
-.hc_bridge_state_env <- function() {
-    asNamespace("hcocena")
-}
-
-.hc_bind_bridge_hcobject <- function(hcobject, envo = .hc_bridge_state_env()) {
-    had_existing <- base::exists("hcobject", envir = envo, inherits = FALSE)
-    old_hcobject <- NULL
-    if (isTRUE(had_existing)) {
-        old_hcobject <- base::get("hcobject", envir = envo, inherits = FALSE)
-    }
-
-    was_locked <- base::bindingIsLocked("hcobject", env = envo)
-    if (isTRUE(was_locked)) {
-        base::unlockBinding("hcobject", envo)
-    }
-    base::assign("hcobject", hcobject, envir = envo)
-
-    list(
-        envo = envo,
-        had_existing = had_existing,
-        old_hcobject = old_hcobject,
-        binding_locked = was_locked
-    )
-}
-
-.hc_restore_bridge_hcobject <- function(state) {
-    if (base::is.null(state) || base::is.null(state$envo)) {
-        return(invisible(NULL))
-    }
-
-    was_locked <- isTRUE(state$binding_locked) &&
-        base::bindingIsLocked("hcobject", env = state$envo)
-    if (isTRUE(was_locked)) {
-        base::unlockBinding("hcobject", state$envo)
-    }
-    on.exit(
-        if (isTRUE(state$binding_locked)) {
-            base::lockBinding("hcobject", state$envo)
-        },
-        add = TRUE
-    )
-
-    if (isTRUE(state$had_existing)) {
-        base::assign("hcobject", state$old_hcobject, envir = state$envo)
-    } else if (base::exists("hcobject", envir = state$envo, inherits = FALSE)) {
-        base::rm("hcobject", envir = state$envo)
-    }
-
-    invisible(NULL)
-}
-
-.hc_has_usable_bridge_hcobject <- function(envo = .hc_bridge_state_env()) {
-    if (!base::exists("hcobject", envir = envo, inherits = FALSE)) {
-        return(FALSE)
-    }
-    base::is.list(base::get("hcobject", envir = envo, inherits = FALSE))
-}
-
-.hc_get_bridge_hcobject <- function(envo = .hc_bridge_state_env()) {
-    if (!.hc_has_usable_bridge_hcobject(envo = envo)) {
-        return(.hc_default_object())
-    }
-
-    hcobject <- base::get("hcobject", envir = envo, inherits = FALSE)
-
-    defaults <- .hc_default_object()
-    missing_names <- base::setdiff(base::names(defaults), base::names(hcobject))
-    for (nm in missing_names) {
-        hcobject[[nm]] <- defaults[[nm]]
-    }
-
-    hcobject
-}
-
-.hc_assign_bridge_hcobject <- function(hcobject, envo = .hc_bridge_state_env()) {
-    was_locked <- base::bindingIsLocked("hcobject", env = envo)
-    if (isTRUE(was_locked)) {
-        base::unlockBinding("hcobject", envo)
-    }
-    on.exit(
-        if (isTRUE(was_locked)) {
-            base::lockBinding("hcobject", envo)
-        },
-        add = TRUE
-    )
-
-    base::assign("hcobject", hcobject, envir = envo)
-    invisible(hcobject)
-}
+# Bridge between the S4 API and the internal list representation.
+#
+# The internal analysis functions work on a plain list (`hcobject`, see
+# as_hcobject()). They receive it as an argument; functions that change it
+# return `.hc_legacy_out(hcobject, result)`, which .hc_run_driver_capture()
+# converts back into an `HCoCenaExperiment`. Nothing is stored outside the
+# call: no package-level state, no environment shared between calls.
 
 .hc_set_nested_list_value <- function(x, path, value) {
     if (base::length(path) == 0) {
@@ -115,128 +29,55 @@ hcobject <- NULL
     x
 }
 
-.hc_set_bridge_hcobject_slot <- function(path,
-                                         value,
-                                         envo = .hc_bridge_state_env(),
-                                         mirror_envo = NULL) {
-    bridge_envs <- .hc_resolve_bridge_envs(
-        envo = envo,
-        mirror_envo = mirror_envo
-    )
-    source_envo <- bridge_envs$source_envo
-    mirror_envo <- bridge_envs$mirror_envo
-
-    hc <- .hc_get_bridge_hcobject(envo = source_envo)
-    hc <- .hc_set_nested_list_value(hc, path = base::as.list(path), value = value)
-    .hc_assign_bridge_hcobject(hc, envo = source_envo)
-
-    if (!base::is.null(mirror_envo) && !base::identical(mirror_envo, source_envo)) {
-        .hc_assign_bridge_hcobject(hc, envo = mirror_envo)
-    }
-
-    invisible(value)
-}
-
-#' Decide which environments the bridge reads from and writes to
+#' Set an entry of the internal list
 #'
-#' This used to consult `.GlobalEnv`: if a list called `hcobject` happened to
-#' exist there it became a read source, and every bridge write was mirrored
-#' into it. That dated from the legacy API, where the user's global `hcobject`
-#' *was* the analysis. The legacy entry points are gone and every modern call
-#' binds its own object into the namespace first, so the only thing the global
-#' lookup still did was overwrite an unrelated variable in the user's
-#' workspace - `hc_get_module_scores()` or `hc_find_hubs()` on an S4 object
-#' silently replaced a global `hcobject` that had nothing to do with the call.
-#'
-#' The bridge now stays inside the package namespace. `mirror_envo` is honoured
-#' when a caller passes one explicitly, so a deliberate mirror is still
-#' possible; nothing is inferred from the global environment.
+#' Returns the updated list; callers keep it with
+#' `hcobject <- .hc_set_hcobject_slot(hcobject, path, value)`.
+#' Missing top-level entries are filled from the defaults first, as for an
+#' object created by hc_init().
 #' @noRd
-.hc_resolve_bridge_envs <- function(envo = .hc_bridge_state_env(),
-                                    mirror_envo = NULL) {
-    list(
-        source_envo = envo,
-        mirror_envo = mirror_envo
-    )
-}
-
-.hc_normalize_bridge_result <- function(out) {
-    if (inherits(out, "HCoCenaExperiment")) {
-        return(list(hc = out, result = NULL))
+.hc_set_hcobject_slot <- function(hcobject, path, value) {
+    if (!base::is.list(hcobject)) {
+        hcobject <- list()
     }
-
-    if (base::is.list(out) &&
-        "hc" %in% base::names(out) &&
-        inherits(out[["hc"]], "HCoCenaExperiment")) {
-        return(list(
-            hc = out[["hc"]],
-            result = out[["result"]]
-        ))
+    defaults <- .hc_default_object()
+    for (nm in base::setdiff(base::names(defaults), base::names(hcobject))) {
+        hcobject[[nm]] <- defaults[[nm]]
     }
-
-    stop(
-        "Modern bridge functions must return a `HCoCenaExperiment` ",
-        "or a list with `hc` and optional `result`."
-    )
+    .hc_set_nested_list_value(hcobject, path = base::as.list(path), value = value)
 }
 
-.hc_run_modern_bridge_capture <- function(fun,
-                                          ...,
-                                          envo = .hc_bridge_state_env(),
-                                          mirror_envo = NULL) {
-    bridge_envs <- .hc_resolve_bridge_envs(
-        envo = envo,
-        mirror_envo = mirror_envo
-    )
-    source_envo <- bridge_envs$source_envo
-    mirror_envo <- bridge_envs$mirror_envo
+#' Return value of an internal function that changes the object
+#' @noRd
+.hc_legacy_out <- function(hcobject, result) {
+    base::force(result)
+    base::structure(list(hcobject = hcobject, result = result), class = "hc_legacy_out")
+}
 
-    hc <- as_hcocena(.hc_get_bridge_hcobject(envo = source_envo))
-    out <- base::do.call(fun, c(list(hc), list(...)))
-    normalized <- .hc_normalize_bridge_result(out)
-    legacy <- as_hcobject(normalized$hc)
-    .hc_assign_bridge_hcobject(legacy, envo = source_envo)
-
-    if (!base::is.null(mirror_envo) && !base::identical(mirror_envo, source_envo)) {
-        .hc_assign_bridge_hcobject(legacy, envo = mirror_envo)
+#' Split the return value of an internal function into object and result
+#'
+#' Functions that only read the object return their result directly; then
+#' the object is unchanged.
+#' @noRd
+.hc_legacy_split <- function(out, hcobject) {
+    if (inherits(out, "hc_legacy_out")) {
+        return(list(hcobject = out$hcobject, result = out$result))
     }
-
-    normalized
+    list(hcobject = hcobject, result = out)
 }
 
-.hc_run_modern_bridge <- function(fun,
-                                  ...,
-                                  envo = .hc_bridge_state_env(),
-                                  mirror_envo = NULL) {
-    .hc_run_modern_bridge_capture(
-        fun = fun,
-        ...,
-        envo = envo,
-        mirror_envo = mirror_envo
-    )
-
-    invisible(NULL)
-}
-
-.hc_run_driver_capture <- function(hc, fun, ..., envo = .hc_bridge_state_env()) {
+#' Run an internal function on the list form of `hc`
+#'
+#' `fun` gets the object as its `hcobject` argument. Returns the updated
+#' `HCoCenaExperiment` and the function's result.
+#' @noRd
+.hc_run_driver_capture <- function(hc, fun, ...) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment` object.")
     }
-
-    legacy_state <- .hc_bind_bridge_hcobject(as_hcobject(hc), envo = envo)
-    on.exit(.hc_restore_bridge_hcobject(legacy_state), add = TRUE)
-
-    old_opt <- getOption("hcocena.suppress_legacy_warning", FALSE)
-    options(hcocena.suppress_legacy_warning = TRUE)
-    on.exit(options(hcocena.suppress_legacy_warning = old_opt), add = TRUE)
-
-    fun_name <- NULL
-    if (is.character(fun)) {
-        fun_name <- fun[[1]]
-        if (!base::exists(fun_name, envir = envo, mode = "function", inherits = TRUE)) {
-            stop("Legacy function `", fun, "` was not found.")
-        }
-        fun <- base::get(fun_name, envir = envo, mode = "function", inherits = TRUE)
+    fun_name <- if (base::is.character(fun)) fun[[1]] else "<function>"
+    if (base::is.character(fun)) {
+        fun <- base::get(fun_name, envir = base::asNamespace("hcocena"), mode = "function")
     }
 
     dot_args <- list(...)
@@ -246,30 +87,20 @@ hcobject <- NULL
         extra_args <- arg_names[base::nzchar(arg_names) & !(arg_names %in% formal_names)]
         if (base::length(extra_args) > 0) {
             stop(
-                "Legacy function `", fun_name %||% "<anonymous>", "` does not accept argument(s): ",
-                base::paste(extra_args, collapse = ", "),
-                ". This usually means an outdated/stale function version is loaded. ",
-                "Reload `hcocena` with `devtools::load_all(reset = TRUE)` or restart R.",
+                "Internal function `", fun_name, "` does not accept argument(s): ",
+                base::paste(extra_args, collapse = ", "), ".",
                 call. = FALSE
             )
         }
     }
 
-    result <- base::do.call(fun, dot_args, envir = envo)
-
-    list(
-        hc = as_hcocena(base::get("hcobject", envir = envo, inherits = FALSE)),
-        result = result
-    )
+    hcobject <- as_hcobject(hc)
+    out <- .hc_legacy_split(base::do.call(fun, c(dot_args, list(hcobject = hcobject))), hcobject)
+    list(hc = as_hcocena(out$hcobject), result = out$result)
 }
 
-.hc_run_driver <- function(hc, fun, ..., envo = .hc_bridge_state_env()) {
-    .hc_run_driver_capture(
-        hc = hc,
-        fun = fun,
-        ...,
-        envo = envo
-    )[["hc"]]
+.hc_run_driver <- function(hc, fun, ...) {
+    .hc_run_driver_capture(hc = hc, fun = fun, ...)[["hc"]]
 }
 
 .hc_as_bridge_object_for_cluster_plot <- function(hc) {

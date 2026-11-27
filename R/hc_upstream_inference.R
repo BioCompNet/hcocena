@@ -119,7 +119,7 @@
                                           pdf_pointsize = 11,
                                           plot_per_comparison = TRUE,
                                           consistent_terms = TRUE,
-                                          overall_plot_scale = 1) {
+                                          overall_plot_scale = 1, hcobject) {
     if (!requireNamespace("decoupleR", quietly = TRUE)) {
         stop(
             "`.hc_upstream_inference_driver()` requires package `decoupleR`. ",
@@ -756,7 +756,7 @@
     pathway_database_label <- "PROGENy"
     custom_pathway_network <- .hc_load_custom_gmt_pathway_network(
         custom_pathway_gmt = custom_pathway_gmt,
-        default_prefix = "CustomPathway"
+        default_prefix = "CustomPathway", hcobject = hcobject
     )
     custom_pathway_paths <- base::attr(custom_pathway_network, "paths")
     custom_pathway_databases <- base::attr(custom_pathway_network, "databases")
@@ -1287,7 +1287,7 @@
         term_levels = term_order_all,
         activity_score_limit = activity_score_limit,
         show_horizontal_lines = FALSE,
-        overall_plot_scale = overall_plot_scale
+        overall_plot_scale = overall_plot_scale, hcobject = hcobject
     )
     selected_tf_only <- selected_all[selected_all$resource == "TF", , drop = FALSE]
     significant_tf_only <- significant_all[significant_all$resource == "TF", , drop = FALSE]
@@ -1313,7 +1313,7 @@
         term_levels = term_order_tf,
         activity_score_limit = activity_score_limit,
         show_horizontal_lines = FALSE,
-        overall_plot_scale = overall_plot_scale
+        overall_plot_scale = overall_plot_scale, hcobject = hcobject
     )
     combined_plot_pathway <- .hc_ui_build_upstream_combined_heatmap(
         selected_all = selected_pathway_only,
@@ -1335,7 +1335,7 @@
         term_levels = term_order_pathway,
         activity_score_limit = activity_score_limit,
         show_horizontal_lines = FALSE,
-        overall_plot_scale = overall_plot_scale
+        overall_plot_scale = overall_plot_scale, hcobject = hcobject
     )
 
     combined_plots_by_condition <- list()
@@ -1401,7 +1401,7 @@
                 mark_significant = mark_sig_cond,
                 significant_for_marks = significant_marks,
                 value_from_significant = value_from_significant_cond,
-                overall_plot_scale = overall_plot_scale
+                overall_plot_scale = overall_plot_scale, hcobject = hcobject
             )
             if (!base::is.null(condition_plot)) {
                 combined_plots_by_condition[[cond_nm]] <- condition_plot
@@ -1548,8 +1548,8 @@
         ),
         files = export_files
     )
-    .hc_set_bridge_hcobject_slot(c("satellite_outputs", "upstream_inference"), output)
-    output
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "upstream_inference"), output)
+    .hc_legacy_out(hcobject, output)
 }
 
 
@@ -2229,7 +2229,7 @@
                                                    mark_significant = FALSE,
                                                    significant_for_marks = NULL,
                                                    value_from_significant = TRUE,
-                                                   overall_plot_scale = 1) {
+                                                   overall_plot_scale = 1, hcobject) {
     if (base::is.null(selected_all) || base::nrow(selected_all) == 0) {
         return(NULL)
     }

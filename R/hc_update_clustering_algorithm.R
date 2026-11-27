@@ -5,10 +5,10 @@
 #' @param gtc A user defined clsutering can be provided as long as it has the same format as the output of .hc_gene_to_cluster_impl(): A data frame with two columns, the first containing gene names as strings, the second containing cluster colours as strings.
 #' @noRd
 
-.hc_update_clustering_algorithm_driver <- function(new_algo = NULL, gtc = NULL) {
+.hc_update_clustering_algorithm_driver <- function(new_algo = NULL, gtc = NULL, hcobject) {
     # recycle clustering of all algos from alluvial function, if it exists, otherwise conduct clustering now:
     if (!"alluvials" %in% names(hcobject[["integrated_output"]])) {
-        all_clusterings <- run_all_cluster_algos()
+        all_clusterings <- run_all_cluster_algos(hcobject = hcobject)
     } else {
         all_clusterings <- hcobject[["integrated_output"]][["alluvials"]]
     }
@@ -64,8 +64,8 @@
         )
     }
 
-    .hc_set_bridge_hcobject_slot(c("global_settings", "chosen_clustering_algo"), new_algo)
-    .hc_set_bridge_hcobject_slot(c("integrated_output", "cluster_calc", "cluster_information"), new_cluster_info)
-    .hc_plot_cluster_heatmap_driver(return_HM = TRUE)
-    .hc_plot_integrated_network_driver(layout = hcobject[["integrated_output"]][["cluster_calc"]][["layout"]])
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "chosen_clustering_algo"), new_algo)
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "cluster_information"), new_cluster_info)
+    hcobject <- .hc_plot_cluster_heatmap_driver(return_HM = TRUE, hcobject = hcobject)$hcobject
+    .hc_plot_integrated_network_driver(layout = hcobject[["integrated_output"]][["cluster_calc"]][["layout"]], hcobject = hcobject)
 }

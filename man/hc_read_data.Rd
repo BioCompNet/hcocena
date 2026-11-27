@@ -59,34 +59,34 @@ slightly from older releases on the same raw input.
 }
 \examples{
 extdir <- paste0(
-  normalizePath(system.file("extdata", package = "hcocena"), winslash = "/"),
-  "/"
+    normalizePath(system.file("extdata", package = "hcocena"), winslash = "/"),
+    "/"
 )
 outdir <- file.path(tempdir(), "hcocena-read-data")
 dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 hc <- hc_init()
 hc <- hc_set_paths(
-  hc,
-  dir_count_data = extdir,
-  dir_annotation = extdir,
-  dir_reference_files = extdir,
-  dir_output = outdir
+    hc,
+    dir_count_data = extdir,
+    dir_annotation = extdir,
+    dir_reference_files = extdir,
+    dir_output = outdir
 )
 hc <- hc_define_layers(
-  hc,
-  data_sets = list(
-    Layer1 = c("toy_layer1_counts.tsv", "toy_layer1_anno.tsv"),
-    Layer2 = c("toy_layer2_counts.tsv", "toy_layer2_anno.tsv")
-  )
+    hc,
+    data_sets = list(
+        Layer1 = c("toy_layer1_counts.tsv", "toy_layer1_anno.tsv"),
+        Layer2 = c("toy_layer2_counts.tsv", "toy_layer2_anno.tsv")
+    )
 )
 hc <- hc_read_data(
-  hc,
-  sep_counts = "\t",
-  sep_anno = "\t",
-  gene_symbol_col = "SYMBOL",
-  sample_col = "SampleID",
-  count_has_rn = FALSE,
-  anno_has_rn = FALSE
+    hc,
+    sep_counts = "\t",
+    sep_anno = "\t",
+    gene_symbol_col = "SYMBOL",
+    sample_col = "SampleID",
+    count_has_rn = FALSE,
+    anno_has_rn = FALSE
 )
 names(MultiAssayExperiment::experiments(hc_mae(hc)))
 }

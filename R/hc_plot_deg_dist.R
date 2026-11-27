@@ -3,13 +3,13 @@
 #' A function that plot the degree distribution of each network after being cut with the set cutoff values.
 #' @noRd
 
-.hc_plot_deg_dist_driver <- function() {
+.hc_plot_deg_dist_driver <- function(hcobject) {
     for (x in base::seq_along(hcobject[["layers"]])) {
         if (!hcobject[["cutoff_vec"]][x] %in% hcobject[["layer_specific_outputs"]][[base::paste0("set", x)]][["part1"]][["cutoff_stats"]][["cutoff"]]) {
             tmp_vec <- hcobject[["layer_specific_outputs"]][[base::paste0("set", x)]][["part1"]][["cutoff_stats"]][["cutoff"]]
             cutoff_vec <- hcobject[["cutoff_vec"]]
             cutoff_vec[x] <- tmp_vec[base::which.min(base::abs(tmp_vec - hcobject[["cutoff_vec"]][x]))]
-            .hc_set_bridge_hcobject_slot("cutoff_vec", cutoff_vec)
+            hcobject <- .hc_set_hcobject_slot(hcobject, "cutoff_vec", cutoff_vec)
         }
         stats_calculated_optimal_cutoff <- hcobject[["layer_specific_outputs"]][[base::paste0("set", x)]][["part1"]][["cutoff_stats"]][hcobject[["layer_specific_outputs"]][[base::paste0("set", x)]][["part1"]][["cutoff_stats"]][["cutoff"]] == hcobject[["cutoff_vec"]][x], c("degree", "Probs")]
 
@@ -36,11 +36,12 @@
         .hc_display_object(dd_plot_calculated_optimal)
         .hc_export_ggplot_file(
             file = .hc_output_file(
-                base::paste0("Degree_distribution_plot_", hcobject[["layers_names"]][x], "_", hcobject[["cutoff_vec"]][x], ".pdf")
+                base::paste0("Degree_distribution_plot_", hcobject[["layers_names"]][x], "_", hcobject[["cutoff_vec"]][x], ".pdf"), hcobject = hcobject
             ),
             plot = dd_plot_calculated_optimal,
             width = 10,
             height = 8
         )
     }
+    .hc_legacy_out(hcobject, NULL)
 }

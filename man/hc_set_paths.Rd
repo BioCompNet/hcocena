@@ -32,11 +32,11 @@ Set input/output paths in an \code{HCoCenaExperiment}
 \examples{
 hc <- hc_init()
 hc <- hc_set_paths(
-  hc,
-  dir_count_data = FALSE,
-  dir_annotation = FALSE,
-  dir_reference_files = tempdir(),
-  dir_output = tempdir()
+    hc,
+    dir_count_data = FALSE,
+    dir_annotation = FALSE,
+    dir_reference_files = tempdir(),
+    dir_output = tempdir()
 )
 as.data.frame(hc_paths(hc))
 }

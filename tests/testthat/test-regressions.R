@@ -252,7 +252,7 @@ test_that("regression: regrouped heatmap uses the modern heatmap renderer and co
 
     expect_true(grepl("plot_cluster_heatmap_new", regroup_src, fixed = TRUE))
     expect_true(grepl("gene_count_mode = \"text\"", regroup_src, fixed = TRUE))
-    expect_true(grepl("c(\"global_settings\", \"voi\")", regroup_src, fixed = TRUE))
+    expect_true(grepl("c(\"global_settings\",\"voi\")", gsub("\\s", "", regroup_src), fixed = TRUE))
     expect_true(grepl("\"regrouped\"", regroup_src, fixed = TRUE))
     expect_false(grepl("replot_cluster_heatmap", regroup_src, fixed = TRUE))
 })
@@ -1463,17 +1463,17 @@ test_that("regression: large result stores are no longer mirrored across legacy 
         fixed = TRUE
     ))
     expect_true(grepl(
-        '\\.hc_set_bridge_hcobject_slot\\(c\\("integrated_output", "cluster_calc",\\s*"heatmap_matrix"\\)',
+        '\\.hc_set_hcobject_slot\\(hcobject,\\s*c\\("integrated_output",\\s*"cluster_calc",\\s*"heatmap_matrix"\\)',
         heatmap_new_src,
         perl = TRUE
     ))
     expect_true(grepl(
-        '\\.hc_set_bridge_hcobject_slot\\(c\\("integrated_output", "cluster_calc",\\s*"heatmap_row_order"\\)',
+        '\\.hc_set_hcobject_slot\\(hcobject,\\s*c\\("integrated_output",\\s*"cluster_calc",\\s*"heatmap_row_order"\\)',
         heatmap_new_src,
         perl = TRUE
     ))
     expect_true(grepl(
-        '\\.hc_set_bridge_hcobject_slot\\(c\\("integrated_output", "cluster_calc",\\s*"heatmap_column_order"\\)',
+        '\\.hc_set_hcobject_slot\\(hcobject,\\s*c\\("integrated_output",\\s*"cluster_calc",\\s*"heatmap_column_order"\\)',
         heatmap_new_src,
         perl = TRUE
     ))
@@ -2503,46 +2503,41 @@ test_that("regression: split suffix detection differs between unsplit and split 
 })
 
 
-test_that("regression: .hc_run_driver resolves functions from the legacy env", {
-    run_legacy <- get(".hc_run_driver", asNamespace("hcocena"))
+test_that("regression: .hc_run_driver passes the object as an argument", {
+    run_capture <- get(".hc_run_driver_capture", asNamespace("hcocena"))
     hc <- methods::new("HCoCenaExperiment")
-    legacy_env <- new.env(parent = baseenv())
-    legacy_env$target_env <- legacy_env
-
-    fun <- function(gene_sets = "Hallmark", heatmap_col_order = NULL) {
-        base::assign("hcobject", list(used = heatmap_col_order), envir = target_env)
-        invisible(NULL)
-    }
-    environment(fun) <- legacy_env
-    legacy_env$functional_enrichment <- fun
-    legacy_env$hcobject <- list(initial = TRUE)
-
-    global_fun <- function(gene_sets = "Hallmark") {
-        stop("wrong global function selected")
-    }
-    base::assign("functional_enrichment", global_fun, envir = .GlobalEnv)
-    on.exit(base::rm("functional_enrichment", envir = .GlobalEnv), add = TRUE)
 
     testthat::local_mocked_bindings(
         as_hcobject = function(hc) list(initial = TRUE),
         as_hcocena = function(x) x,
-        .hc_bind_bridge_hcobject = function(hcobject, envo = legacy_env) {
-            base::assign("hcobject", hcobject, envir = envo)
-            list(envo = envo, had_existing = FALSE, old_hcobject = NULL, binding_locked = FALSE)
-        },
-        .hc_restore_bridge_hcobject = function(state) invisible(NULL),
         .package = "hcocena"
     )
 
-    out <- run_legacy(
-        hc,
-        fun = "functional_enrichment",
-        gene_sets = "Hallmark",
-        heatmap_col_order = c("T1", "T2"),
-        envo = legacy_env
-    )
+    reader <- function(heatmap_col_order = NULL, hcobject) {
+        list(seen = hcobject$initial, order = heatmap_col_order)
+    }
+    out <- run_capture(hc, fun = reader, heatmap_col_order = c("T1", "T2"))
+    expect_equal(out$result, list(seen = TRUE, order = c("T1", "T2")))
+    expect_equal(out$hc, list(initial = TRUE))
 
-    expect_equal(out$used, c("T1", "T2"))
+    writer <- function(value, hcobject) {
+        hcobject <- hcocena:::.hc_set_hcobject_slot(hcobject, c("satellite_outputs", "x"), value)
+        hcocena:::.hc_legacy_out(hcobject, "done")
+    }
+    out <- run_capture(hc, fun = writer, value = 42)
+    expect_equal(out$result, "done")
+    expect_equal(out$hc$satellite_outputs$x, 42)
+    expect_true(out$hc$initial)
+
+    expect_error(run_capture(hc, fun = reader, unknown = 1), "does not accept")
+})
+
+test_that("regression: the package namespace holds no analysis state", {
+    ns <- asNamespace("hcocena")
+    expect_false(exists("hcobject", envir = ns, inherits = FALSE))
+    hc <- hc_example_data("clustered")
+    hc <- suppressMessages(hc_get_module_scores(hc))
+    expect_false(exists("hcobject", envir = ns, inherits = FALSE))
 })
 
 

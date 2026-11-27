@@ -39,7 +39,7 @@
     stats::setNames(files, nm)
 }
 
-.hc_resolve_custom_gmt_path <- function(path) {
+.hc_resolve_custom_gmt_path <- function(path, hcobject) {
     path <- base::as.character(path[[1]])
     if (base::is.na(path) || base::trimws(path) == "") {
         stop("Invalid custom GMT path.")
@@ -74,7 +74,7 @@
                                           default_prefix = "CustomGMT",
                                           uppercase_genes = FALSE,
                                           add_database_prefix = FALSE,
-                                          title_case_names = FALSE) {
+                                          title_case_names = FALSE, hcobject) {
     files <- .hc_normalize_custom_gmt_files(
         custom_gmt_files = custom_gmt_files,
         default_prefix = default_prefix
@@ -98,7 +98,7 @@
 
     for (i in base::seq_along(files)) {
         db_nm <- db_names[[i]]
-        gmt_path <- .hc_resolve_custom_gmt_path(files[[i]])
+        gmt_path <- .hc_resolve_custom_gmt_path(files[[i]], hcobject = hcobject)
         resolved_paths[[db_nm]] <- gmt_path
 
         t2g <- clusterProfiler::read.gmt(gmt_path)
@@ -139,13 +139,13 @@
 }
 
 .hc_load_custom_gmt_pathway_network <- function(custom_pathway_gmt,
-                                                default_prefix = "CustomPathway") {
+                                                default_prefix = "CustomPathway", hcobject) {
     t2g_list <- .hc_load_custom_gmt_term2gene(
         custom_gmt_files = custom_pathway_gmt,
         default_prefix = default_prefix,
         uppercase_genes = TRUE,
         add_database_prefix = TRUE,
-        title_case_names = FALSE
+        title_case_names = FALSE, hcobject = hcobject
     )
     if (base::length(t2g_list) == 0) {
         out <- base::data.frame(

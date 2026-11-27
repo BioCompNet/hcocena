@@ -84,12 +84,12 @@ preview$results$set1$clusters
 preview$results$set1$sample_gfc
 
 applied <- hc_regroup_samples(
-  hc,
-  layer = "all",
-  k = 2,
-  group_col = "module_profile_group",
-  apply = TRUE,
-  silent = TRUE
+    hc,
+    layer = "all",
+    k = 2,
+    group_col = "module_profile_group",
+    apply = TRUE,
+    silent = TRUE
 )
 hc <- applied$hc
 

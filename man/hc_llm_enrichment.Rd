@@ -130,33 +130,33 @@ Results are stored in \code{hc_satellite(hc, slot_name)} (one entry per set) and
 \examples{
 # Without an API key: build the requests, answer them in a web chat, import.
 req <- hc_llm_enrichment(
-  genes = list(IFN = c("STAT1", "IRF7", "CXCL10", "GBP1", "IFI44L")),
-  context = "Whole blood of patients with acute viral infection",
-  evidence_text = list(IFN = "Enriched: type I interferon signaling (q = 1e-6)"),
-  provider = "manual",
-  verbose = FALSE
+    genes = list(IFN = c("STAT1", "IRF7", "CXCL10", "GBP1", "IFI44L")),
+    context = "Whole blood of patients with acute viral infection",
+    evidence_text = list(IFN = "Enriched: type I interferon signaling (q = 1e-6)"),
+    provider = "manual",
+    verbose = FALSE
 )
-length(req$parts)  # genes only / with context / with evidence
+length(req$parts) # genes only / with context / with evidence
 cat(substr(req$parts[[1]], 1, 300))
 
 # The answers copied from the web chat (here written by hand):
 answer <- paste0(
-  '{"request_id": "', req$id, '", "results": [{"set": "IFN", ',
-  '"general_processes": "type I interferon signaling / antiviral response",',
-  ' "contextual_state": "interferon-high antiviral state",',
-  ' "key_regulators": "STAT1 / IRF7 / IRF9",',
-  ' "grounded_processes": "type I interferon response",',
-  ' "supporting_evidence": "type I interferon signaling"}]}'
+    '{"request_id": "', req$id, '", "results": [{"set": "IFN", ',
+    '"general_processes": "type I interferon signaling / antiviral response",',
+    ' "contextual_state": "interferon-high antiviral state",',
+    ' "key_regulators": "STAT1 / IRF7 / IRF9",',
+    ' "grounded_processes": "type I interferon response",',
+    ' "supporting_evidence": "type I interferon signaling"}]}'
 )
 hc_llm_import(req, text = answer, verbose = FALSE)
 
 \donttest{
 # Through an API (needs a key):
 if (nzchar(Sys.getenv("ANTHROPIC_API_KEY"))) {
-  hc_llm_enrichment(
-    genes = c("STAT1", "IRF7", "CXCL10", "GBP1", "IFI44L"),
-    provider = "claude"
-  )
+    hc_llm_enrichment(
+        genes = c("STAT1", "IRF7", "CXCL10", "GBP1", "IFI44L"),
+        provider = "claude"
+    )
 }
 }
 }

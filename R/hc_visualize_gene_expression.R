@@ -12,10 +12,10 @@
 #' @noRd
 
 .hc_visualize_gene_expression_driver <- function(genes, name = NULL, width = 15, height = 10, save = TRUE,
-                                                 label_map = NULL) {
+                                                 label_map = NULL, hcobject) {
     # Filter for genes present in the network
 
-    gtc <- .hc_gene_to_cluster_impl() %>%
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject) %>%
         dplyr::filter(., gene %in% genes) %>%
         dplyr::filter(., !color == "white")
 

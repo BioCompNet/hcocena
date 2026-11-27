@@ -54,7 +54,7 @@
   excel_file = "Module_Celltype_Activity_decoupler.xlsx",
   plot_heatmap = FALSE,
   heatmap_file_name = "Heatmap_modules_celltype_activity_decoupler.pdf",
-  ...
+  ..., hcobject
 ) {
     if (!requireNamespace("decoupleR", quietly = TRUE)) {
         stop("Package `decoupleR` is required for `.hc_celltype_activity_decoupler_driver()`.")
@@ -323,7 +323,7 @@
         default_prefix = "CustomCellType",
         uppercase_genes = TRUE,
         add_database_prefix = TRUE,
-        title_case_names = FALSE
+        title_case_names = FALSE, hcobject = hcobject
     )
     custom_gmt_paths <- base::attr(custom_t2g, "paths")
     if (base::length(databases) > 0 && base::length(custom_t2g) > 0) {
@@ -543,10 +543,10 @@
     base::attr(out$categories_per_cluster, "hidden") <- hidden_common
 
     sat_out[["celltype_activity_decoupler"]] <- out
-    .hc_set_bridge_hcobject_slot("satellite_outputs", sat_out)
+    hcobject <- .hc_set_hcobject_slot(hcobject, "satellite_outputs", sat_out)
 
     if (isTRUE(export_excel)) {
-        out_dir <- .hc_find_output_dir()
+        out_dir <- .hc_find_output_dir(hcobject = hcobject)
         if (!base::is.null(out_dir)) {
             if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
             xlsx_tables <- list(
@@ -565,8 +565,9 @@
         hm_args <- list(file_name = heatmap_file_name, gene_count_mode = "none", module_label_preset = "compact", include_dynamic_enrichment_slots = TRUE)
         extra <- list(...)
         if (base::length(extra) > 0) hm_args <- utils::modifyList(hm_args, extra)
-        base::do.call(.hc_plot_cluster_heatmap_driver, hm_args)
+        hm_args$hcobject <- hcobject
+        hcobject <- base::do.call(.hc_plot_cluster_heatmap_driver, hm_args)$hcobject
     }
 
-    invisible(out)
+    .hc_legacy_out(hcobject, invisible(out))
 }

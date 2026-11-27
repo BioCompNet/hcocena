@@ -25,7 +25,7 @@
 #' @noRd
 
 
-.hc_cut_hclust_impl <- function(by = "all", set = "all", method = "complete", k = base::rep(1, base::length(hcobject[["layers"]])), save = FALSE) {
+.hc_cut_hclust_impl <- function(by = "all", set = "all", method = "complete", k = base::rep(1, base::length(hcobject[["layers"]])), save = FALSE, hcobject) {
     # plots heatmaps AND dendrograms for options "module" and "network", but only dendrogram for option "all".
     # This is due to performance issues with massive heatmaps like that
 
@@ -61,14 +61,14 @@
                     filename <- base::strsplit(hcobject[["layers"]][[base::paste0("set", l)]][2], split = ".txt") %>%
                         base::unlist()
                     if (!hcobject[["global_settings"]][["control"]] == "none") {
-                        anno <- find_new_ctrl(anno = anno, l = l)
+                        anno <- find_new_ctrl(anno = anno, l = l, hcobject = hcobject)
                     }
                     utils::write.table(
                         x = anno,
                         file = base::paste0(hcobject[["working_directory"]][["dir_annotation"]], filename, "_regrouped.txt"),
                         sep = "\t", quote = FALSE, row.names = FALSE, col.names = TRUE
                     )
-                    .hc_set_bridge_hcobject_slot(c("data", base::paste0("set", l, "_anno")), anno)
+                    hcobject <- .hc_set_hcobject_slot(hcobject, c("data", base::paste0("set", l, "_anno")), anno)
                     message("After the regrouping, you must rerun the steps from the main markdown beginning with hc_run_expression_analysis_2(), since the sample groups have now changed.")
                 }
             } # end for loop
@@ -97,14 +97,14 @@
                     anno[[hcobject[["global_settings"]][["voi"]]]] <- base::paste0(hcobject[["layers_names"]][l], "_", new_group$group)
                     filename <- base::strsplit(hcobject[["layers"]][[base::paste0("set", l)]][2], split = ".txt") %>% base::unlist()
                     if (!hcobject[["global_settings"]][["control"]] == "none") {
-                        anno <- find_new_ctrl(anno = anno, l = l)
+                        anno <- find_new_ctrl(anno = anno, l = l, hcobject = hcobject)
                     }
                     utils::write.table(
                         x = anno,
                         file = paste0(hcobject[["working_directory"]][["dir_annotation"]], filename, "_regrouped.txt"),
                         sep = "\t", quote = FALSE, row.names = FALSE, col.names = TRUE
                     )
-                    .hc_set_bridge_hcobject_slot(c("data", base::paste0("set", l, "_anno")), anno)
+                    hcobject <- .hc_set_hcobject_slot(hcobject, c("data", base::paste0("set", l, "_anno")), anno)
                     message("After the regrouping, you must rerun the steps from the main markdown beginning with hc_run_expression_analysis_2(), since the sample groups have now changed.")
                 }
             } # end for loop
@@ -158,14 +158,14 @@
                     filename <- base::strsplit(hcobject[["layers"]][[base::paste0("set", l)]][2], split = ".txt") %>%
                         base::unlist()
                     if (!hcobject[["global_settings"]][["control"]] == "none") {
-                        anno <- find_new_ctrl(anno = anno, l = l)
+                        anno <- find_new_ctrl(anno = anno, l = l, hcobject = hcobject)
                     }
                     utils::write.table(
                         x = anno,
                         file = base::paste0(hcobject[["working_directory"]][["dir_annotation"]], filename, "_regrouped.txt"),
                         sep = "\t", quote = FALSE, row.names = FALSE, col.names = TRUE
                     )
-                    .hc_set_bridge_hcobject_slot(c("data", base::paste0("set", l, "_anno")), anno)
+                    hcobject <- .hc_set_hcobject_slot(hcobject, c("data", base::paste0("set", l, "_anno")), anno)
                     message("After the regrouping, you must rerun the steps from the main markdown beginning with hc_run_expression_analysis_2(), since the sample groups have now changed.")
                 }
             } # end for loop
@@ -210,14 +210,14 @@
                     anno[[hcobject[["global_settings"]][["voi"]]]] <- base::paste0(hcobject[["layers_names"]][l], "_", new_group$group)
                     filename <- base::strsplit(hcobject[["layers"]][[base::paste0("set", l)]][2], split = ".txt") %>% base::unlist()
                     if (!hcobject[["global_settings"]][["control"]] == "none") {
-                        anno <- find_new_ctrl(anno = anno, l = l)
+                        anno <- find_new_ctrl(anno = anno, l = l, hcobject = hcobject)
                     }
                     utils::write.table(
                         x = anno,
                         file = base::paste0(hcobject[["working_directory"]][["dir_annotation"]], filename, "_regrouped.txt"),
                         sep = "\t", quote = FALSE, row.names = FALSE, col.names = TRUE
                     )
-                    .hc_set_bridge_hcobject_slot(c("data", base::paste0("set", l, "_anno")), anno)
+                    hcobject <- .hc_set_hcobject_slot(hcobject, c("data", base::paste0("set", l, "_anno")), anno)
                     message("After the regrouping, you must rerun the steps from the main markdown beginning with hc_run_expression_analysis_2(), since the sample groups have now changed.")
                 }
             } # end for loop
@@ -225,7 +225,7 @@
     } # end by == "network"
 
 
-    if (by == "module") {
+    .hc_legacy_out(hcobject, if (by == "module") {
         if (base::is.null(hcobject[["integrated_output"]])) {
             stop("You have to have clustered the network to perform this step.")
         }
@@ -237,7 +237,7 @@
         }
         if (set == "all") {
             for (l in base::seq_along(hcobject[["layers"]])) {
-                gtc <- .hc_gene_to_cluster_impl()
+                gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
                 counts <- hcobject[["data"]][[base::paste0("set", l, "_counts")]]
                 FCs <- NULL
                 for (c in base::unique(gtc$color)) {
@@ -264,7 +264,7 @@
                 FCs[FCs > hcobject[["global_settings"]][["range_GFC"]]] <- hcobject[["global_settings"]][["range_GFC"]]
                 FCs[FCs < -hcobject[["global_settings"]][["range_GFC"]]] <- -hcobject[["global_settings"]][["range_GFC"]]
                 # saving FCs of sample X cluster:
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "FC_samples_X_clusters", base::paste0("layer_", l)), FCs)
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "FC_samples_X_clusters", base::paste0("layer_", l)), FCs)
 
                 p <- pheatmap::pheatmap(
                     mat = FCs,
@@ -291,20 +291,20 @@
                     anno[[hcobject[["global_settings"]][["voi"]]]] <- base::paste0(hcobject[["layers_names"]][l], "_", new_group$group)
                     filename <- base::strsplit(hcobject[["layers"]][[base::paste0("set", l)]][2], split = ".txt") %>% base::unlist()
                     if (!hcobject[["global_settings"]][["control"]] == "none") {
-                        anno <- find_new_ctrl(anno = anno, l = l)
+                        anno <- find_new_ctrl(anno = anno, l = l, hcobject = hcobject)
                     }
                     utils::write.table(
                         x = anno,
                         file = base::paste0(hcobject[["working_directory"]][["dir_annotation"]], filename, "_regrouped.txt"),
                         sep = "\t", quote = FALSE, row.names = FALSE, col.names = TRUE
                     )
-                    .hc_set_bridge_hcobject_slot(c("data", base::paste0("set", l, "_anno")), anno)
+                    hcobject <- .hc_set_hcobject_slot(hcobject, c("data", base::paste0("set", l, "_anno")), anno)
                     message("After the regrouping, you must rerun the steps from the main markdown beginning with hc_run_expression_analysis_2(), since the sample groups have now changed.")
                 }
             } # end for loop
         } else {
             for (l in set) {
-                gtc <- .hc_gene_to_cluster_impl()
+                gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
                 counts <- hcobject[["data"]][[base::paste0("set", l, "_counts")]]
                 FCs <- NULL
                 for (c in base::unique(gtc$color)) {
@@ -331,7 +331,7 @@
                 FCs[FCs > hcobject[["global_settings"]][["range_GFC"]]] <- hcobject[["global_settings"]][["range_GFC"]]
                 FCs[FCs < -hcobject[["global_settings"]][["range_GFC"]]] <- -hcobject[["global_settings"]][["range_GFC"]]
                 # saving FCs of sample X cluster:
-                .hc_set_bridge_hcobject_slot(c("satellite_outputs", "FC_samples_X_clusters", base::paste0("layer_", l)), FCs)
+                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "FC_samples_X_clusters", base::paste0("layer_", l)), FCs)
 
                 p <- pheatmap::pheatmap(
                     mat = FCs,
@@ -358,19 +358,19 @@
                     anno[[hcobject[["global_settings"]][["voi"]]]] <- base::paste0(hcobject[["layers_names"]][l], "_", new_group$group)
                     filename <- base::strsplit(hcobject[["layers"]][[base::paste0("set", l)]][2], split = ".txt") %>% base::unlist()
                     if (!hcobject[["global_settings"]][["control"]] == "none") {
-                        anno <- find_new_ctrl(anno = anno, l = l)
+                        anno <- find_new_ctrl(anno = anno, l = l, hcobject = hcobject)
                     }
                     utils::write.table(
                         x = anno,
                         file = base::paste0(hcobject[["working_directory"]][["dir_annotation"]], filename, "_regrouped.txt"),
                         sep = "\t", quote = FALSE, row.names = FALSE, col.names = TRUE
                     )
-                    .hc_set_bridge_hcobject_slot(c("data", base::paste0("set", l, "_anno")), anno)
+                    hcobject <- .hc_set_hcobject_slot(hcobject, c("data", base::paste0("set", l, "_anno")), anno)
                     message("After the regrouping, you must rerun the steps from the main markdown beginning with hc_run_expression_analysis_2(), since the sample groups have now changed.")
                 }
             } # end for loop
         } # end if-else
-    } # end by == "module"
+    }) # end by == "module"
 }
 
 

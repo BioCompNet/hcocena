@@ -127,6 +127,58 @@ hc_list_celltype_databases <- function(pattern = NULL,
     gene
 }
 
+#' Text of an Enrichr gene-set library
+#'
+#' With BiocFileCache installed, the library is downloaded once into the
+#' user cache (`tools::R_user_dir("hcocena", "cache")`) and read from there in
+#' later sessions; `refresh = TRUE` downloads it again. Without BiocFileCache
+#' it is downloaded in every session (and kept in memory for the session).
+#' Returns `NULL` if the download fails.
+#' @noRd
+.hc_enrichr_library_text <- function(database, refresh = FALSE, timeout_sec = 120) {
+    url <- base::paste0(
+        "https://maayanlab.cloud/Enrichr/geneSetLibrary?mode=text&libraryName=",
+        utils::URLencode(database, reserved = TRUE)
+    )
+    if (requireNamespace("BiocFileCache", quietly = TRUE)) {
+        path <- tryCatch(
+            {
+                bfc <- BiocFileCache::BiocFileCache(
+                    tools::R_user_dir("hcocena", which = "cache"),
+                    ask = FALSE
+                )
+                hit <- BiocFileCache::bfcquery(bfc, url, field = "rname", exact = TRUE)
+                if (isTRUE(refresh) && base::nrow(hit) > 0) {
+                    BiocFileCache::bfcremove(bfc, hit$rid)
+                    hit <- hit[0, , drop = FALSE]
+                }
+                if (base::nrow(hit) > 0) {
+                    BiocFileCache::bfcrpath(bfc, rids = hit$rid[[1]])
+                } else {
+                    BiocFileCache::bfcadd(bfc, rname = url, fpath = url)
+                }
+            },
+            error = function(e) NULL
+        )
+        if (!base::is.null(path) && base::file.exists(path)) {
+            return(base::paste(base::readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"))
+        }
+    }
+
+    req <- tryCatch(
+        httr::GET(
+            "https://maayanlab.cloud/Enrichr/geneSetLibrary",
+            query = list(mode = "text", libraryName = database),
+            httr::timeout(timeout_sec)
+        ),
+        error = function(e) NULL
+    )
+    if (base::is.null(req) || httr::status_code(req) >= 300) {
+        return(NULL)
+    }
+    httr::content(req, as = "text", encoding = "UTF-8")
+}
+
 .hc_enrichr_fetch_library_term2gene <- function(database,
                                                 refresh = FALSE,
                                                 timeout_sec = 120,
@@ -148,15 +200,8 @@ hc_list_celltype_databases <- function(pattern = NULL,
         return(cache$libraries[[cache_key]])
     }
 
-    req <- tryCatch(
-        httr::GET(
-            "https://maayanlab.cloud/Enrichr/geneSetLibrary",
-            query = list(mode = "text", libraryName = database),
-            httr::timeout(timeout_sec)
-        ),
-        error = function(e) NULL
-    )
-    if (base::is.null(req) || httr::status_code(req) >= 300) {
+    txt <- .hc_enrichr_library_text(database, refresh = refresh, timeout_sec = timeout_sec)
+    if (base::is.null(txt)) {
         warning("Could not download Enrichr library: ", database)
         out <- list(
             database = database,
@@ -172,7 +217,6 @@ hc_list_celltype_databases <- function(pattern = NULL,
         return(out)
     }
 
-    txt <- httr::content(req, as = "text", encoding = "UTF-8")
     lines <- unlist(base::strsplit(txt, "\n", fixed = TRUE))
     lines <- lines[base::nzchar(base::trimws(lines))]
 

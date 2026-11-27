@@ -40,6 +40,16 @@ Changes from the first Bioconductor review round.
 - NEWS of 0.99.12 corrected: DoRAG is kept as the optional `"rag"` evidence
   source of `hc_llm_enrichment()`.
 
+## Dependencies and robustness
+
+- `rlist` and `gtools` are no longer needed; `Cairo`, `plotly` and
+  `factoextra` moved to Suggests (without `plotly`, `hc_plot_cutoffs()` draws
+  the static plot).
+- Enrichr libraries are kept in the user cache with BiocFileCache (Suggests)
+  and reused across sessions; `refresh_db = TRUE` downloads them again.
+- `suppressWarnings()` replaced by checked handling of file operations and
+  number coercions.
+
 ## Code style
 
 - Code reformatted with styler (4-space indentation).

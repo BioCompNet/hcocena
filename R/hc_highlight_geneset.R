@@ -1,15 +1,29 @@
 #' Highlight Geneset
 #'
 #' Receives and highlights a list of genes in the integrated network.
-#' @param gene_set A vector of gene symbols (as strings) to be highlighted in the network.
-#' @param name Optional legacy label argument retained for backward compatibility.
-#' @param col A string specifying the color with which the nodes of the genes are framed to highlight them. Default is "black".
-#' @param label_offset A numeric specifying the distance between the labeled genes and the network. Default is 3.
-#' @param save A Boolean. Whether or not a labelled hub-network per cluster and the expression heatmap are to be save to PDF. Default is FALSE.
-#' @param plot A Boolean. Wheather or not to plot the network (per cluster) with highlighted hub nodes. Default is FALSE.
+#' @param gene_set A vector of gene symbols (as strings) to be highlighted in
+#'   the network.
+#' @param name Optional legacy label argument retained for backward
+#'   compatibility.
+#' @param col A string specifying the color with which the nodes of the genes
+#'   are framed to highlight them. Default is "black".
+#' @param label_offset A numeric specifying the distance between the labeled
+#'   genes and the network. Default is 3.
+#' @param save A Boolean. Whether or not a labelled hub-network per cluster and
+#'   the expression heatmap are to be save to PDF. Default is FALSE.
+#' @param plot A Boolean. Wheather or not to plot the network (per cluster) with
+#'   highlighted hub nodes. Default is FALSE.
 #' @noRd
 
-.hc_highlight_geneset_driver <- function(gene_set, name = NULL, col = "black", label_offset = 3, plot = TRUE, save = TRUE, hcobject) {
+.hc_highlight_geneset_driver <- function(
+    gene_set,
+    name = NULL,
+    col = "black",
+    label_offset = 3,
+    plot = TRUE,
+    save = TRUE,
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     g <- hcobject[["integrated_output"]][["merged_net"]]
     gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
@@ -30,7 +44,10 @@
 
     igraph::V(g)$color <- gtc$color
     if ("white" %in% base::unique(gtc$color)) {
-        g <- igraph::delete.vertices(g, gtc[gtc$color == "white", ] %>% dplyr::pull(., "name"))
+        g <- igraph::delete.vertices(
+            g,
+            gtc[gtc$color == "white", ] %>% dplyr::pull(., "name")
+        )
     }
 
     igraph::V(g)$color <- base::lapply(igraph::V(g)$name, function(x) {
@@ -52,20 +69,30 @@
     # Get original layout
     if (is.null(hcobject[["integrated_output"]][["cluster_calc"]][["layout"]])) {
         if (hcobject[["global_settings"]][["layout_algorithm"]] == "cytoscape") {
-            stop("Please create a Cytoscape-based network layout first. To do so, refer to the satellite markdown, section 'Cytoscape'")
+            stop(
+                "Please create a Cytoscape-based network layout first. To do ",
+                "so, refer to the satellite markdown, section 'Cytoscape'"
+            )
         }
-        message("Computing network layout using Fruchterman-Reingold algorithm...")
+        message(
+            "Computing network layout using Fruchterman-Reingold algorithm..."
+        )
 
         l <- .hc_with_seed(123L, igraph::layout.fruchterman.reingold(g))
         base::rownames(l) <- igraph::V(g)$name
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "layout"), l)
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
+            c("integrated_output", "cluster_calc", "layout"),
+            l
+        )
         l <- l[base::rownames(l) %in% igraph::V(g)$name, ]
         l <- l[igraph::V(g)$name, ]
     } else {
         l <- hcobject[["integrated_output"]][["cluster_calc"]][["layout"]][base::match(igraph::V(g)$name, base::rownames(hcobject[["integrated_output"]][["cluster_calc"]][["layout"]])), ]
     }
 
-    # Add genes to be highlighted (add vertices to the label and arrange plotting order)
+    # Add genes to be highlighted (add vertices to the label and arrange
+    # plotting order)
     new_genes_df <- base::data.frame(
         name = base::paste0("label_", base::seq_along(gene_set)),
         label = gene_set %>% base::as.character()
@@ -74,15 +101,30 @@
     mean_coord_x <- stats::median(l[, 1])
     mean_coord_y <- stats::median(l[, 2])
 
-    new_indeces <- base::match(new_genes_df$label, igraph::get.vertex.attribute(g)$name)
+    new_indeces <- base::match(
+        new_genes_df$label,
+        igraph::get.vertex.attribute(g)$name
+    )
 
     new_genes_df$coords_x <- l[new_indeces, 1]
     new_genes_df$coords_y <- l[new_indeces, 2]
 
-    left_up <- dplyr::filter(new_genes_df, coords_x <= mean_coord_x & coords_y >= mean_coord_y) %>% dplyr::pull(., name)
-    left_down <- dplyr::filter(new_genes_df, coords_x <= mean_coord_x & coords_y < mean_coord_y) %>% dplyr::pull(., name)
-    right_up <- dplyr::filter(new_genes_df, coords_x > mean_coord_x & coords_y >= mean_coord_y) %>% dplyr::pull(., name)
-    right_down <- dplyr::filter(new_genes_df, coords_x > mean_coord_x & coords_y < mean_coord_y) %>% dplyr::pull(., name)
+    left_up <- dplyr::filter(
+        new_genes_df,
+        coords_x <= mean_coord_x & coords_y >= mean_coord_y
+    ) %>% dplyr::pull(., name)
+    left_down <- dplyr::filter(
+        new_genes_df,
+        coords_x <= mean_coord_x & coords_y < mean_coord_y
+    ) %>% dplyr::pull(., name)
+    right_up <- dplyr::filter(
+        new_genes_df,
+        coords_x > mean_coord_x & coords_y >= mean_coord_y
+    ) %>% dplyr::pull(., name)
+    right_down <- dplyr::filter(
+        new_genes_df,
+        coords_x > mean_coord_x & coords_y < mean_coord_y
+    ) %>% dplyr::pull(., name)
 
     new_position_l <- base::matrix(
         base::cbind(
@@ -118,15 +160,33 @@
     base::colnames(new_position) <- base::colnames(l)
     l2 <- base::rbind(l, new_position) %>% base::as.matrix()
 
-    new_genes_df_l <- new_genes_df[new_genes_df$name %in% base::c(left_up, left_down), ]
-    new_genes_df_l <- new_genes_df_l[base::order(new_genes_df_l$coords_y, decreasing = TRUE), ]
-    new_genes_df_r <- new_genes_df[new_genes_df$name %in% base::c(right_up, right_down), ]
-    new_genes_df_r <- new_genes_df_r[base::order(new_genes_df_r$coords_y, decreasing = TRUE), ]
+    new_genes_df_l <- new_genes_df[new_genes_df$name %in% base::c(
+        left_up,
+        left_down
+    ), ]
+    new_genes_df_l <- new_genes_df_l[base::order(
+        new_genes_df_l$coords_y,
+        decreasing = TRUE
+    ), ]
+    new_genes_df_r <- new_genes_df[new_genes_df$name %in% base::c(
+        right_up,
+        right_down
+    ), ]
+    new_genes_df_r <- new_genes_df_r[base::order(
+        new_genes_df_r$coords_y,
+        decreasing = TRUE
+    ), ]
     new_genes_df <- base::rbind(new_genes_df_l, new_genes_df_r)
 
-    network2 <- igraph::add.vertices(g, nv = base::length(new_genes_df$name), attr = list(name = new_genes_df$name))
+    network2 <- igraph::add.vertices(
+        g,
+        nv = base::length(new_genes_df$name),
+        attr = list(name = new_genes_df$name)
+    )
 
-    igraph::V(network2)$size <- base::lapply(igraph::V(network2)$name, function(x) {
+    igraph::V(
+        network2
+    )$size <- base::lapply(igraph::V(network2)$name, function(x) {
         if (x %in% gene_set) {
             max(l2) + abs(min(l2)) * 2
         } else {
@@ -134,17 +194,27 @@
         }
     }) %>% base::unlist()
 
-    new_label_color <- base::lapply(igraph::get.vertex.attribute(network2)$name, function(x) {
-        if (x %in% new_genes_df$name) {
-            tmp_gene_n <- dplyr::filter(new_genes_df, name == x) %>%
-                dplyr::pull(., label)
-            igraph::get.vertex.attribute(network2, name = "color", index = tmp_gene_n)
-        } else {
-            NA
+    new_label_color <- base::lapply(
+        igraph::get.vertex.attribute(network2)$name,
+        function(x) {
+            if (x %in% new_genes_df$name) {
+                tmp_gene_n <- dplyr::filter(new_genes_df, name == x) %>%
+                    dplyr::pull(., label)
+                igraph::get.vertex.attribute(
+                    network2,
+                    name = "color",
+                    index = tmp_gene_n
+                )
+            } else {
+                NA
+            }
         }
-    }) %>% base::unlist()
+    ) %>% base::unlist()
 
-    name_to_size <- base::data.frame(name = igraph::V(network2)$name, size = igraph::V(network2)$size)
+    name_to_size <- base::data.frame(
+        name = igraph::V(network2)$name,
+        size = igraph::V(network2)$size
+    )
 
     vertex_size <- base::lapply(igraph::V(network2)$name, function(x) {
         if (x %in% igraph::V(g)$name) {
@@ -154,18 +224,33 @@
         }
     }) %>% base::unlist()
 
-    network3 <- igraph::delete.vertices(network2, igraph::V(network2)$name[!(igraph::V(network2)$name %in% gene_set)])
-    network3 <- igraph::add.vertices(network3, nv = base::length(new_genes_df$name), attr = list(name = new_genes_df$name))
-    new_labels <- base::lapply(igraph::get.vertex.attribute(network3)$name, function(x) {
+    network3 <- igraph::delete.vertices(
+        network2,
+        igraph::V(network2)$name[!(igraph::V(network2)$name %in% gene_set)]
+    )
+    network3 <- igraph::add.vertices(
+        network3,
+        nv = base::length(new_genes_df$name),
+        attr = list(name = new_genes_df$name)
+    )
+    new_labels <- base::lapply(igraph::get.vertex.attribute(
+        network3
+    )$name, function(x) {
         if (x %in% igraph::get.vertex.attribute(g)$name) {
             NA
         } else {
-            tmp_label <- dplyr::filter(new_genes_df, name == x) %>% dplyr::pull(., "label")
+            tmp_label <- dplyr::filter(
+                new_genes_df,
+                name == x
+            ) %>% dplyr::pull(., "label")
         }
     }) %>% base::unlist()
 
     igraph::V(network3)$label <- new_labels
-    name_to_id <- base::data.frame(name = igraph::V(network3)$name, id = base::seq_along(igraph::V(network3)$name))
+    name_to_id <- base::data.frame(
+        name = igraph::V(network3)$name,
+        id = base::seq_along(igraph::V(network3)$name)
+    )
 
     nti1 <- name_to_id[name_to_id$name %in% new_genes_df[, 1], ]
     base::rownames(nti1) <- nti1$name
@@ -175,21 +260,30 @@
     base::rownames(nti2) <- nti2$name
     nti2 <- nti2[new_genes_df[, 2], ]
 
-    new_edges <- base::matrix(base::c(nti1$id, nti2$id), ncol = 2, byrow = FALSE)
+    new_edges <- base::matrix(
+        base::c(nti1$id, nti2$id),
+        ncol = 2,
+        byrow = FALSE
+    )
 
     new_edges <- base::as.vector(base::t(new_edges))
     network3 <- igraph::add.edges(network3, new_edges)
 
     igraph::V(network3)$size <- (max(l2) + abs(min(l2))) * 2
 
-    plot_title <- if (base::is.null(name) || !base::nzchar(base::as.character(name[[1]]))) {
+    plot_title <- if (base::is.null(name) || !base::nzchar(
+        base::as.character(name[[1]])
+    )) {
         "highlighted_geneset"
     } else {
         base::as.character(name[[1]])
     }
     if (save) {
         .hc_export_single_page_plot(
-            file = .hc_output_file(base::paste0(plot_title, "_network.pdf"), hcobject = hcobject),
+            file = .hc_output_file(
+                base::paste0(plot_title, "_network.pdf"),
+                hcobject = hcobject
+            ),
             width = 20,
             height = 15,
             draw_fun = function() {

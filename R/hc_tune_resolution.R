@@ -1,8 +1,10 @@
 #' Tune clustering algorithm and resolution
 #'
 #' Convenience wrapper for clustering-focused auto-tuning.
-#' Internally this calls `hc_auto_tune(..., tune_cutoff = FALSE, tune_clustering = TRUE)`.
-#' The clustering report is additionally mirrored to `hc@satellite$resolution_tuning`.
+#' Internally this calls `hc_auto_tune(..., tune_cutoff = FALSE, tune_clustering
+#' = TRUE)`.
+#' The clustering report is additionally mirrored to
+#' `hc@satellite$resolution_tuning`.
 #'
 #' @param hc A `HCoCenaExperiment` object.
 #' @param apply Logical; if `TRUE`, apply the best clustering recommendation.
@@ -23,16 +25,25 @@
 #' hc <- hc_example_data("clustered")
 #' hc <- hc_tune_resolution(hc, apply = FALSE)
 #' @export
-hc_tune_resolution <- function(hc,
-                               apply = FALSE,
-                               cluster_algorithms = c("cluster_leiden", "cluster_louvain"),
-                               resolution_grid = base::seq(0.05, 0.5, by = 0.05),
-                               no_of_iterations = 2,
-                               partition_type = "RBConfigurationVertexPartition",
-                               max_cluster_count_per_gene = 1,
-                               module_count_bounds = c(3, 60),
-                               prefer_resolution = 0.1,
-                               verbose = TRUE) {
+hc_tune_resolution <- function(
+    hc,
+    apply = FALSE,
+    cluster_algorithms = c(
+        "cluster_leiden",
+        "cluster_louvain"
+    ),
+    resolution_grid = base::seq(
+        0.05,
+        0.5,
+        by = 0.05
+    ),
+    no_of_iterations = 2,
+    partition_type = "RBConfigurationVertexPartition",
+    max_cluster_count_per_gene = 1,
+    module_count_bounds = c(3, 60),
+    prefer_resolution = 0.1,
+    verbose = TRUE
+) {
     hc <- hc_auto_tune(
         hc = hc,
         tune_cutoff = FALSE,

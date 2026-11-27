@@ -1,17 +1,25 @@
 #' Plot of Cutoff Statistics
 #'
-#' Plots the R-squared value, number of edges, number of genes and number of networks for different cut-offs.
-#' @param interactive Boolean. If TRUE (default) plot is created using plotly including and interactive cutoff slider. If FALSE, plot is created as a static ggplot.
-#' @param hline A list with four slots ("R.squared", "no_edges", "no_nodes", "no_networks") each of which can be set either to NULL (default) or a number to introduce a horizontal line for orientation at that value in the respective plot. Only used in the non-interactive plot.
+#' Plots the R-squared value, number of edges, number of genes and number of
+#' networks for different cut-offs.
+#' @param interactive Boolean. If TRUE (default) plot is created using plotly
+#'   including and interactive cutoff slider. If FALSE, plot is created as a
+#'   static ggplot.
+#' @param hline A list with four slots ("R.squared", "no_edges", "no_nodes",
+#'   "no_networks") each of which can be set either to NULL (default) or a
+#'   number to introduce a horizontal line for orientation at that value in the
+#'   respective plot. Only used in the non-interactive plot.
 #' @noRd
 
-.hc_plot_cutoffs_driver <- function(interactive = TRUE,
-                                    hline = list(
-                                        "R.squared" = NULL,
-                                        "no_edges" = NULL,
-                                        "no_nodes" = NULL,
-                                        "no_networks" = NULL
-                                    ), hcobject) {
+.hc_plot_cutoffs_driver <- function(
+    interactive = TRUE,
+    hline = list(
+        "R.squared" = NULL,
+        "no_edges" = NULL,
+        "no_nodes" = NULL,
+        "no_networks" = NULL
+    ), hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     .hc_get_cutoff_tuning_marker <- function(layer_id, layer_index) {
         .as_num1 <- function(x) {
@@ -30,7 +38,9 @@
         }
         .normalize_policy <- function(x) {
             pol <- base::tolower(.as_chr1(x))
-            if (!base::is.character(pol) || base::is.na(pol) || !base::nzchar(pol)) {
+            if (!base::is.character(pol) ||
+                base::is.na(pol) ||
+                !base::nzchar(pol)) {
                 return(NA_character_)
             }
             base::switch(pol,
@@ -47,7 +57,8 @@
             base::is.finite(a) && base::is.finite(b) && base::abs(a - b) <= tol
         }
         .extract_from_summary <- function(summary_df, flag_col) {
-            if (!base::is.data.frame(summary_df) || !(flag_col %in% base::colnames(summary_df))) {
+            if (!base::is.data.frame(summary_df) ||
+                !(flag_col %in% base::colnames(summary_df))) {
                 return(NA_real_)
             }
             if (!("cutoff" %in% base::colnames(summary_df))) {
@@ -131,13 +142,16 @@
                     simple_cutoff <- .as_num1(cmp$cutoff_simple[[row_idx]])
                 }
                 if ("selected_policy" %in% base::colnames(cmp)) {
-                    selected_policy <- .normalize_policy(cmp$selected_policy[[row_idx]])
+                    selected_policy <- .normalize_policy(
+                        cmp$selected_policy[[row_idx]]
+                    )
                 }
                 if (("tier" %in% base::colnames(cmp)) &&
                     (!base::is.character(selected_policy) || base::is.na(selected_policy) || !base::nzchar(selected_policy))) {
                     selected_policy <- .normalize_policy(cmp$tier[[row_idx]])
                 }
-                if (!base::is.finite(selected_cutoff) && "cutoff_tiered" %in% base::colnames(cmp)) {
+                if (!base::is.finite(selected_cutoff) &&
+                    "cutoff_tiered" %in% base::colnames(cmp)) {
                     selected_cutoff <- .as_num1(cmp$cutoff_tiered[[row_idx]])
                 }
                 if ("cutoff_strict" %in% base::colnames(cmp)) {
@@ -151,9 +165,13 @@
                     relaxed_cutoff <- .as_num1(cmp$relaxed_cutoff[[row_idx]])
                 }
                 if ("cutoff_best_available" %in% base::colnames(cmp)) {
-                    best_available_cutoff <- .as_num1(cmp$cutoff_best_available[[row_idx]])
+                    best_available_cutoff <- .as_num1(
+                        cmp$cutoff_best_available[[row_idx]]
+                    )
                 } else if ("best_available_cutoff" %in% base::colnames(cmp)) {
-                    best_available_cutoff <- .as_num1(cmp$best_available_cutoff[[row_idx]])
+                    best_available_cutoff <- .as_num1(
+                        cmp$best_available_cutoff[[row_idx]]
+                    )
                 }
             }
         }
@@ -168,38 +186,56 @@
             }
         }
         if (base::is.list(ld)) {
-            if (!base::is.finite(selected_cutoff) && "selected_cutoff" %in% base::names(ld)) {
+            if (!base::is.finite(selected_cutoff) &&
+                "selected_cutoff" %in% base::names(ld)) {
                 selected_cutoff <- .as_num1(ld$selected_cutoff)
             }
-            if (.is_missing_chr(selected_policy) && "selected_policy" %in% base::names(ld)) {
+            if (.is_missing_chr(selected_policy) &&
+                "selected_policy" %in% base::names(ld)) {
                 selected_policy <- .normalize_policy(ld$selected_policy)
             }
-            if (.is_missing_chr(selected_policy) && "selected_tier" %in% base::names(ld)) {
+            if (.is_missing_chr(selected_policy) &&
+                "selected_tier" %in% base::names(ld)) {
                 selected_policy <- .normalize_policy(ld$selected_tier)
             }
-            if (!base::is.finite(strict_cutoff) && "strict_cutoff" %in% base::names(ld)) {
+            if (!base::is.finite(strict_cutoff) &&
+                "strict_cutoff" %in% base::names(ld)) {
                 strict_cutoff <- .as_num1(ld$strict_cutoff)
             }
-            if (!base::is.finite(relaxed_cutoff) && "relaxed_cutoff" %in% base::names(ld)) {
+            if (!base::is.finite(relaxed_cutoff) &&
+                "relaxed_cutoff" %in% base::names(ld)) {
                 relaxed_cutoff <- .as_num1(ld$relaxed_cutoff)
             }
-            if (!base::is.finite(best_available_cutoff) && "best_available_cutoff" %in% base::names(ld)) {
+            if (!base::is.finite(best_available_cutoff) &&
+                "best_available_cutoff" %in% base::names(ld)) {
                 best_available_cutoff <- .as_num1(ld$best_available_cutoff)
             }
 
             summary_df <- ld[["cutoff_summary"]]
             if (base::is.data.frame(summary_df) && base::nrow(summary_df) > 0) {
                 if (!base::is.finite(strict_cutoff)) {
-                    strict_cutoff <- .extract_from_summary(summary_df, "strict_ok")
+                    strict_cutoff <- .extract_from_summary(
+                        summary_df,
+                        "strict_ok"
+                    )
                 }
                 if (!base::is.finite(strict_cutoff)) {
-                    strict_cutoff <- .extract_from_summary(summary_df, "tier1_ok")
+                    strict_cutoff <- .extract_from_summary(
+                        summary_df,
+                        "tier1_ok"
+                    )
                 }
                 if (!base::is.finite(relaxed_cutoff)) {
-                    relaxed_cutoff <- .extract_from_summary(summary_df, "relaxed_ok")
+                    relaxed_cutoff <- .extract_from_summary(
+                        summary_df,
+                        "relaxed_ok"
+                    )
                 }
                 if (!base::is.finite(relaxed_cutoff)) {
-                    relaxed_cutoff <- .extract_from_summary(summary_df, "tier2_ok")
+                    relaxed_cutoff <- .extract_from_summary(
+                        summary_df,
+                        "tier2_ok"
+                    )
                 }
             }
         }
@@ -213,7 +249,8 @@
                 selected_cutoff <- best_available_cutoff
             }
         }
-        if (.is_missing_chr(selected_policy) && base::is.finite(selected_cutoff)) {
+        if (.is_missing_chr(selected_policy) &&
+            base::is.finite(selected_cutoff)) {
             if (.same_cutoff(selected_cutoff, strict_cutoff)) {
                 selected_policy <- "strict"
             } else if (.same_cutoff(selected_cutoff, relaxed_cutoff)) {
@@ -243,8 +280,12 @@
             layer_id = base::paste0("set", x),
             layer_index = x
         )
-        if (isTRUE(interactive) && !requireNamespace("plotly", quietly = TRUE)) {
-            message("Package 'plotly' is not installed; drawing the static cutoff plot instead.")
+        if (isTRUE(interactive) &&
+            !requireNamespace("plotly", quietly = TRUE)) {
+            message(
+                "Package 'plotly' is not installed; drawing the static ",
+                "cutoff plot instead."
+            )
             interactive <- FALSE
         }
         if (interactive == TRUE) {
@@ -263,7 +304,11 @@
         }
 
         .hc_display_object(p)
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("layer_specific_outputs", base::paste0("set", x), "cutoff_plot"), p)
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
+            c("layer_specific_outputs", base::paste0("set", x), "cutoff_plot"),
+            p
+        )
     }
     .hc_legacy_out(hcobject, NULL)
 }

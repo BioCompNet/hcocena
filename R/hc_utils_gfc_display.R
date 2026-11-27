@@ -1,7 +1,9 @@
 #' Resolve GFC value-column indices while preserving duplicate condition names
 #' @noRd
 .hc_gfc_value_col_idx <- function(gfc_df) {
-    if (base::is.null(gfc_df) || !base::is.data.frame(gfc_df) || base::ncol(gfc_df) == 0) {
+    if (base::is.null(gfc_df) ||
+        !base::is.data.frame(gfc_df) ||
+        base::ncol(gfc_df) == 0) {
         return(base::integer())
     }
     gene_idx <- base::which(base::colnames(gfc_df) %in% "Gene")
@@ -35,10 +37,13 @@
     base::data.frame(base::lapply(out, base::identity), check.names = FALSE)
 }
 
-#' Compute mean GFC values for a gene set while preserving duplicate condition names
+#' Compute mean GFC values for a gene set while preserving duplicate condition
+#' names
 #' @noRd
 .hc_gfc_colmeans_for_genes <- function(gfc_df, genes) {
-    if (base::is.null(gfc_df) || !base::is.data.frame(gfc_df) || !"Gene" %in% base::colnames(gfc_df)) {
+    if (base::is.null(gfc_df) ||
+        !base::is.data.frame(gfc_df) ||
+        !"Gene" %in% base::colnames(gfc_df)) {
         stop("`GFC_all_layers` must be a data.frame with a `Gene` column.")
     }
     cond_names <- .hc_gfc_condition_names(gfc_df)
@@ -48,7 +53,9 @@
         return(stats::setNames(base::numeric(), base::character()))
     }
     if (base::nrow(val_df) == 0) {
-        return(stats::setNames(base::rep(NA_real_, base::ncol(val_df)), cond_names))
+        return(
+            stats::setNames(base::rep(NA_real_, base::ncol(val_df)), cond_names)
+        )
     }
     val_mat <- base::as.matrix(val_df)
     storage.mode(val_mat) <- "numeric"
@@ -56,13 +63,21 @@
 }
 
 .hc_group_values_from_annotation_for_gfc <- function(anno_df, voi = NULL) {
-    if (base::is.null(anno_df) || !base::is.data.frame(anno_df) || base::nrow(anno_df) == 0) {
+    if (base::is.null(anno_df) ||
+        !base::is.data.frame(anno_df) ||
+        base::nrow(anno_df) == 0) {
         return(base::character())
     }
 
-    candidate_cols <- base::intersect(base::as.character(voi), base::colnames(anno_df))
+    candidate_cols <- base::intersect(
+        base::as.character(voi),
+        base::colnames(anno_df)
+    )
     grp <- if (base::length(candidate_cols) > 1) {
-        do.call(base::paste, base::c(anno_df[, candidate_cols, drop = FALSE], sep = "-"))
+        do.call(
+            base::paste,
+            base::c(anno_df[, candidate_cols, drop = FALSE], sep = "-")
+        )
     } else if (base::length(candidate_cols) == 1) {
         anno_df[[candidate_cols[[1]]]]
     } else {
@@ -78,7 +93,11 @@
     on.exit(base::rm(hcobject), add = TRUE)
     layer_ids <- base::names(hcobject[["layers"]])
     if (base::is.null(layer_ids) || base::length(layer_ids) == 0) {
-        anno_keys <- base::grep("_anno$", base::names(hcobject[["data"]]), value = TRUE)
+        anno_keys <- base::grep(
+            "_anno$",
+            base::names(hcobject[["data"]]),
+            value = TRUE
+        )
         layer_ids <- base::sub("_anno$", "", anno_keys)
     }
     if (base::is.null(layer_ids) || base::length(layer_ids) == 0) {
@@ -86,10 +105,14 @@
     }
 
     layer_names <- hcobject[["layers_names"]]
-    if (base::is.null(layer_names) || base::length(layer_names) != base::length(layer_ids)) {
+    if (base::is.null(layer_names) ||
+        base::length(layer_names) != base::length(layer_ids)) {
         layer_names <- layer_ids
     }
-    stats::setNames(base::as.character(layer_names), base::as.character(layer_ids))
+    stats::setNames(
+        base::as.character(layer_names),
+        base::as.character(layer_ids)
+    )
 }
 
 .hc_gfc_layer_source_rows <- function(hcobject) {
@@ -100,7 +123,10 @@
         return(base::data.frame())
     }
 
-    voi <- tryCatch(hcobject[["global_settings"]][["voi"]], error = function(e) NULL)
+    voi <- tryCatch(
+        hcobject[["global_settings"]][["voi"]],
+        error = function(e) NULL
+    )
     layer_specific <- hcobject[["layer_specific_outputs"]]
     out_rows <- base::vector("list", base::length(layer_ids))
 
@@ -110,20 +136,35 @@
         anno_df <- hcobject[["data"]][[base::paste0(lid, "_anno")]]
 
         gfc_layer <- NULL
-        if (!base::is.null(layer_specific) && base::length(layer_specific) > 0) {
-            gfc_layer <- tryCatch(layer_specific[[lid]][["part2"]][["GFC_all_genes"]], error = function(e) NULL)
+        if (!base::is.null(layer_specific) &&
+            base::length(layer_specific) > 0) {
+            gfc_layer <- tryCatch(
+                layer_specific[[lid]][["part2"]][["GFC_all_genes"]],
+                error = function(e) NULL
+            )
             if (base::is.null(gfc_layer) && base::length(layer_specific) >= i) {
-                gfc_layer <- tryCatch(layer_specific[[i]][["part2"]][["GFC_all_genes"]], error = function(e) NULL)
+                gfc_layer <- tryCatch(
+                    layer_specific[[i]][["part2"]][["GFC_all_genes"]],
+                    error = function(e) NULL
+                )
             }
         }
 
-        cond_cols <- if (!base::is.null(gfc_layer) && base::is.data.frame(gfc_layer)) {
+        cond_cols <- if (!base::is.null(
+            gfc_layer
+        ) && base::is.data.frame(gfc_layer)) {
             .hc_gfc_condition_names(gfc_layer)
         } else {
-            base::sort(base::unique(.hc_group_values_from_annotation_for_gfc(anno_df, voi = voi)))
+            base::sort(
+                base::unique(
+                    .hc_group_values_from_annotation_for_gfc(anno_df, voi = voi)
+                )
+            )
         }
         cond_cols <- base::as.character(cond_cols)
-        cond_cols <- cond_cols[!base::is.na(cond_cols) & base::nzchar(cond_cols)]
+        cond_cols <- cond_cols[!base::is.na(
+            cond_cols
+        ) & base::nzchar(cond_cols)]
 
         grp_vals <- .hc_group_values_from_annotation_for_gfc(anno_df, voi = voi)
         grp_tbl <- if (base::length(grp_vals) > 0) base::table(grp_vals) else base::integer()
@@ -139,13 +180,21 @@
         )
     }
 
-    out_rows <- out_rows[base::vapply(out_rows, function(x) base::is.data.frame(x) && base::nrow(x) > 0, FUN.VALUE = base::logical(1))]
+    out_rows <- out_rows[base::vapply(
+        out_rows,
+        function(x) base::is.data.frame(x) && base::nrow(x) > 0,
+        FUN.VALUE = base::logical(1)
+    )]
     if (base::length(out_rows) == 0) {
         return(base::data.frame())
     }
 
     out <- base::do.call(base::rbind, out_rows)
-    out$occurrence <- stats::ave(base::seq_len(base::nrow(out)), out$raw_condition, FUN = base::seq_along)
+    out$occurrence <- stats::ave(
+        base::seq_len(base::nrow(out)),
+        out$raw_condition,
+        FUN = base::seq_along
+    )
     base::rownames(out) <- NULL
     out
 }
@@ -180,7 +229,9 @@
         mapped_idx <- base::vapply(
             base::seq_along(cols),
             function(i) {
-                hit <- base::which(source$raw_condition == cols[[i]] & source$occurrence == occ[[i]])
+                hit <- base::which(
+                    source$raw_condition == cols[[i]] & source$occurrence == occ[[i]]
+                )
                 if (base::length(hit) > 0) hit[[1]] else NA_integer_
             },
             FUN.VALUE = base::integer(1)
@@ -190,11 +241,20 @@
 
     has_map <- !base::is.na(mapped$layer_name) & base::nzchar(mapped$layer_name)
     display <- cols
-    display[dup_raw & has_map] <- base::paste0(mapped$layer_name[dup_raw & has_map], ": ", cols[dup_raw & has_map])
+    display[dup_raw & has_map] <- base::paste0(
+        mapped$layer_name[dup_raw & has_map],
+        ": ",
+        cols[dup_raw & has_map]
+    )
 
     count_label <- display
     has_count <- !base::is.na(mapped$sample_count) & mapped$sample_count > 0L
-    count_label[has_count] <- base::paste0(display[has_count], "  [", mapped$sample_count[has_count], "]")
+    count_label[has_count] <- base::paste0(
+        display[has_count],
+        "  [",
+        mapped$sample_count[has_count],
+        "]"
+    )
 
     out$display_label <- display
     out$count_label <- count_label
@@ -260,18 +320,26 @@
 
     layer_names <- base::unique(base::unname(.hc_layer_name_map(hcobject)))
     layer_names <- base::as.character(layer_names)
-    layer_names <- layer_names[!base::is.na(layer_names) & base::nzchar(layer_names)]
+    layer_names <- layer_names[!base::is.na(
+        layer_names
+    ) & base::nzchar(layer_names)]
     if (base::length(layer_names) == 0) {
         return(NULL)
     }
 
-    layer_names <- layer_names[base::order(base::nchar(layer_names), decreasing = TRUE)]
+    layer_names <- layer_names[base::order(
+        base::nchar(layer_names),
+        decreasing = TRUE
+    )]
     parsed_layer <- base::rep(NA_character_, base::length(cols))
     parsed_prefix <- base::rep(NA_character_, base::length(cols))
 
     for (i in base::seq_along(cols)) {
         current_col <- cols[[i]]
-        suffix_hits <- layer_names[base::endsWith(current_col, base::paste0("_", layer_names))]
+        suffix_hits <- layer_names[base::endsWith(
+            current_col,
+            base::paste0("_", layer_names)
+        )]
         if (base::length(suffix_hits) == 0) {
             next
         }
@@ -283,7 +351,13 @@
             base::nchar(current_col) - base::nchar(suffix_txt)
         )
         parsed_layer[[i]] <- matched_layer
-        parsed_prefix[[i]] <- if (base::nzchar(prefix_txt)) prefix_txt else NA_character_
+        parsed_prefix[[i]] <- if (base::nzchar(
+            prefix_txt
+        )) {
+            prefix_txt
+        } else {
+            NA_character_
+        }
     }
 
     if (!base::any(!base::is.na(parsed_layer) & base::nzchar(parsed_layer))) {
@@ -296,16 +370,22 @@
     )
 }
 
-.hc_heatmap_column_metadata_values <- function(hcobject,
-                                               cols,
-                                               metadata_column) {
+.hc_heatmap_column_metadata_values <- function(
+    hcobject,
+    cols,
+    metadata_column
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     if (base::is.null(metadata_column) || base::length(metadata_column) == 0) {
-        stop("`column_gap_by` must be NULL or a non-empty metadata column name.")
+        stop(
+            "`column_gap_by` must be NULL or a non-empty metadata column name."
+        )
     }
     metadata_column <- base::trimws(base::as.character(metadata_column[[1]]))
     if (base::is.na(metadata_column) || !base::nzchar(metadata_column)) {
-        stop("`column_gap_by` must be NULL or a non-empty metadata column name.")
+        stop(
+            "`column_gap_by` must be NULL or a non-empty metadata column name."
+        )
     }
 
     cols <- base::as.character(cols)
@@ -319,9 +399,15 @@
         x
     }
     group_vector <- function(anno_df, voi) {
-        candidate_cols <- base::intersect(base::as.character(voi), base::colnames(anno_df))
+        candidate_cols <- base::intersect(
+            base::as.character(voi),
+            base::colnames(anno_df)
+        )
         grp <- if (base::length(candidate_cols) > 1) {
-            do.call(base::paste, base::c(anno_df[, candidate_cols, drop = FALSE], sep = "-"))
+            do.call(
+                base::paste,
+                base::c(anno_df[, candidate_cols, drop = FALSE], sep = "-")
+            )
         } else if (base::length(candidate_cols) == 1) {
             anno_df[[candidate_cols[[1]]]]
         } else {
@@ -333,12 +419,18 @@
     layer_map <- .hc_layer_name_map(hcobject)
     layer_ids <- base::names(layer_map)
     if (base::length(layer_ids) == 0) {
-        stop("`column_gap_by` cannot be used because no annotation layers were found.")
+        stop(
+            "`column_gap_by` cannot be used because no annotation layers ",
+            "were found."
+        )
     }
 
     meta <- .hc_gfc_column_display_metadata(hcobject, cols)
     parsed_layer_suffix <- .hc_parse_heatmap_col_layer_suffix(hcobject, cols)
-    voi <- tryCatch(hcobject[["global_settings"]][["voi"]], error = function(e) NULL)
+    voi <- tryCatch(
+        hcobject[["global_settings"]][["voi"]],
+        error = function(e) NULL
+    )
     data_list <- hcobject[["data"]]
     out <- base::rep(NA_character_, base::length(cols))
     metadata_found_anywhere <- FALSE
@@ -351,7 +443,9 @@
         }
         if (base::length(candidate_layer_ids) == 0 &&
             !base::is.null(parsed_layer_suffix)) {
-            parsed_layer <- base::as.character(parsed_layer_suffix$layer_name[[i]])
+            parsed_layer <- base::as.character(
+                parsed_layer_suffix$layer_name[[i]]
+            )
             if (!base::is.na(parsed_layer) && base::nzchar(parsed_layer)) {
                 candidate_layer_ids <- base::names(layer_map)[base::unname(layer_map) == parsed_layer]
             }
@@ -366,7 +460,9 @@
             meta$raw_condition[[i]],
             if (!base::is.null(parsed_layer_suffix)) parsed_layer_suffix$prefix[[i]] else NA_character_
         )))
-        condition_candidates <- condition_candidates[!base::is.na(condition_candidates)]
+        condition_candidates <- condition_candidates[!base::is.na(
+            condition_candidates
+        )]
 
         values_i <- base::character()
         for (lid in candidate_layer_ids) {
@@ -374,7 +470,11 @@
             if (base::is.null(anno_df)) {
                 layer_pos <- base::match(lid, layer_ids)
                 if (!base::is.na(layer_pos)) {
-                    anno_df <- data_list[[base::paste0("set", layer_pos, "_anno")]]
+                    anno_df <- data_list[[base::paste0(
+                        "set",
+                        layer_pos,
+                        "_anno"
+                    )]]
                 }
             }
             if (base::is.null(anno_df) || !base::is.data.frame(anno_df)) {
@@ -389,7 +489,10 @@
             if (!base::any(hit)) {
                 next
             }
-            values_i <- base::c(values_i, clean_chr(anno_df[[metadata_column]][hit]))
+            values_i <- base::c(
+                values_i,
+                clean_chr(anno_df[[metadata_column]][hit])
+            )
         }
 
         values_i <- base::unique(values_i[!base::is.na(values_i)])
@@ -397,10 +500,13 @@
             out[[i]] <- values_i[[1]]
         } else if (base::length(values_i) > 1) {
             stop(
-                "`column_gap_by = \"", metadata_column, "\"` maps heatmap column `",
+                "`column_gap_by = \"",
+                metadata_column,
+                "\"` maps heatmap column `",
                 cols[[i]], "` to multiple metadata values: ",
                 base::paste(values_i, collapse = ", "),
-                ". Use a metadata column that is constant within each heatmap column.",
+                ". Use a metadata column that is constant within each ",
+                "heatmap column.",
                 call. = FALSE
             )
         }
@@ -427,12 +533,14 @@
     out
 }
 
-.hc_heatmap_column_gap_spec <- function(hcobject,
-                                        cols,
-                                        cluster_columns = FALSE,
-                                        gap_mm = 0.6,
-                                        enabled = FALSE,
-                                        metadata_column = NULL) {
+.hc_heatmap_column_gap_spec <- function(
+    hcobject,
+    cols,
+    cluster_columns = FALSE,
+    gap_mm = 0.6,
+    enabled = FALSE,
+    metadata_column = NULL
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     cols <- base::as.character(cols)
     metadata_column <- if (base::is.null(metadata_column)) {
@@ -465,12 +573,14 @@
         return(empty_out)
     }
 
-    add_candidate <- function(store,
-                              keys,
-                              source,
-                              priority,
-                              show_titles = FALSE,
-                              allow_singleton_runs = FALSE) {
+    add_candidate <- function(
+        store,
+        keys,
+        source,
+        priority,
+        show_titles = FALSE,
+        allow_singleton_runs = FALSE
+    ) {
         keys <- base::as.character(keys)
         if (base::length(keys) != base::length(cols)) {
             return(store)
@@ -520,18 +630,53 @@
         )
     } else {
         meta <- .hc_gfc_column_display_metadata(hcobject, cols)
-        parsed_layer_suffix <- .hc_parse_heatmap_col_layer_suffix(hcobject, cols)
+        parsed_layer_suffix <- .hc_parse_heatmap_col_layer_suffix(
+            hcobject,
+            cols
+        )
 
         if (!base::is.null(parsed_layer_suffix)) {
-            candidates <- add_candidate(candidates, parsed_layer_suffix$prefix, "prefix_before_layer", 1L)
-            candidates <- add_candidate(candidates, parsed_layer_suffix$layer_name, "layer_suffix", 4L, show_titles = TRUE)
+            candidates <- add_candidate(
+                candidates,
+                parsed_layer_suffix$prefix,
+                "prefix_before_layer",
+                1L
+            )
+            candidates <- add_candidate(
+                candidates,
+                parsed_layer_suffix$layer_name,
+                "layer_suffix",
+                4L,
+                show_titles = TRUE
+            )
         }
-        if (base::is.data.frame(meta) && base::nrow(meta) == base::length(cols)) {
-            candidates <- add_candidate(candidates, meta$raw_condition, "raw_condition", 2L)
-            candidates <- add_candidate(candidates, meta$layer_name, "layer_name", 3L, show_titles = TRUE)
+        if (base::is.data.frame(meta) &&
+            base::nrow(meta) == base::length(cols)) {
+            candidates <- add_candidate(
+                candidates,
+                meta$raw_condition,
+                "raw_condition",
+                2L
+            )
+            candidates <- add_candidate(
+                candidates,
+                meta$layer_name,
+                "layer_name",
+                3L,
+                show_titles = TRUE
+            )
         }
-        generic_prefix <- ifelse(base::grepl("_", cols), base::sub("_[^_]+$", "", cols), NA_character_)
-        candidates <- add_candidate(candidates, generic_prefix, "prefix_before_last_underscore", 5L)
+        generic_prefix <- ifelse(
+            base::grepl("_", cols),
+            base::sub("_[^_]+$", "", cols),
+            NA_character_
+        )
+        candidates <- add_candidate(
+            candidates,
+            generic_prefix,
+            "prefix_before_last_underscore",
+            5L
+        )
     }
 
     if (base::length(candidates) == 0) {
@@ -567,7 +712,10 @@
             values = base::seq_len(slice_count),
             lengths = runs$lengths
         ))
-        split_ids <- base::factor(split_ids, levels = base::seq_len(slice_count))
+        split_ids <- base::factor(
+            split_ids,
+            levels = base::seq_len(slice_count)
+        )
     }
     gap_mm_use <- as.numeric(gap_mm[[1]])
     if (!base::is.finite(gap_mm_use) || gap_mm_use <= 0) {
@@ -585,9 +733,11 @@
     )
 }
 
-.hc_heatmap_add_column_gap_args <- function(hm_args,
-                                            column_gap_spec,
-                                            title_gp = NULL) {
+.hc_heatmap_add_column_gap_args <- function(
+    hm_args,
+    column_gap_spec,
+    title_gp = NULL
+) {
     if (base::is.null(hm_args) || !base::is.list(hm_args)) {
         return(hm_args)
     }
@@ -604,15 +754,19 @@
     hm_args$column_title <- column_gap_spec$slice_titles
     if (!base::is.null(title_gp) &&
         !base::is.null(column_gap_spec$slice_titles) &&
-        base::any(base::nzchar(base::as.character(column_gap_spec$slice_titles)))) {
+        base::any(
+            base::nzchar(base::as.character(column_gap_spec$slice_titles))
+        )) {
         hm_args$column_title_gp <- title_gp
     }
     hm_args
 }
 
-.hc_heatmap_ggplot_column_layout <- function(cols,
-                                             column_gap_spec = NULL,
-                                             default_cell_mm = 5) {
+.hc_heatmap_ggplot_column_layout <- function(
+    cols,
+    column_gap_spec = NULL,
+    default_cell_mm = 5
+) {
     cols <- base::as.character(cols)
     n_cols <- base::length(cols)
     if (n_cols == 0) {
@@ -663,7 +817,9 @@
         default_cell_mm <- 5
     }
     total_gap_mm <- .hc_first_numeric_value(column_gap_spec$total_gap_mm[[1]])
-    gap_mm_each <- if (base::is.finite(total_gap_mm) && (base::length(runs$lengths) > 1)) {
+    gap_mm_each <- if (base::is.finite(
+        total_gap_mm
+    ) && (base::length(runs$lengths) > 1)) {
         total_gap_mm / (base::length(runs$lengths) - 1L)
     } else {
         0.6
@@ -680,12 +836,19 @@
         pos_i <- cursor + base::seq.int(0, len_i - 1L)
         x[idx_start:idx_end] <- pos_i
         slice_centers[[i]] <- base::mean(pos_i)
-        cursor <- base::max(pos_i) + 1 + if (i < base::length(runs$lengths)) gap_units else 0
+        cursor <- base::max(pos_i) + 1 + if (i < base::length(
+            runs$lengths
+        )) {
+            gap_units
+        } else {
+            0
+        }
         idx_start <- idx_end + 1L
     }
 
     slice_titles <- column_gap_spec$slice_titles
-    if (base::is.null(slice_titles) || base::length(slice_titles) != base::length(runs$lengths)) {
+    if (base::is.null(slice_titles) ||
+        base::length(slice_titles) != base::length(runs$lengths)) {
         slice_titles <- base::as.character(runs$values)
     } else {
         slice_titles <- base::as.character(slice_titles)

@@ -48,14 +48,23 @@ hc_init <- function() {
 #' as.data.frame(hc_paths(hc))
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_set_paths <- function(hc, dir_count_data = FALSE, dir_annotation = FALSE, dir_reference_files = FALSE, dir_output) {
+hc_set_paths <- function(
+    hc,
+    dir_count_data = FALSE,
+    dir_annotation = FALSE,
+    dir_reference_files = FALSE,
+    dir_output
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
 
     dir_count_data <- .hc_normalize_path_value(dir_count_data, "dir_count_data")
     dir_annotation <- .hc_normalize_path_value(dir_annotation, "dir_annotation")
-    dir_reference_files <- .hc_normalize_path_value(dir_reference_files, "dir_reference_files")
+    dir_reference_files <- .hc_normalize_path_value(
+        dir_reference_files,
+        "dir_reference_files"
+    )
     dir_output <- .hc_normalize_path_value(dir_output, "dir_output")
 
     hc@config@paths <- S4Vectors::DataFrame(
@@ -96,30 +105,42 @@ hc_set_paths <- function(hc, dir_count_data = FALSE, dir_annotation = FALSE, dir
     if (!base::dir.exists(candidate)) {
         return(NULL)
     }
-    .hc_path_with_trailing_slash(base::normalizePath(candidate, winslash = "/", mustWork = TRUE))
+    .hc_path_with_trailing_slash(
+        base::normalizePath(candidate, winslash = "/", mustWork = TRUE)
+    )
 }
 
 #' Resolve hCoCena input/output directories for Docker or local projects
 #'
-#' @param project_root_hint Optional local project root to prioritize if it exists.
+#' @param project_root_hint Optional local project root to prioritize if it
+#'   exists.
 #'   If missing or not found, the current working directory is used.
-#' @param local_count_subdir Local count-data subfolder below `project_root_hint`.
-#' @param local_annotation_subdir Local annotation-data subfolder below `project_root_hint`.
-#' @param local_reference_subdir Local reference-files subfolder below `project_root_hint`.
+#' @param local_count_subdir Local count-data subfolder below
+#'   `project_root_hint`.
+#' @param local_annotation_subdir Local annotation-data subfolder below
+#'   `project_root_hint`.
+#' @param local_reference_subdir Local reference-files subfolder below
+#'   `project_root_hint`.
 #' @param local_output_subdir Local output subfolder below `project_root_hint`.
-#' @param docker_reference_dir Docker reference-files directory used to detect Docker mode.
+#' @param docker_reference_dir Docker reference-files directory used to detect
+#'   Docker mode.
 #' @param docker_count_dir Docker count-data directory.
 #' @param docker_annotation_dir Docker annotation-data directory.
 #' @param docker_output_dir Docker output directory.
-#' @param create_docker_dirs Boolean. If TRUE and Docker mode is detected, create the
+#' @param create_docker_dirs Boolean. If TRUE and Docker mode is detected,
+#'   create the
 #'   Docker directories when missing.
-#' @param fallback_count_data Fallback count-data directory string used outside Docker
+#' @param fallback_count_data Fallback count-data directory string used outside
+#'   Docker
 #'   when no local folder was detected.
-#' @param fallback_annotation Fallback annotation directory string used outside Docker
+#' @param fallback_annotation Fallback annotation directory string used outside
+#'   Docker
 #'   when no local folder was detected.
-#' @param fallback_reference_files Fallback reference-files directory string used outside
+#' @param fallback_reference_files Fallback reference-files directory string
+#'   used outside
 #'   Docker when no local folder was detected.
-#' @param fallback_output Fallback output directory string used outside Docker when no
+#' @param fallback_output Fallback output directory string used outside Docker
+#'   when no
 #'   local folder was detected.
 #' @examples
 #' root <- file.path(tempdir(), "hcocena-paths")
@@ -135,53 +156,101 @@ hc_set_paths <- function(hc, dir_count_data = FALSE, dir_annotation = FALSE, dir
 #'   `dir_annotation`, `dir_reference_files`, and `dir_output`.
 #' @export
 hc_resolve_paths <- function(
-  project_root_hint = NULL,
-  local_count_subdir = "count_data",
-  local_annotation_subdir = "annotation_data",
-  local_reference_subdir = "reference_files",
-  local_output_subdir = "output",
-  docker_reference_dir = "/home/rstudio/reference_files",
-  docker_count_dir = "/home/rstudio/count_data",
-  docker_annotation_dir = "/home/rstudio/annotation_data",
-  docker_output_dir = "/home/rstudio/output",
-  create_docker_dirs = TRUE,
-  fallback_count_data = "PATH_TO_FOLDER_THAT_HOLDS_YOUR_GENE_EXPRESSION_TABLES/",
-  fallback_annotation = "PATH_TO_FOLDER_THAT_HOLDS_YOUR_ANNOTATION_TABLES/",
-  fallback_reference_files = "PATH_TO_REFERENCE_FILES_FOLDER/",
-  fallback_output = "PATH_TO_FOLDER_WHERE_HCOCENA_SHOULD_SAVE_ALL_ANALYSIS_OUTPUTS/"
+    project_root_hint = NULL,
+    local_count_subdir = "count_data",
+    local_annotation_subdir = "annotation_data",
+    local_reference_subdir = "reference_files",
+    local_output_subdir = "output",
+    docker_reference_dir = "/home/rstudio/reference_files",
+    docker_count_dir = "/home/rstudio/count_data",
+    docker_annotation_dir = "/home/rstudio/annotation_data",
+    docker_output_dir = "/home/rstudio/output",
+    create_docker_dirs = TRUE,
+    fallback_count_data = "PATH_TO_FOLDER_THAT_HOLDS_YOUR_GENE_EXPRESSION_TABLES/",
+    fallback_annotation = "PATH_TO_FOLDER_THAT_HOLDS_YOUR_ANNOTATION_TABLES/",
+    fallback_reference_files = "PATH_TO_REFERENCE_FILES_FOLDER/",
+    fallback_output = "PATH_TO_FOLDER_WHERE_HCOCENA_SHOULD_SAVE_ALL_ANALYSIS_OUTPUTS/"
 ) {
-    project_root_hint <- .hc_scalar_or_null(project_root_hint, "project_root_hint")
-    local_count_subdir <- .hc_scalar_or_null(local_count_subdir, "local_count_subdir")
-    local_annotation_subdir <- .hc_scalar_or_null(local_annotation_subdir, "local_annotation_subdir")
-    local_reference_subdir <- .hc_scalar_or_null(local_reference_subdir, "local_reference_subdir")
-    local_output_subdir <- .hc_scalar_or_null(local_output_subdir, "local_output_subdir")
-    docker_reference_dir <- .hc_scalar_or_null(docker_reference_dir, "docker_reference_dir")
+    project_root_hint <- .hc_scalar_or_null(
+        project_root_hint,
+        "project_root_hint"
+    )
+    local_count_subdir <- .hc_scalar_or_null(
+        local_count_subdir,
+        "local_count_subdir"
+    )
+    local_annotation_subdir <- .hc_scalar_or_null(
+        local_annotation_subdir,
+        "local_annotation_subdir"
+    )
+    local_reference_subdir <- .hc_scalar_or_null(
+        local_reference_subdir,
+        "local_reference_subdir"
+    )
+    local_output_subdir <- .hc_scalar_or_null(
+        local_output_subdir,
+        "local_output_subdir"
+    )
+    docker_reference_dir <- .hc_scalar_or_null(
+        docker_reference_dir,
+        "docker_reference_dir"
+    )
     docker_count_dir <- .hc_scalar_or_null(docker_count_dir, "docker_count_dir")
-    docker_annotation_dir <- .hc_scalar_or_null(docker_annotation_dir, "docker_annotation_dir")
-    docker_output_dir <- .hc_scalar_or_null(docker_output_dir, "docker_output_dir")
-    fallback_count_data <- .hc_scalar_or_null(fallback_count_data, "fallback_count_data")
-    fallback_annotation <- .hc_scalar_or_null(fallback_annotation, "fallback_annotation")
-    fallback_reference_files <- .hc_scalar_or_null(fallback_reference_files, "fallback_reference_files")
+    docker_annotation_dir <- .hc_scalar_or_null(
+        docker_annotation_dir,
+        "docker_annotation_dir"
+    )
+    docker_output_dir <- .hc_scalar_or_null(
+        docker_output_dir,
+        "docker_output_dir"
+    )
+    fallback_count_data <- .hc_scalar_or_null(
+        fallback_count_data,
+        "fallback_count_data"
+    )
+    fallback_annotation <- .hc_scalar_or_null(
+        fallback_annotation,
+        "fallback_annotation"
+    )
+    fallback_reference_files <- .hc_scalar_or_null(
+        fallback_reference_files,
+        "fallback_reference_files"
+    )
     fallback_output <- .hc_scalar_or_null(fallback_output, "fallback_output")
 
-    docker_mode <- !is.null(docker_reference_dir) && base::dir.exists(docker_reference_dir)
+    docker_mode <- !is.null(
+        docker_reference_dir
+    ) && base::dir.exists(docker_reference_dir)
     if (isTRUE(docker_mode) && isTRUE(create_docker_dirs)) {
-        for (x in base::c(docker_count_dir, docker_annotation_dir, docker_reference_dir, docker_output_dir)) {
+        for (x in base::c(
+            docker_count_dir,
+            docker_annotation_dir,
+            docker_reference_dir,
+            docker_output_dir
+        )) {
             if (!is.null(x) && base::nzchar(x)) {
                 base::dir.create(x, recursive = TRUE, showWarnings = FALSE)
             }
         }
     }
 
-    project_root <- if (!is.null(project_root_hint) && base::dir.exists(project_root_hint)) {
+    project_root <- if (!is.null(
+        project_root_hint
+    ) && base::dir.exists(project_root_hint)) {
         base::normalizePath(project_root_hint, winslash = "/", mustWork = TRUE)
     } else {
         base::normalizePath(".", winslash = "/", mustWork = TRUE)
     }
 
     local_count_dir <- .hc_find_local_dir(project_root, local_count_subdir)
-    local_annotation_dir <- .hc_find_local_dir(project_root, local_annotation_subdir)
-    local_reference_dir <- .hc_find_local_dir(project_root, local_reference_subdir)
+    local_annotation_dir <- .hc_find_local_dir(
+        project_root,
+        local_annotation_subdir
+    )
+    local_reference_dir <- .hc_find_local_dir(
+        project_root,
+        local_reference_subdir
+    )
     local_output_dir <- .hc_find_local_dir(project_root, local_output_subdir)
 
     dir_count_data <- if (!is.null(local_count_dir)) {
@@ -231,7 +300,8 @@ hc_resolve_paths <- function(
 #' @param hc A `HCoCenaExperiment`.
 #' @param dir_count_data Optional explicit override for count-data directory.
 #' @param dir_annotation Optional explicit override for annotation directory.
-#' @param dir_reference_files Optional explicit override for reference-files directory.
+#' @param dir_reference_files Optional explicit override for reference-files
+#'   directory.
 #' @param dir_output Optional explicit override for output directory.
 #' @inheritParams hc_resolve_paths
 #' @examples
@@ -249,25 +319,25 @@ hc_resolve_paths <- function(
 #' @return Updated `HCoCenaExperiment`.
 #' @export
 hc_auto_set_paths <- function(
-  hc,
-  project_root_hint = NULL,
-  local_count_subdir = "count_data",
-  local_annotation_subdir = "annotation_data",
-  local_reference_subdir = "reference_files",
-  local_output_subdir = "output",
-  docker_reference_dir = "/home/rstudio/reference_files",
-  docker_count_dir = "/home/rstudio/count_data",
-  docker_annotation_dir = "/home/rstudio/annotation_data",
-  docker_output_dir = "/home/rstudio/output",
-  create_docker_dirs = TRUE,
-  fallback_count_data = "PATH_TO_FOLDER_THAT_HOLDS_YOUR_GENE_EXPRESSION_TABLES/",
-  fallback_annotation = "PATH_TO_FOLDER_THAT_HOLDS_YOUR_ANNOTATION_TABLES/",
-  fallback_reference_files = "PATH_TO_REFERENCE_FILES_FOLDER/",
-  fallback_output = "PATH_TO_FOLDER_WHERE_HCOCENA_SHOULD_SAVE_ALL_ANALYSIS_OUTPUTS/",
-  dir_count_data = NULL,
-  dir_annotation = NULL,
-  dir_reference_files = NULL,
-  dir_output = NULL
+    hc,
+    project_root_hint = NULL,
+    local_count_subdir = "count_data",
+    local_annotation_subdir = "annotation_data",
+    local_reference_subdir = "reference_files",
+    local_output_subdir = "output",
+    docker_reference_dir = "/home/rstudio/reference_files",
+    docker_count_dir = "/home/rstudio/count_data",
+    docker_annotation_dir = "/home/rstudio/annotation_data",
+    docker_output_dir = "/home/rstudio/output",
+    create_docker_dirs = TRUE,
+    fallback_count_data = "PATH_TO_FOLDER_THAT_HOLDS_YOUR_GENE_EXPRESSION_TABLES/",
+    fallback_annotation = "PATH_TO_FOLDER_THAT_HOLDS_YOUR_ANNOTATION_TABLES/",
+    fallback_reference_files = "PATH_TO_REFERENCE_FILES_FOLDER/",
+    fallback_output = "PATH_TO_FOLDER_WHERE_HCOCENA_SHOULD_SAVE_ALL_ANALYSIS_OUTPUTS/",
+    dir_count_data = NULL,
+    dir_annotation = NULL,
+    dir_reference_files = NULL,
+    dir_output = NULL
 ) {
     resolved <- hc_resolve_paths(
         project_root_hint = project_root_hint,
@@ -383,14 +453,23 @@ hc_auto_set_paths <- function(
 #' as.data.frame(hc_layer_settings(hc))
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col = NULL) {
+hc_define_layers <- function(
+    hc,
+    data_sets = list(),
+    assay = 1L,
+    gene_symbol_col = NULL
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
     if (methods::is(data_sets, "MultiAssayExperiment")) {
         return(.hc_define_layers_from_objects(
             hc,
-            tables = .hc_tables_from_mae(data_sets, assay = assay, gene_symbol_col = gene_symbol_col),
+            tables = .hc_tables_from_mae(
+                data_sets,
+                assay = assay,
+                gene_symbol_col = gene_symbol_col
+            ),
             source = "MultiAssayExperiment"
         ))
     }
@@ -400,27 +479,47 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
         return(hc)
     }
     if (!is.list(data_sets)) {
-        stop("`data_sets` must be a MultiAssayExperiment or a named list of layers.", call. = FALSE)
+        stop(
+            "`data_sets` must be a MultiAssayExperiment or a named list ",
+            "of layers.",
+            call. = FALSE
+        )
     }
 
     layer_names <- names(data_sets)
     if (is.null(layer_names) || any(!nzchar(layer_names))) {
-        stop("`data_sets` must be a named list (the names are the layer names).", call. = FALSE)
+        stop(
+            "`data_sets` must be a named list (the names are the layer names).",
+            call. = FALSE
+        )
     }
 
     is_file_pair <- vapply(data_sets, is.character, logical(1))
     if (!all(is_file_pair)) {
         if (any(is_file_pair)) {
             stop(
-                "Mix of file names and objects in `data_sets`. Give all layers as objects ",
-                "(SummarizedExperiment or list(counts, annotation)) or all as file-name pairs.",
+                "Mix of file names and objects in `data_sets`. Give all ",
+                "layers as objects ",
+                "(SummarizedExperiment or list(counts, annotation)) or all ",
+                "as file-name pairs.",
                 call. = FALSE
             )
         }
         tables <- stats::setNames(lapply(layer_names, function(nm) {
-            .hc_tables_from_layer_object(data_sets[[nm]], nm, assay = assay, gene_symbol_col = gene_symbol_col)
+            .hc_tables_from_layer_object(
+                data_sets[[nm]],
+                nm,
+                assay = assay,
+                gene_symbol_col = gene_symbol_col
+            )
         }), layer_names)
-        return(.hc_define_layers_from_objects(hc, tables = tables, source = "object"))
+        return(
+            .hc_define_layers_from_objects(
+                hc,
+                tables = tables,
+                source = "object"
+            )
+        )
     }
 
     rows <- vector("list", length(data_sets))
@@ -429,8 +528,10 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
         if (length(pair) != 2 || any(is.na(pair)) || any(!nzchar(pair))) {
             stop(
                 "Layer `", layer_names[[i]], "` must be a pair of file names: ",
-                "c(count_file, annotation_file). To use objects in your session, pass the ",
-                "objects themselves (a SummarizedExperiment or list(counts, annotation)).",
+                "c(count_file, annotation_file). To use objects in your ",
+                "session, pass the ",
+                "objects themselves (a SummarizedExperiment or list(counts, ",
+                "annotation)).",
                 call. = FALSE
             )
         }
@@ -450,15 +551,31 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
 .hc_object_source_marker <- "<object>"
 
 .hc_layers_are_objects <- function(layer_cfg) {
-    base::nrow(layer_cfg) > 0 && "count_source" %in% base::colnames(layer_cfg) &&
-        base::all(base::startsWith(base::as.character(layer_cfg$count_source), "<"))
+    base::nrow(
+        layer_cfg
+    ) > 0 && "count_source" %in% base::colnames(layer_cfg) &&
+        base::all(
+            base::startsWith(base::as.character(layer_cfg$count_source), "<")
+        )
 }
 
 #' Expression table and annotation of one layer given as an object
 #' @noRd
-.hc_tables_from_layer_object <- function(x, layer_name, assay = 1L, gene_symbol_col = NULL) {
+.hc_tables_from_layer_object <- function(
+    x,
+    layer_name,
+    assay = 1L,
+    gene_symbol_col = NULL
+) {
     if (methods::is(x, "SummarizedExperiment")) {
-        return(.hc_tables_from_se(x, layer_name, assay = assay, gene_symbol_col = gene_symbol_col))
+        return(
+            .hc_tables_from_se(
+                x,
+                layer_name,
+                assay = assay,
+                gene_symbol_col = gene_symbol_col
+            )
+        )
     }
     if (base::is.list(x) && !base::is.data.frame(x) && base::length(x) == 2) {
         counts <- x[[1]]
@@ -467,13 +584,23 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
             (base::is.data.frame(anno) || methods::is(anno, "DataFrame"))) {
             if (methods::is(counts, "Matrix")) counts <- base::as.matrix(counts)
             return(list(
-                counts = .hc_normalize_count_object(counts, layer_name, gene_symbol_col = gene_symbol_col),
-                anno = .hc_normalize_anno_object(base::as.data.frame(anno), layer_name)
+                counts = .hc_normalize_count_object(
+                    counts,
+                    layer_name,
+                    gene_symbol_col = gene_symbol_col
+                ),
+                anno = .hc_normalize_anno_object(
+                    base::as.data.frame(anno),
+                    layer_name
+                )
             ))
         }
     }
     stop(
-        "Layer `", layer_name, "` must be a SummarizedExperiment, a list(counts, annotation) ",
+        "Layer `",
+        layer_name,
+        "` must be a SummarizedExperiment, a list(counts, ",
+        "annotation) ",
         "of tables, or a pair of file names.",
         call. = FALSE
     )
@@ -481,47 +608,84 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
 
 #' Expression table and annotation from a SummarizedExperiment
 #' @noRd
-.hc_tables_from_se <- function(se, layer_name, assay = 1L, gene_symbol_col = NULL) {
+.hc_tables_from_se <- function(
+    se,
+    layer_name,
+    assay = 1L,
+    gene_symbol_col = NULL
+) {
     n_assays <- base::length(SummarizedExperiment::assays(se))
     if (n_assays == 0) {
         stop("Layer `", layer_name, "` has no assay.", call. = FALSE)
     }
-    if (base::is.character(assay) && !(assay %in% SummarizedExperiment::assayNames(se))) {
+    if (base::is.character(assay) &&
+        !(assay %in% SummarizedExperiment::assayNames(se))) {
         stop(
             "Layer `", layer_name, "` has no assay `", assay, "`; available: ",
-            base::paste(SummarizedExperiment::assayNames(se), collapse = ", "), ".",
+            base::paste(
+                SummarizedExperiment::assayNames(se),
+                collapse = ", "
+            ), ".",
             call. = FALSE
         )
     }
     if (base::is.numeric(assay) && (assay < 1 || assay > n_assays)) {
-        stop("Layer `", layer_name, "` has ", n_assays, " assay(s); `assay = ", assay, "` is out of range.",
+        stop("Layer `",
+            layer_name,
+            "` has ",
+            n_assays,
+            " assay(s); `assay = ",
+            assay,
+            "` is out of range.",
             call. = FALSE
         )
     }
-    mat <- base::as.matrix(SummarizedExperiment::assay(se, assay, withDimnames = TRUE))
+    mat <- base::as.matrix(
+        SummarizedExperiment::assay(se, assay, withDimnames = TRUE)
+    )
     if (base::is.null(base::colnames(mat))) {
-        stop("Layer `", layer_name, "` has no sample names (colnames).", call. = FALSE)
+        stop(
+            "Layer `",
+            layer_name,
+            "` has no sample names (colnames).",
+            call. = FALSE
+        )
     }
-    counts <- base::as.data.frame(mat, stringsAsFactors = FALSE, check.names = FALSE)
+    counts <- base::as.data.frame(
+        mat,
+        stringsAsFactors = FALSE,
+        check.names = FALSE
+    )
     if (!base::is.null(gene_symbol_col)) {
         rd <- SummarizedExperiment::rowData(se)
         if (!(gene_symbol_col %in% base::colnames(rd))) {
-            stop("Layer `", layer_name, "`: `gene_symbol_col = \"", gene_symbol_col,
+            stop("Layer `",
+                layer_name,
+                "`: `gene_symbol_col = \"",
+                gene_symbol_col,
                 "\"` is not a column of rowData().",
                 call. = FALSE
             )
         }
         counts[[gene_symbol_col]] <- base::as.character(rd[[gene_symbol_col]])
     }
-    anno <- base::as.data.frame(SummarizedExperiment::colData(se), optional = TRUE)
+    anno <- base::as.data.frame(
+        SummarizedExperiment::colData(se),
+        optional = TRUE
+    )
     base::rownames(anno) <- base::colnames(se)
     list(
-        counts = .hc_normalize_count_object(counts, layer_name, gene_symbol_col = gene_symbol_col),
+        counts = .hc_normalize_count_object(
+            counts,
+            layer_name,
+            gene_symbol_col = gene_symbol_col
+        ),
         anno = .hc_normalize_anno_object(anno, layer_name)
     )
 }
 
-#' Expression tables and annotations of all experiments of a MultiAssayExperiment
+#' Expression tables and annotations of all experiments of a
+#' MultiAssayExperiment
 #' @noRd
 .hc_tables_from_mae <- function(mae, assay = 1L, gene_symbol_col = NULL) {
     exps <- MultiAssayExperiment::experiments(mae)
@@ -530,28 +694,51 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
     }
     nms <- base::names(exps)
     smap <- base::as.data.frame(MultiAssayExperiment::sampleMap(mae))
-    primary_cd <- base::as.data.frame(MultiAssayExperiment::colData(mae), optional = TRUE)
+    primary_cd <- base::as.data.frame(
+        MultiAssayExperiment::colData(mae),
+        optional = TRUE
+    )
     stats::setNames(base::lapply(nms, function(nm) {
         x <- exps[[nm]]
         if (!methods::is(x, "SummarizedExperiment")) {
-            x <- SummarizedExperiment::SummarizedExperiment(assays = list(expr = base::as.matrix(x)))
+            x <- SummarizedExperiment::SummarizedExperiment(
+                assays = list(expr = base::as.matrix(x))
+            )
         }
         if (base::ncol(x) == 0) {
             stop(
-                "Experiment `", nm, "` of the MultiAssayExperiment has no samples; ",
+                "Experiment `",
+                nm,
+                "` of the MultiAssayExperiment has no samples; ",
                 "check that its samples are in colData() and sampleMap().",
                 call. = FALSE
             )
         }
         map <- smap[base::as.character(smap$assay) == nm, , drop = FALSE]
-        primary <- base::as.character(map$primary[base::match(base::colnames(x), map$colname)])
+        primary <- base::as.character(
+            map$primary[base::match(base::colnames(x), map$colname)]
+        )
         cd <- primary_cd[primary, , drop = FALSE]
-        own <- base::as.data.frame(SummarizedExperiment::colData(x), optional = TRUE)
-        own <- own[, base::setdiff(base::colnames(own), base::colnames(cd)), drop = FALSE]
+        own <- base::as.data.frame(
+            SummarizedExperiment::colData(x),
+            optional = TRUE
+        )
+        own <- own[, base::setdiff(
+            base::colnames(own),
+            base::colnames(cd)
+        ), drop = FALSE]
         cd <- if (base::ncol(own) > 0) base::cbind(cd, own) else cd
         base::rownames(cd) <- base::colnames(x)
-        SummarizedExperiment::colData(x) <- S4Vectors::DataFrame(cd, check.names = FALSE)
-        .hc_tables_from_se(x, nm, assay = assay, gene_symbol_col = gene_symbol_col)
+        SummarizedExperiment::colData(x) <- S4Vectors::DataFrame(
+            cd,
+            check.names = FALSE
+        )
+        .hc_tables_from_se(
+            x,
+            nm,
+            assay = assay,
+            gene_symbol_col = gene_symbol_col
+        )
     }), nms)
 }
 
@@ -588,7 +775,11 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
         !base::identical(out_dir, "FALSE")
 }
 
-.hc_auto_prepare_output <- function(hc, create_output_dir = TRUE, project_folder = NULL) {
+.hc_auto_prepare_output <- function(
+    hc,
+    create_output_dir = TRUE,
+    project_folder = NULL
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -601,7 +792,8 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
     save_folder <- project_folder
     if (is.null(save_folder)) {
         global_cfg <- hc@config@global
-        if (base::nrow(global_cfg) > 0 && "save_folder" %in% base::colnames(global_cfg)) {
+        if (base::nrow(global_cfg) > 0 &&
+            "save_folder" %in% base::colnames(global_cfg)) {
             current <- as.character(global_cfg$save_folder[[1]])
             if (base::length(current) == 1 && !base::is.na(current)) {
                 save_folder <- current
@@ -609,7 +801,9 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
         }
     }
 
-    if (is.null(save_folder) || base::length(save_folder) == 0 || base::is.na(save_folder)) {
+    if (is.null(save_folder) ||
+        base::length(save_folder) == 0 ||
+        base::is.na(save_folder)) {
         save_folder <- ""
     }
     save_folder <- as.character(save_folder[[1]])
@@ -622,9 +816,16 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
 }
 
 .hc_normalize_layer_source <- function(src, kind, layer_idx) {
-    if (!base::is.character(src) || base::length(src) != 1 || base::is.na(src) || !base::nzchar(src)) {
+    if (!base::is.character(src) ||
+        base::length(src) != 1 ||
+        base::is.na(src) ||
+        !base::nzchar(src)) {
         stop(
-            "Layer ", layer_idx, ": ", kind, " source must be a single file name."
+            "Layer ",
+            layer_idx,
+            ": ",
+            kind,
+            " source must be a single file name."
         )
     }
     base::as.character(src)
@@ -644,23 +845,46 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
     base::file.path(base::as.character(dir_path), source_name)
 }
 
-.hc_normalize_count_object <- function(obj, source_name, gene_symbol_col = NULL) {
+.hc_normalize_count_object <- function(
+    obj,
+    source_name,
+    gene_symbol_col = NULL
+) {
     if (base::is.matrix(obj)) {
-        obj <- base::as.data.frame(obj, stringsAsFactors = FALSE, check.names = FALSE)
+        obj <- base::as.data.frame(
+            obj,
+            stringsAsFactors = FALSE,
+            check.names = FALSE
+        )
     }
     if (!base::is.data.frame(obj)) {
-        stop("Count source `", source_name, "` exists but is not a data.frame or matrix.")
+        stop(
+            "Count source `",
+            source_name,
+            "` exists but is not a data.frame or matrix."
+        )
     }
-    obj <- base::as.data.frame(obj, stringsAsFactors = FALSE, check.names = FALSE)
+    obj <- base::as.data.frame(
+        obj,
+        stringsAsFactors = FALSE,
+        check.names = FALSE
+    )
 
-    if (!base::is.null(gene_symbol_col) && gene_symbol_col %in% base::colnames(obj)) {
-        obj <- make_rownames_unique(counts = obj, gene_symbol_col = gene_symbol_col)
+    if (!base::is.null(gene_symbol_col) &&
+        gene_symbol_col %in% base::colnames(obj)) {
+        obj <- make_rownames_unique(
+            counts = obj,
+            gene_symbol_col = gene_symbol_col
+        )
     } else {
-        if (base::is.null(base::rownames(obj)) || base::any(!base::nzchar(base::rownames(obj)))) {
+        if (base::is.null(base::rownames(obj)) ||
+            base::any(!base::nzchar(base::rownames(obj)))) {
             stop(
                 "Count object `", source_name, "` has no usable rownames.\n",
-                "Provide `gene_symbol_col` (matching a column in the count object) ",
-                "or set rownames to gene symbols before calling `hc_read_data()`."
+                "Provide `gene_symbol_col` (matching a column in the count ",
+                "object) ",
+                "or set rownames to gene symbols before calling ",
+                "`hc_read_data()`."
             )
         }
         numeric_cols <- base::vapply(obj, base::is.numeric, logical(1))
@@ -668,7 +892,11 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
             obj <- obj[, numeric_cols, drop = FALSE]
         }
         if (base::ncol(obj) == 0) {
-            stop("Count object `", source_name, "` has no numeric sample columns.")
+            stop(
+                "Count object `",
+                source_name,
+                "` has no numeric sample columns."
+            )
         }
     }
 
@@ -677,20 +905,34 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
 
 .hc_normalize_anno_object <- function(obj, source_name, sample_col = NULL) {
     if (base::is.matrix(obj)) {
-        obj <- base::as.data.frame(obj, stringsAsFactors = FALSE, check.names = FALSE)
+        obj <- base::as.data.frame(
+            obj,
+            stringsAsFactors = FALSE,
+            check.names = FALSE
+        )
     }
     if (!base::is.data.frame(obj)) {
-        stop("Annotation source `", source_name, "` exists but is not a data.frame or matrix.")
+        stop(
+            "Annotation source `",
+            source_name,
+            "` exists but is not a data.frame or matrix."
+        )
     }
-    obj <- base::as.data.frame(obj, stringsAsFactors = FALSE, check.names = FALSE)
+    obj <- base::as.data.frame(
+        obj,
+        stringsAsFactors = FALSE,
+        check.names = FALSE
+    )
 
     if (!base::is.null(sample_col) && sample_col %in% base::colnames(obj)) {
         base::rownames(obj) <- base::as.character(obj[[sample_col]])
     }
-    if (base::is.null(base::rownames(obj)) || base::any(!base::nzchar(base::rownames(obj)))) {
+    if (base::is.null(base::rownames(obj)) ||
+        base::any(!base::nzchar(base::rownames(obj)))) {
         stop(
             "Annotation object `", source_name, "` has no usable rownames.\n",
-            "Provide `sample_col` (matching a column in the annotation object) ",
+            "Provide `sample_col` (matching a column in the annotation ",
+            "object) ",
             "or set rownames to sample IDs before calling `hc_read_data()`."
         )
     }
@@ -699,11 +941,13 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
     obj
 }
 
-.hc_load_count_source <- function(source_name,
-                                  dir_count_data,
-                                  gene_symbol_col,
-                                  count_has_rn,
-                                  sep_counts) {
+.hc_load_count_source <- function(
+    source_name,
+    dir_count_data,
+    gene_symbol_col,
+    count_has_rn,
+    sep_counts
+) {
     if (base::is.null(gene_symbol_col)) {
         stop("You must provide the 'gene_symbol_col' parameter.")
     }
@@ -712,7 +956,8 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
     if (!base::file.exists(count_file)) {
         stop(
             "Count file `", count_file, "` does not exist.\n",
-            "To use a table or SummarizedExperiment from your session, pass the object ",
+            "To use a table or SummarizedExperiment from your session, ",
+            "pass the object ",
             "itself to `hc_define_layers()`."
         )
     }
@@ -725,11 +970,13 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
     )
 }
 
-.hc_load_anno_source <- function(source_name,
-                                 dir_annotation,
-                                 sample_col,
-                                 anno_has_rn,
-                                 sep_anno) {
+.hc_load_anno_source <- function(
+    source_name,
+    dir_annotation,
+    sample_col,
+    anno_has_rn,
+    sep_anno
+) {
     if (base::is.null(sample_col)) {
         stop("You must provide the 'sample_col' parameter.")
     }
@@ -738,7 +985,8 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
     if (!base::file.exists(anno_file)) {
         stop(
             "Annotation file `", anno_file, "` does not exist.\n",
-            "To use a table or SummarizedExperiment from your session, pass the object ",
+            "To use a table or SummarizedExperiment from your session, ",
+            "pass the object ",
             "itself to `hc_define_layers()`."
         )
     }
@@ -751,16 +999,18 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
     )
 }
 
-.hc_read_data_impl <- function(hc,
-                               sep_counts = "\t",
-                               sep_anno = "\t",
-                               gene_symbol_col = NULL,
-                               sample_col = NULL,
-                               count_has_rn = TRUE,
-                               anno_has_rn = TRUE,
-                               auto_setup_output = TRUE,
-                               create_output_dir = TRUE,
-                               project_folder = NULL) {
+.hc_read_data_impl <- function(
+    hc,
+    sep_counts = "\t",
+    sep_anno = "\t",
+    gene_symbol_col = NULL,
+    sample_col = NULL,
+    count_has_rn = TRUE,
+    anno_has_rn = TRUE,
+    auto_setup_output = TRUE,
+    create_output_dir = TRUE,
+    project_folder = NULL
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -775,19 +1025,33 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
     layer_cfg <- hc@config@layer
     required_cols <- c("layer_id", "count_source", "annotation_source")
     if (!(base::nrow(layer_cfg) > 0 && base::all(required_cols %in% base::colnames(layer_cfg)))) {
-        stop("No valid layers found. Run `hc_define_layers()` before `hc_read_data()`.")
+        stop(
+            "No valid layers found. Run `hc_define_layers()` before ",
+            "`hc_read_data()`."
+        )
     }
 
     if (.hc_layers_are_objects(layer_cfg)) {
-        message("The layers were given as objects and are already loaded; nothing to read.")
+        message(
+            "The layers were given as objects and are already loaded; ",
+            "nothing to read."
+        )
         return(hc)
     }
 
     paths <- .hc_row_to_list(hc@config@paths)
     tables <- list()
     for (i in base::seq_len(base::nrow(layer_cfg))) {
-        count_source <- .hc_normalize_layer_source(layer_cfg$count_source[[i]], "count", i)
-        anno_source <- .hc_normalize_layer_source(layer_cfg$annotation_source[[i]], "annotation", i)
+        count_source <- .hc_normalize_layer_source(
+            layer_cfg$count_source[[i]],
+            "count",
+            i
+        )
+        anno_source <- .hc_normalize_layer_source(
+            layer_cfg$annotation_source[[i]],
+            "annotation",
+            i
+        )
         tables[[i]] <- list(
             counts = .hc_load_count_source(
                 source_name = count_source,
@@ -827,25 +1091,45 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
         var.df <- rank_variance(counts)
         if (base::all(base::is.na(var.df$variance))) {
             stop(
-                "Count data for layer ", i, " contains no valid numeric expression values after preprocessing."
+                "Count data for layer ",
+                i,
+                " contains no valid numeric expression values after ",
+                "preprocessing."
             )
         }
-        zero_var <- var.df$gene[!base::is.na(var.df$variance) & var.df$variance == 0]
+        zero_var <- var.df$gene[!base::is.na(
+            var.df$variance
+        ) & var.df$variance == 0]
         if (base::length(zero_var) > 0) {
             message("Detected genes with 0 variance in dataset ", i, ".")
-            counts <- counts[!(base::rownames(counts) %in% zero_var), , drop = FALSE]
-            message(base::length(zero_var), " gene(s) were removed from dataset ", i, ".")
+            counts <- counts[!(base::rownames(
+                counts
+            ) %in% zero_var), , drop = FALSE]
+            message(
+                base::length(zero_var),
+                " gene(s) were removed from dataset ",
+                i,
+                "."
+            )
         }
 
         if (!base::ncol(counts) == base::nrow(anno)) {
             stop(
-                "The count table has ", base::ncol(counts), " columns but the annotation has ",
-                base::nrow(anno), " rows. These values are required to be the same since they\n",
-                "                 should correspond to the number of samples. THE LOADING OF THE DATA WILL BE TERMINATED."
+                "The count table has ",
+                base::ncol(counts),
+                " columns but the annotation has ",
+                base::nrow(anno),
+                " rows. These values are required to be the same since they\n",
+                "                 should correspond to the number of ",
+                "samples. THE LOADING OF THE DATA WILL BE TERMINATED."
             )
         }
         if (!base::all(base::as.character(base::colnames(counts)) %in% base::as.character(base::rownames(anno)))) {
-            stop("The column names of the count file do not all match the rownames of the annotation. Please make sure they contain the same samples.")
+            stop(
+                "The column names of the count file do not all match the ",
+                "rownames of the annotation. Please make sure they contain ",
+                "the same samples."
+            )
         }
         anno <- anno[base::colnames(counts), , drop = FALSE]
 
@@ -856,8 +1140,8 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
     previous <- tryCatch(.hc_assay_fingerprint(hc), error = function(e) NULL)
     hc@mae <- .hc_build_mae(list(data = data), layer_cfg)
     methods::validObject(hc)
-    # Same gene ids with different values still passes validation, so compare the
-    # contents rather than the shape.
+    # Same gene ids with different values still passes validation, so compare
+    # the contents rather than the shape.
     if (!identical(previous, tryCatch(.hc_assay_fingerprint(hc), error = function(e) NULL))) {
         hc <- .hc_invalidate_from(hc, from = "data")
     }
@@ -866,8 +1150,10 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
 #
 #' Function To Read All Count And Annotation Files
 #'
-#' The function loads the count and annotation data for each layer and saves it in the hCoCena-Object's "data" slot.
-#' Genes with a variance of 0 will be automatically be excluded from the analysis.
+#' The function loads the count and annotation data for each layer and saves it
+#' in the hCoCena-Object's "data" slot.
+#' Genes with a variance of 0 will be automatically be excluded from the
+#' analysis.
 #' @param hc A `HCoCenaExperiment`.
 #' @param auto_setup_output Boolean. If `TRUE`, run `hc_check_dirs()` and
 #'   initialize the save folder before reading data (if `dir_output` is set).
@@ -915,23 +1201,32 @@ hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col
 #' )
 #' names(MultiAssayExperiment::experiments(hc_mae(hc)))
 #' @return Updated `HCoCenaExperiment`.
-#' @param sep_counts The separator of the count files. Default is tab separated files. Ignore when loading data from objects instead of files.
-#' @param sep_anno The separator of the annotation files. Default is tab separated files. Ignore when loading data from objects instead of files.
-#' @param gene_symbol_col A String. Name of the column that contains the gene symbols. Ignore when loading data from objects instead of files.
-#' @param sample_col A String. Name of the column that contains the sample IDs. Ignore when loading data from objects instead of files.
-#' @param count_has_rn A Boolean. Whether or not the count file has rownames. Default is TRUE. Ignore when loading data from objects instead of files.
-#' @param anno_has_rn A Boolean. Whether or not the annotation file has rownames. Default is TRUE. Ignore when loading data from objects instead of files.
+#' @param sep_counts The separator of the count files. Default is tab separated
+#'   files. Ignore when loading data from objects instead of files.
+#' @param sep_anno The separator of the annotation files. Default is tab
+#'   separated files. Ignore when loading data from objects instead of files.
+#' @param gene_symbol_col A String. Name of the column that contains the gene
+#'   symbols. Ignore when loading data from objects instead of files.
+#' @param sample_col A String. Name of the column that contains the sample IDs.
+#'   Ignore when loading data from objects instead of files.
+#' @param count_has_rn A Boolean. Whether or not the count file has rownames.
+#'   Default is TRUE. Ignore when loading data from objects instead of files.
+#' @param anno_has_rn A Boolean. Whether or not the annotation file has
+#'   rownames. Default is TRUE. Ignore when loading data from objects instead of
+#'   files.
 #' @export
-hc_read_data <- function(hc,
-                         sep_counts = "\t",
-                         sep_anno = "\t",
-                         gene_symbol_col = NULL,
-                         sample_col = NULL,
-                         count_has_rn = TRUE,
-                         anno_has_rn = TRUE,
-                         auto_setup_output = TRUE,
-                         create_output_dir = TRUE,
-                         project_folder = NULL) {
+hc_read_data <- function(
+    hc,
+    sep_counts = "\t",
+    sep_anno = "\t",
+    gene_symbol_col = NULL,
+    sample_col = NULL,
+    count_has_rn = TRUE,
+    anno_has_rn = TRUE,
+    auto_setup_output = TRUE,
+    create_output_dir = TRUE,
+    project_folder = NULL
+) {
     .hc_read_data_impl(
         hc = hc,
         sep_counts = sep_counts,
@@ -950,15 +1245,17 @@ hc_read_data <- function(hc,
 #'
 #' @noRd
 # Internal implementation shared by S4 and legacy entry points.
-.hc_set_global_settings_impl <- function(hc,
-                                         organism = "human",
-                                         control_keyword = "none",
-                                         variable_of_interest = "merged",
-                                         min_nodes_number_for_network = 50,
-                                         min_nodes_number_for_cluster = 50,
-                                         range_GFC = 2.0,
-                                         layout_algorithm = "layout_with_stress",
-                                         data_in_log = TRUE) {
+.hc_set_global_settings_impl <- function(
+    hc,
+    organism = "human",
+    control_keyword = "none",
+    variable_of_interest = "merged",
+    min_nodes_number_for_network = 50,
+    min_nodes_number_for_cluster = 50,
+    range_GFC = 2.0,
+    layout_algorithm = "layout_with_stress",
+    data_in_log = TRUE
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -967,8 +1264,11 @@ hc_read_data <- function(hc,
     if (layout_algorithm %in% c("layout_with_stress", "layout_with_sparse_stress") &&
         !requireNamespace("graphlayouts", quietly = TRUE)) {
         warning(
-            "Selected `layout_algorithm = '", layout_algorithm, "'`, but package `graphlayouts` is not installed.\n",
-            "Network plotting will fall back to `layout_with_fr` until `graphlayouts` is available.",
+            "Selected `layout_algorithm = '",
+            layout_algorithm,
+            "'`, but package `graphlayouts` is not installed.\n",
+            "Network plotting will fall back to `layout_with_fr` until ",
+            "`graphlayouts` is available.",
             call. = FALSE
         )
     }
@@ -990,7 +1290,8 @@ hc_read_data <- function(hc,
 #
 #' Define Global Settings
 #'
-#' Receives all settings that are globally valid, i.e., that are not dataset specific.
+#' Receives all settings that are globally valid, i.e., that are not dataset
+#' specific.
 #' @param hc A `HCoCenaExperiment`.
 #' @examples
 #' extdir <- paste0(
@@ -1032,30 +1333,51 @@ hc_read_data <- function(hc,
 #' )
 #' as.data.frame(hc_global_settings(hc))
 #' @return Updated `HCoCenaExperiment`.
-#' @param organism Specification of the organism needed for all TF-related analyses. Set to "human" for human data and "mouse" for mouse data. Currently, hCoCena only supports human and mouse data, however, all analysis steps not related to TFs can be applied to other organisms.
-#' @param control_keyword Either 'none' if no controls are present (only possible when analysing one single dataset) or a string contained in the control sample descriptor of all annotation files, e.g. "healthy".
-#'     The string must only be contained in the descriptor, e.g. "healthy" would work for "rhinovirusSetHealthy" and "influenzaSetHealthy", it does not have to match it perfectly.
-#' @param variable_of_interest The name of the column that mus be rpesent in all annotation files and which will be used for grouping samples, e.g., "condition"".
-#' @param min_nodes_number_for_network An integer. The minimum number of nodes in the subsequently created network that can define a graph component. Graph components with less nodes will be discarded. Default is 50.
-#' @param min_nodes_number_for_cluster An integer. The minimum number of nodes that constitute a module/cluster when detecting community structures in the network. Default is 50.
-#' @param range_GFC A float. Defines the maximum value the group fold changes (GFCs) can acquire, all values above this value or beneath its negative will be truncated. Default is 2.0.
-#' @param layout_algorithm Layout algorithm used for the network. Supported values are:
-#'  `"layout_with_stress"` (default), `"layout_with_sparse_stress"`, `"layout_with_fr"`,
+#' @param organism Specification of the organism needed for all TF-related
+#'   analyses. Set to "human" for human data and "mouse" for mouse data.
+#'   Currently, hCoCena only supports human and mouse data, however, all
+#'   analysis steps not related to TFs can be applied to other organisms.
+#' @param control_keyword Either 'none' if no controls are present (only
+#'   possible when analysing one single dataset) or a string contained in the
+#'   control sample descriptor of all annotation files, e.g. "healthy".
+#'     The string must only be contained in the descriptor, e.g. "healthy" would
+#'     work for "rhinovirusSetHealthy" and "influenzaSetHealthy", it does not
+#'     have to match it perfectly.
+#' @param variable_of_interest The name of the column that mus be rpesent in all
+#'   annotation files and which will be used for grouping samples, e.g.,
+#'   "condition"".
+#' @param min_nodes_number_for_network An integer. The minimum number of nodes
+#'   in the subsequently created network that can define a graph component.
+#'   Graph components with less nodes will be discarded. Default is 50.
+#' @param min_nodes_number_for_cluster An integer. The minimum number of nodes
+#'   that constitute a module/cluster when detecting community structures in the
+#'   network. Default is 50.
+#' @param range_GFC A float. Defines the maximum value the group fold changes
+#'   (GFCs) can acquire, all values above this value or beneath its negative
+#'   will be truncated. Default is 2.0.
+#' @param layout_algorithm Layout algorithm used for the network. Supported
+#'   values are:
+#'  `"layout_with_stress"` (default), `"layout_with_sparse_stress"`,
+#'  `"layout_with_fr"`,
 #'  `"layout_with_drl"`, `"layout_with_kk"` and `"cytoscape"`.
-#'  The stress-based layouts require the optional `graphlayouts` package and are typically
+#'  The stress-based layouts require the optional `graphlayouts` package and are
+#'  typically
 #'  more stable/readable than Fruchterman-Reingold for medium/large graphs.
 #'  `"cytoscape"` uses an externally calculated Cytoscape layout.
-#' @param data_in_log Boolean. Whether or not the provided gene expression data is logged to the base of 2.
+#' @param data_in_log Boolean. Whether or not the provided gene expression data
+#'   is logged to the base of 2.
 #' @export
-hc_set_global_settings <- function(hc,
-                                   organism = "human",
-                                   control_keyword = "none",
-                                   variable_of_interest = "merged",
-                                   min_nodes_number_for_network = 50,
-                                   min_nodes_number_for_cluster = 50,
-                                   range_GFC = 2.0,
-                                   layout_algorithm = "layout_with_stress",
-                                   data_in_log = TRUE) {
+hc_set_global_settings <- function(
+    hc,
+    organism = "human",
+    control_keyword = "none",
+    variable_of_interest = "merged",
+    min_nodes_number_for_network = 50,
+    min_nodes_number_for_cluster = 50,
+    range_GFC = 2.0,
+    layout_algorithm = "layout_with_stress",
+    data_in_log = TRUE
+) {
     .hc_set_global_settings_impl(
         hc = hc,
         organism = organism,
@@ -1078,27 +1400,43 @@ hc_set_global_settings <- function(hc,
         return(base::rep(x, n_layers))
     }
     if (base::length(x) != n_layers) {
-        stop("`", arg_name, "` must have length 1 or match the number of layers (", n_layers, ").")
+        stop(
+            "`",
+            arg_name,
+            "` must have length 1 or match the number of layers (",
+            n_layers,
+            ")."
+        )
     }
     x
 }
 
-.hc_set_layer_settings_impl <- function(hc,
-                                        top_var,
-                                        min_corr = 0.7,
-                                        range_cutoff_length,
-                                        print_distribution_plots = FALSE) {
+.hc_set_layer_settings_impl <- function(
+    hc,
+    top_var,
+    min_corr = 0.7,
+    range_cutoff_length,
+    print_distribution_plots = FALSE
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
-    if (base::nrow(hc@config@layer) == 0 || !("layer_id" %in% base::colnames(hc@config@layer))) {
-        stop("No layers found. Run `hc_define_layers()` before `hc_set_layer_settings()`.")
+    if (base::nrow(hc@config@layer) == 0 ||
+        !("layer_id" %in% base::colnames(hc@config@layer))) {
+        stop(
+            "No layers found. Run `hc_define_layers()` before ",
+            "`hc_set_layer_settings()`."
+        )
     }
 
     n_layers <- base::nrow(hc@config@layer)
     top_var <- .hc_recycle_layer_arg(top_var, n_layers, "top_var")
     min_corr <- .hc_recycle_layer_arg(min_corr, n_layers, "min_corr")
-    range_cutoff_length <- .hc_recycle_layer_arg(range_cutoff_length, n_layers, "range_cutoff_length")
+    range_cutoff_length <- .hc_recycle_layer_arg(
+        range_cutoff_length,
+        n_layers,
+        "range_cutoff_length"
+    )
     print_distribution_plots <- .hc_recycle_layer_arg(
         print_distribution_plots,
         n_layers,
@@ -1119,8 +1457,8 @@ hc_set_global_settings <- function(hc,
     }
 
     # Compare as numbers: these are stored with whatever type they were supplied
-    # with, so identical() would call integer 40 and double 40 a change and throw
-    # away a correct analysis.
+    # with, so identical() would call integer 40 and double 40 a change and
+    # throw away a correct analysis.
     relevant <- c("top_var", "min_corr", "range_cutoff_length")
     settings_digest <- function(cfg) {
         keys <- base::intersect(relevant, base::colnames(cfg))
@@ -1129,10 +1467,16 @@ hc_set_global_settings <- function(hc,
         }
         base::unlist(base::lapply(keys, function(k) base::as.numeric(cfg[[k]])))
     }
-    before <- tryCatch(settings_digest(hc@config@layer), error = function(e) NULL)
+    before <- tryCatch(
+        settings_digest(hc@config@layer),
+        error = function(e) NULL
+    )
     hc@config@layer <- .hc_rows_to_data_frame(rows)
     methods::validObject(hc)
-    after <- tryCatch(settings_digest(hc@config@layer), error = function(e) NULL)
+    after <- tryCatch(
+        settings_digest(hc@config@layer),
+        error = function(e) NULL
+    )
     if (!isTRUE(base::all.equal(before, after))) {
         hc <- .hc_invalidate_from(hc, from = "data")
     }
@@ -1183,23 +1527,43 @@ hc_set_global_settings <- function(hc,
 #' )
 #' as.data.frame(hc_layer_settings(hc))
 #' @return Updated `HCoCenaExperiment`.
-#' @param top_var A vector with the length equal to the number of datasets/layers. Each entry of the vector is either "all" or an integer.
-#'     Defines the number of most variable genes to be extracted per dataset. The order in the vector corresponds to the order in which the datasets have been declared in define_layers().
-#' @param min_corr A vector of floats with the length equal to the number of datasets/layers. To construct a meaningful co-expression network for each layer, correlation cut-offs must be determined for every dataset that mark the lower boundary for the correlation
-#'     of two genes in order for their co-expression to be represented as an edge in the network. To facilitate choosing these cut-offs, a series of parameters will be calculated for a defined number of different cut-offs.
-#'     The number of cut-offs for which these parameters are calculated is determined by 'range_cutoff_length'.
-#'     The range from which these possible cut-offs are taken is on the lower end restricted by 'min_corr' and on the upper end by the maximum correlation calculated between any two genes in the dataset. Default is 0.7.
-#' @param range_cutoff_length A vector of integers with the length equal to the number of datasets/layers. Details see "min_corr".
-#' @param print_distribution_plots A vector of Booleans with the length equal to the number of datasets/layers. Whether or not to print the degree distribution plots for all tested cut-offs to pdf files.
-#'     The number of plots per data set will therefore be equal to the 'range_cutoff_length' parameter you have set.
-#'     Given the potential size, this should only be set to TRUE, if 'range_cutoff_length' is small or if one wishes to thoroughly analyse how the degree distribution changes in detail for differing cut-offs.
+#' @param top_var A vector with the length equal to the number of
+#'   datasets/layers. Each entry of the vector is either "all" or an integer.
+#'     Defines the number of most variable genes to be extracted per dataset.
+#'     The order in the vector corresponds to the order in which the datasets
+#'     have been declared in define_layers().
+#' @param min_corr A vector of floats with the length equal to the number of
+#'   datasets/layers. To construct a meaningful co-expression network for each
+#'   layer, correlation cut-offs must be determined for every dataset that mark
+#'   the lower boundary for the correlation
+#'     of two genes in order for their co-expression to be represented as an
+#'     edge in the network. To facilitate choosing these cut-offs, a series of
+#'     parameters will be calculated for a defined number of different cut-offs.
+#'     The number of cut-offs for which these parameters are calculated is
+#'     determined by 'range_cutoff_length'.
+#'     The range from which these possible cut-offs are taken is on the lower
+#'     end restricted by 'min_corr' and on the upper end by the maximum
+#'     correlation calculated between any two genes in the dataset. Default is
+#'     0.7.
+#' @param range_cutoff_length A vector of integers with the length equal to the
+#'   number of datasets/layers. Details see "min_corr".
+#' @param print_distribution_plots A vector of Booleans with the length equal to
+#'   the number of datasets/layers. Whether or not to print the degree
+#'   distribution plots for all tested cut-offs to pdf files.
+#'     The number of plots per data set will therefore be equal to the
+#'     'range_cutoff_length' parameter you have set.
+#'     Given the potential size, this should only be set to TRUE, if
+#'     'range_cutoff_length' is small or if one wishes to thoroughly analyse how
+#'     the degree distribution changes in detail for differing cut-offs.
 #'     Default is FALSE.
 #' @export
-hc_set_layer_settings <- function(hc,
-                                  top_var,
-                                  min_corr = 0.7,
-                                  range_cutoff_length,
-                                  print_distribution_plots = FALSE) {
+hc_set_layer_settings <- function(
+    hc,
+    top_var,
+    min_corr = 0.7,
+    range_cutoff_length,
+    print_distribution_plots = FALSE
+) {
     .hc_set_layer_settings_impl(
         hc = hc,
         top_var = top_var,
@@ -1213,19 +1577,28 @@ hc_set_layer_settings <- function(hc,
 #'
 #' @noRd
 # Internal implementation shared by S4 and legacy entry points.
-.hc_set_supp_files_impl <- function(hc,
-                                    Tf = NULL,
-                                    Hallmark = NULL,
-                                    Go = NULL,
-                                    Kegg = NULL,
-                                    Reactome = NULL,
-                                    ...) {
+.hc_set_supp_files_impl <- function(
+    hc,
+    Tf = NULL,
+    Hallmark = NULL,
+    Go = NULL,
+    Kegg = NULL,
+    Reactome = NULL,
+    ...
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
 
     hc@references@registry <- .hc_reference_registry(
-        base::list(Tf = Tf, Hallmark = Hallmark, Go = Go, Kegg = Kegg, Reactome = Reactome, ...)
+        base::list(
+            Tf = Tf,
+            Hallmark = Hallmark,
+            Go = Go,
+            Kegg = Kegg,
+            Reactome = Reactome,
+            ...
+        )
     )
     methods::validObject(hc)
     hc
@@ -1235,7 +1608,8 @@ hc_set_layer_settings <- function(hc,
 #'
 #' Receives the file names of the supplementary files
 #' @param hc A `HCoCenaExperiment`.
-#' @param ... Additional supplementary files passed through to `set_supp_files()`.
+#' @param ... Additional supplementary files passed through to
+#'   `set_supp_files()`.
 #' @examples
 #' hc <- hc_init()
 #' hc <- hc_set_supp_files(
@@ -1245,14 +1619,33 @@ hc_set_layer_settings <- function(hc,
 #' )
 #' sort(names(hcocena:::as_hcobject(hc)$supplement))
 #' @return Updated `HCoCenaExperiment`.
-#' @param Tf A file name. The file must contain a list of at least two columns. One column should be titled with the organism from which the datasets originate and contain gene names, the other column must always be the last column and contain the information if the gene is a transcription factor ("TF"),
-#'     a co-factor ("Co_factor"), a chromatin remodelling protein ("Chromatin_remodeller") or a ribonucleic acid binding protein ("RNBP"). The name of the last column may vary. An exmemplary file for mouse and human is found in the Reference Files Folder in the repository.
-#' @param Hallmark A file name for a .gmt MSigDB hallmark gene set file. You can find one in the reference file folder in the repository.
-#' @param Go A file name for a .gmt gene ontology file. You can find one in the reference file folder in the repository.
-#' @param Kegg A file name for a .gmt KEGG database file. You can find one in the reference file folder in the repository.
-#' @param Reactome A file name for a .gmt Reactomte database file. You can find one in the reference file folder in the repository.
+#' @param Tf A file name. The file must contain a list of at least two columns.
+#'   One column should be titled with the organism from which the datasets
+#'   originate and contain gene names, the other column must always be the last
+#'   column and contain the information if the gene is a transcription factor
+#'   ("TF"),
+#'     a co-factor ("Co_factor"), a chromatin remodelling protein
+#'     ("Chromatin_remodeller") or a ribonucleic acid binding protein ("RNBP").
+#'     The name of the last column may vary. An exmemplary file for mouse and
+#'     human is found in the Reference Files Folder in the repository.
+#' @param Hallmark A file name for a .gmt MSigDB hallmark gene set file. You can
+#'   find one in the reference file folder in the repository.
+#' @param Go A file name for a .gmt gene ontology file. You can find one in the
+#'   reference file folder in the repository.
+#' @param Kegg A file name for a .gmt KEGG database file. You can find one in
+#'   the reference file folder in the repository.
+#' @param Reactome A file name for a .gmt Reactomte database file. You can find
+#'   one in the reference file folder in the repository.
 #' @export
-hc_set_supp_files <- function(hc, Tf = NULL, Hallmark = NULL, Go = NULL, Kegg = NULL, Reactome = NULL, ...) {
+hc_set_supp_files <- function(
+    hc,
+    Tf = NULL,
+    Hallmark = NULL,
+    Go = NULL,
+    Kegg = NULL,
+    Reactome = NULL,
+    ...
+) {
     .hc_set_supp_files_impl(
         hc = hc,
         Tf = Tf,
@@ -1281,24 +1674,41 @@ hc_set_supp_files <- function(hc, Tf = NULL, Hallmark = NULL, Go = NULL, Kegg = 
 .hc_read_supplementary_one <- function(name, source, dir_reference_files) {
     source_path <- .hc_resolve_source_path(dir_reference_files, source)
     if (!base::file.exists(source_path)) {
-        stop("Supplementary source `", source, "` for `", name, "` does not exist.")
+        stop(
+            "Supplementary source `",
+            source,
+            "` for `",
+            name,
+            "` does not exist."
+        )
     }
 
     if (base::identical(name, "Tf")) {
-        return(utils::read.delim(source_path, header = TRUE, check.names = FALSE))
+        return(
+            utils::read.delim(source_path, header = TRUE, check.names = FALSE)
+        )
     }
     if (name %in% c("Hallmark", "Go", "Kegg", "Reactome")) {
         return(clusterProfiler::read.gmt(source_path))
     }
     if (base::grepl("\\.csv$", source, ignore.case = TRUE)) {
-        return(utils::read.csv(source_path, header = TRUE, stringsAsFactors = FALSE, quote = ""))
+        return(
+            utils::read.csv(
+                source_path,
+                header = TRUE,
+                stringsAsFactors = FALSE,
+                quote = ""
+            )
+        )
     }
     if (base::grepl("\\.gmt$", source, ignore.case = TRUE)) {
         return(clusterProfiler::read.gmt(source_path))
     }
 
     warning(
-        "invalid input format of database: ", name, ". Valid inputs are: .csv and .gmt files!",
+        "invalid input format of database: ",
+        name,
+        ". Valid inputs are: .csv and .gmt files!",
         call. = FALSE
     )
     NULL
@@ -1316,8 +1726,12 @@ hc_set_supp_files <- function(hc, Tf = NULL, Hallmark = NULL, Go = NULL, Kegg = 
 
     paths <- .hc_row_to_list(hc@config@paths)
     dir_reference_files <- paths[["dir_reference_files"]]
-    if (base::is.null(dir_reference_files) || .hc_legacy_dir_is_false(dir_reference_files)) {
-        stop("`dir_reference_files` is not set. Please run `hc_set_paths()` first.")
+    if (base::is.null(dir_reference_files) ||
+        .hc_legacy_dir_is_false(dir_reference_files)) {
+        stop(
+            "`dir_reference_files` is not set. Please run ",
+            "`hc_set_paths()` first."
+        )
     }
 
     loaded <- as.list(hc@references@data)
@@ -1365,17 +1779,20 @@ hc_read_supplementary <- function(hc) {
 #'
 #' @noRd
 # Internal implementation shared by S4 and legacy entry points.
-.hc_run_expression_analysis_1_driver <- function(padj,
-                                                 export,
-                                                 import,
-                                                 bayes,
-                                                 prior,
-                                                 alpha,
-                                                 corr_method,
-                                                 corr_backend, hcobject) {
+.hc_run_expression_analysis_1_driver <- function(
+    padj,
+    export,
+    import,
+    bayes,
+    prior,
+    alpha,
+    corr_method,
+    corr_backend, hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     for (x in base::seq_len(base::length(hcobject[["layers"]]))) {
-        hcobject <- .hc_set_hcobject_slot(hcobject, 
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
             c("layer_specific_outputs", base::paste0("set", x), "part1"),
             run_expression_analysis_1_body(
                 x = x,
@@ -1393,20 +1810,25 @@ hc_read_supplementary <- function(hc) {
     .hc_legacy_out(hcobject, NULL)
 }
 
-.hc_run_expression_analysis_1_impl <- function(hc,
-                                               padj = "none",
-                                               export = FALSE,
-                                               import = NULL,
-                                               bayes = FALSE,
-                                               prior = 2,
-                                               alpha = 0.5,
-                                               corr_method = "pearson",
-                                               corr_backend = "auto") {
+.hc_run_expression_analysis_1_impl <- function(
+    hc,
+    padj = "none",
+    export = FALSE,
+    import = NULL,
+    bayes = FALSE,
+    prior = 2,
+    alpha = 0.5,
+    corr_method = "pearson",
+    corr_backend = "auto"
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
     if (!base::is.character(corr_method) || base::length(corr_method) != 1L ||
-        base::is.na(corr_method) || !corr_method %in% c("pearson", "spearman")) {
+        base::is.na(corr_method) || !corr_method %in% c(
+        "pearson",
+        "spearman"
+    )) {
         stop("Parameter 'corr_method' must be either 'pearson' or 'spearman'.")
     }
     if (!base::is.character(corr_backend) || base::length(corr_backend) != 1L ||
@@ -1414,7 +1836,10 @@ hc_read_supplementary <- function(hc) {
         stop("Parameter 'corr_backend' must be either 'auto' or 'rcorr'.")
     }
     if (!(base::nrow(hc@config@layer) > 0 && "layer_id" %in% base::colnames(hc@config@layer))) {
-        stop("No layers found. Run `hc_define_layers()` before `hc_run_expression_analysis_1()`.")
+        stop(
+            "No layers found. Run `hc_define_layers()` before ",
+            "`hc_run_expression_analysis_1()`."
+        )
     }
 
     .hc_run_driver(
@@ -1433,30 +1858,59 @@ hc_read_supplementary <- function(hc) {
 #
 #' Run First Part Of The Gene Expression Analysis
 #'
-#' This function executes the frist part of the data processing procedure. It leads up to choosing the correlation cut-off for each layer.
-#'     All datasets will be filtered for their most variant genes as defined in the layer-specific settings.
-#'     After this filtering step, the pair-wise correlation coefficients for all pairs of genes are calculated.
-#'     Correlations that are negative or that have an associated p-value higher than 0.05 are immediately discarded.
-#'     Next, a set of statistics will be calculated for the set range of cut-off values that aim to facilitate the cut-off choice.
-#'     This includes determining the number of graph components resulting from creating a network when cutting the data with the respective cut-off,
+#' This function executes the frist part of the data processing procedure. It
+#' leads up to choosing the correlation cut-off for each layer.
+#'     All datasets will be filtered for their most variant genes as defined in
+#'     the layer-specific settings.
+#'     After this filtering step, the pair-wise correlation coefficients for all
+#'     pairs of genes are calculated.
+#'     Correlations that are negative or that have an associated p-value higher
+#'     than 0.05 are immediately discarded.
+#'     Next, a set of statistics will be calculated for the set range of cut-off
+#'     values that aim to facilitate the cut-off choice.
+#'     This includes determining the number of graph components resulting from
+#'     creating a network when cutting the data with the respective cut-off,
 #'     as well as the number of nodes and edges this network comprises.
-#'     The last parameter that is evaluated is the R^2-value of the data to a linear regression through the logged degree distribution for the given network.
+#'     The last parameter that is evaluated is the R^2-value of the data to a
+#'     linear regression through the logged degree distribution for the given
+#'     network.
 #' @param hc A `HCoCenaExperiment`.
 #' @return Updated `HCoCenaExperiment`.
-#' @param padj A String. Defines the method to be used for p-value adjustment. Valid values are "none" (default) or values for "method" in stats::p.adjust.
-#' @param export A Boolean. If TRUE, correlation values and p-values will be exported.
-#'     This can save time if you plan on re-running the analysis since computing pari-wise correlations is a bottleneck of the analysis. Default is FALSE.
-#' @param import A list. Each slot in the list corresponds to one of the layers (datasets) and is either a vector of two strings (1. path to file holding the correlation matrix and
-#'  2. Path to the file holding the p-value matrix) or NA. A list slot is set to NA if for that layer you do not want to import a pre-calculated correlation matrix.
-#'  The files do not necessarily have to be exported from a previous run, but can have any kind of origin (created with a different program or method).
-#'  For compatibility it is only important, that it is a whitespace-separated text (.txt) file containing a symmetric, numeric matrix.
-#'  The first line has to be gene names, there must be no row names, since the first line will be used for column names and row names.
-#'  Also, you must provide a matrix with correlation values AND a matrix with corresponding p-values, where cells in the matrices correspond to each other (only a correlation matrix will not be sufficient).
+#' @param padj A String. Defines the method to be used for p-value adjustment.
+#'   Valid values are "none" (default) or values for "method" in
+#'   stats::p.adjust.
+#' @param export A Boolean. If TRUE, correlation values and p-values will be
+#'   exported.
+#'     This can save time if you plan on re-running the analysis since computing
+#'     pari-wise correlations is a bottleneck of the analysis. Default is FALSE.
+#' @param import A list. Each slot in the list corresponds to one of the layers
+#'   (datasets) and is either a vector of two strings (1. path to file holding
+#'   the correlation matrix and
+#'  2. Path to the file holding the p-value matrix) or NA. A list slot is set to
+#'  NA if for that layer you do not want to import a pre-calculated correlation
+#'  matrix.
+#'  The files do not necessarily have to be exported from a previous run, but
+#'  can have any kind of origin (created with a different program or method).
+#'  For compatibility it is only important, that it is a whitespace-separated
+#'  text (.txt) file containing a symmetric, numeric matrix.
+#'  The first line has to be gene names, there must be no row names, since the
+#'  first line will be used for column names and row names.
+#'  Also, you must provide a matrix with correlation values AND a matrix with
+#'  corresponding p-values, where cells in the matrices correspond to each other
+#'  (only a correlation matrix will not be sufficient).
 #'  Default is NULL.
-#' @param bayes Sanchez-Taltavull et al. (2016) suggest superiority of Bayesian correlation analysis to Pearson correlation in some cases.
-#'     Therefore, the Pearson correlation values can be weighted with Bayesian correlation values. To do so, set the "bayes"-parameter to TRUE. Default is FALSE, using only Pearson correlations.
-#' @param alpha A numeric value from 0 to 1. Allows to adjust the strength of the Bayes weighting: For alpha = 0 the Pearson correlation values remain unaltered, for alpha = 1 the Pearson correlation value and the Bayesian correlation value contribute equally to the final correlation.
-#' @param prior An integer, either 2 or 3, using prior 2 or 3 for the Bayes weighting as described in "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016).
+#' @param bayes Sanchez-Taltavull et al. (2016) suggest superiority of Bayesian
+#'   correlation analysis to Pearson correlation in some cases.
+#'     Therefore, the Pearson correlation values can be weighted with Bayesian
+#'     correlation values. To do so, set the "bayes"-parameter to TRUE. Default
+#'     is FALSE, using only Pearson correlations.
+#' @param alpha A numeric value from 0 to 1. Allows to adjust the strength of
+#'   the Bayes weighting: For alpha = 0 the Pearson correlation values remain
+#'   unaltered, for alpha = 1 the Pearson correlation value and the Bayesian
+#'   correlation value contribute equally to the final correlation.
+#' @param prior An integer, either 2 or 3, using prior 2 or 3 for the Bayes
+#'   weighting as described in "Bayesian correlation analysis for sequence count
+#'   data" by Sanchez-Taltavull et al. (2016).
 #' @param corr_method Correlation method to use. Supported values are "pearson"
 #'   (default) and "spearman".
 #' @param corr_backend Correlation backend. `"auto"` (default) uses a fast
@@ -1469,15 +1923,17 @@ hc_read_supplementary <- function(hc) {
 #' hc <- hc_example_data("prepared")
 #' hc <- hc_run_expression_analysis_1(hc)
 #' @export
-hc_run_expression_analysis_1 <- function(hc,
-                                         padj = "none",
-                                         export = FALSE,
-                                         import = NULL,
-                                         bayes = FALSE,
-                                         prior = 2,
-                                         alpha = 0.5,
-                                         corr_method = "pearson",
-                                         corr_backend = "auto") {
+hc_run_expression_analysis_1 <- function(
+    hc,
+    padj = "none",
+    export = FALSE,
+    import = NULL,
+    bayes = FALSE,
+    prior = 2,
+    alpha = 0.5,
+    corr_method = "pearson",
+    corr_backend = "auto"
+) {
     .hc_run_expression_analysis_1_impl(
         hc = hc,
         padj = padj,
@@ -1521,18 +1977,22 @@ hc_run_expression_analysis_1 <- function(hc,
 #' hc <- hc_example_data("after_part1")
 #' hc <- hc_set_cutoff(hc, cutoff_vector = c(0.3, 0.3))
 #' @export
-hc_set_cutoff <- function(hc,
-                          cutoff_vector = base::c(),
-                          auto = FALSE,
-                          fallback_cutoff = 0.982,
-                          verbose = TRUE) {
+hc_set_cutoff <- function(
+    hc,
+    cutoff_vector = base::c(),
+    auto = FALSE,
+    fallback_cutoff = 0.982,
+    verbose = TRUE
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
     if (!is.logical(auto) || length(auto) != 1 || is.na(auto)) {
         stop("`auto` must be TRUE or FALSE.")
     }
-    if (!is.numeric(fallback_cutoff) || length(fallback_cutoff) != 1 || !is.finite(fallback_cutoff)) {
+    if (!is.numeric(fallback_cutoff) ||
+        length(fallback_cutoff) != 1 ||
+        !is.finite(fallback_cutoff)) {
         stop("`fallback_cutoff` must be a finite numeric scalar.")
     }
     if (!is.logical(verbose) || length(verbose) != 1 || is.na(verbose)) {
@@ -1540,7 +2000,8 @@ hc_set_cutoff <- function(hc,
     }
 
     layer_ids <- character(0)
-    if (base::nrow(hc@config@layer) > 0 && "layer_id" %in% base::colnames(hc@config@layer)) {
+    if (base::nrow(hc@config@layer) > 0 &&
+        "layer_id" %in% base::colnames(hc@config@layer)) {
         layer_ids <- as.character(hc@config@layer$layer_id)
     } else if (base::length(hc@layer_results) > 0) {
         layer_ids <- base::names(hc@layer_results)
@@ -1568,8 +2029,8 @@ hc_set_cutoff <- function(hc,
     }
 
     # Layers can be addressed by the name the user gave them in
-    # hc_define_layers() or by the internal id. Both are accepted; a name that is
-    # ambiguous between the two namespaces is an error rather than a guess.
+    # hc_define_layers() or by the internal id. Both are accepted; a name that
+    # is ambiguous between the two namespaces is an error rather than a guess.
     display_names <- tryCatch(
         as.character(hc@config@layer$layer_name),
         error = function(e) character(0)
@@ -1585,8 +2046,13 @@ hc_set_cutoff <- function(hc,
         ))
         if (length(hits) == 0) {
             stop(
-                "`cutoff_vector` names a layer that does not exist: `", nm, "`. ",
-                "Known layers: ", paste(unique(c(display_names, layer_ids)), collapse = ", "), ".",
+                "`cutoff_vector` names a layer that does not exist: `",
+                nm,
+                "`. ",
+                "Known layers: ", paste(
+                    unique(c(display_names, layer_ids)),
+                    collapse = ", "
+                ), ".",
                 call. = FALSE
             )
         }
@@ -1603,7 +2069,9 @@ hc_set_cutoff <- function(hc,
         bad <- v[is.finite(v) & (v < -1 | v > 1)]
         if (length(bad) > 0) {
             stop(
-                "Correlation cutoffs must lie in [-1, 1]; ", where, " contains ",
+                "Correlation cutoffs must lie in [-1, 1]; ",
+                where,
+                " contains ",
                 paste(unique(bad), collapse = ", "), ".",
                 call. = FALSE
             )
@@ -1639,7 +2107,10 @@ hc_set_cutoff <- function(hc,
                 if (isTRUE(strict)) {
                     stop(
                         "`cutoff_vector` names a layer more than once: ",
-                        paste(unique(nms[duplicated(nms)]), collapse = ", "), ".",
+                        paste(
+                            unique(nms[duplicated(nms)]),
+                            collapse = ", "
+                        ), ".",
                         call. = FALSE
                     )
                 }
@@ -1659,8 +2130,9 @@ hc_set_cutoff <- function(hc,
                     out[[pos]] <- xv[[i]]
                 }
             }
-            # Named input addresses exactly the layers it names. Positions left over
-            # stay NA and are filled from the next source in the precedence list.
+            # Named input addresses exactly the layers it names. Positions left
+            # over stay NA and are filled from the next source in the precedence
+            # list.
             return(out)
         }
 
@@ -1696,36 +2168,53 @@ hc_set_cutoff <- function(hc,
 
     if (isTRUE(auto)) {
         sat <- as.list(hc@satellite)
-        if ("cutoff_tuning" %in% names(sat) && is.list(sat[["cutoff_tuning"]])) {
+        if ("cutoff_tuning" %in% names(sat) &&
+            is.list(sat[["cutoff_tuning"]])) {
             ct <- sat[["cutoff_tuning"]]
             if ("applied_cutoff_vector" %in% names(ct)) {
-                fill_missing(ct[["applied_cutoff_vector"]], "cutoff_tuning.applied")
+                fill_missing(
+                    ct[["applied_cutoff_vector"]],
+                    "cutoff_tuning.applied"
+                )
             }
             if ("recommended_cutoff_vector" %in% names(ct)) {
-                fill_missing(ct[["recommended_cutoff_vector"]], "cutoff_tuning.recommended")
+                fill_missing(
+                    ct[["recommended_cutoff_vector"]],
+                    "cutoff_tuning.recommended"
+                )
             }
         }
         if ("auto_tune" %in% names(sat) &&
             is.list(sat[["auto_tune"]]) &&
             "cutoff" %in% names(sat[["auto_tune"]]) &&
             is.list(sat[["auto_tune"]][["cutoff"]]) &&
-            "recommended_cutoff_vector" %in% names(sat[["auto_tune"]][["cutoff"]])) {
-            fill_missing(sat[["auto_tune"]][["cutoff"]][["recommended_cutoff_vector"]], "auto_tune.recommended")
+            "recommended_cutoff_vector" %in% names(
+                sat[["auto_tune"]][["cutoff"]]
+            )) {
+            fill_missing(
+                sat[["auto_tune"]][["cutoff"]][["recommended_cutoff_vector"]],
+                "auto_tune.recommended"
+            )
         }
 
         if (base::exists(".hc_auto_collect_cutoffs", mode = "function", inherits = TRUE)) {
-            simple_auto <- tryCatch(.hc_auto_collect_cutoffs(hc), error = function(e) numeric(0))
+            simple_auto <- tryCatch(
+                .hc_auto_collect_cutoffs(hc),
+                error = function(e) numeric(0)
+            )
             fill_missing(simple_auto, "simple_auto")
         }
 
-        if (base::nrow(hc@config@layer) > 0 && "cutoff" %in% base::colnames(hc@config@layer)) {
+        if (base::nrow(hc@config@layer) > 0 &&
+            "cutoff" %in% base::colnames(hc@config@layer)) {
             fill_missing(hc@config@layer$cutoff, "config.layer.cutoff")
         }
 
         fill_missing(cutoff_vector, "user.cutoff_vector", strict = TRUE)
     } else {
         fill_missing(cutoff_vector, "user.cutoff_vector", strict = TRUE)
-        if (base::nrow(hc@config@layer) > 0 && "cutoff" %in% base::colnames(hc@config@layer)) {
+        if (base::nrow(hc@config@layer) > 0 &&
+            "cutoff" %in% base::colnames(hc@config@layer)) {
             fill_missing(hc@config@layer$cutoff, "config.layer.cutoff")
         }
     }
@@ -1739,7 +2228,9 @@ hc_set_cutoff <- function(hc,
     }
 
     message(
-        "hc_set_cutoff(auto=", if (isTRUE(auto)) "TRUE" else "FALSE", "): applying cutoffs = ",
+        "hc_set_cutoff(auto=",
+        if (isTRUE(auto)) "TRUE" else "FALSE",
+        "): applying cutoffs = ",
         paste0(format(chosen, digits = 4), collapse = ", ")
     )
     if (isTRUE(verbose)) {
@@ -1754,7 +2245,10 @@ hc_set_cutoff <- function(hc,
         )
     }
 
-    previous_cutoffs <- tryCatch(as.numeric(hc@config@layer$cutoff), error = function(e) NULL)
+    previous_cutoffs <- tryCatch(
+        as.numeric(hc@config@layer$cutoff),
+        error = function(e) NULL
+    )
 
     hc <- .hc_run_driver(
         hc = hc,
@@ -1790,14 +2284,18 @@ hc_set_cutoff <- function(hc,
 #'
 #' @noRd
 # Internal implementation shared by S4 and legacy entry points.
-.hc_run_expression_analysis_2_driver <- function(grouping_v,
-                                                 plot_HM,
-                                                 method,
-                                                 additional_anno,
-                                                 cols, hcobject) {
+.hc_run_expression_analysis_2_driver <- function(
+    grouping_v,
+    plot_HM,
+    method,
+    additional_anno,
+    cols, hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     for (x in base::seq_len(base::length(hcobject[["layers"]]))) {
-        extra_anno <- if (base::is.null(additional_anno) || base::length(additional_anno) < x) {
+        extra_anno <- if (base::is.null(
+            additional_anno
+        ) || base::length(additional_anno) < x) {
             NULL
         } else {
             additional_anno[[x]]
@@ -1816,17 +2314,22 @@ hc_set_cutoff <- function(hc,
     .hc_legacy_out(hcobject, NULL)
 }
 
-.hc_run_expression_analysis_2_impl <- function(hc,
-                                               grouping_v = NULL,
-                                               plot_HM = TRUE,
-                                               method = "complete",
-                                               additional_anno = NULL,
-                                               cols = NULL) {
+.hc_run_expression_analysis_2_impl <- function(
+    hc,
+    grouping_v = NULL,
+    plot_HM = TRUE,
+    method = "complete",
+    additional_anno = NULL,
+    cols = NULL
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
     if (!(base::nrow(hc@config@layer) > 0 && "layer_id" %in% base::colnames(hc@config@layer))) {
-        stop("No layers found. Run `hc_define_layers()` before `hc_run_expression_analysis_2()`.")
+        stop(
+            "No layers found. Run `hc_define_layers()` before ",
+            "`hc_run_expression_analysis_2()`."
+        )
     }
 
     .hc_run_driver(
@@ -1842,25 +2345,38 @@ hc_set_cutoff <- function(hc,
 #
 #' Run Second Part Of The Gene Expression Analysis
 #'
-#' This function plots a heatmap for the network genes in each data layer and computes the Group-Fold-Changes for all genes per layer.
+#' This function plots a heatmap for the network genes in each data layer and
+#' computes the Group-Fold-Changes for all genes per layer.
 #' @param hc A `HCoCenaExperiment`.
 #' @return Updated `HCoCenaExperiment`.
-#' @param grouping_v A string giving a column name present in all annotation files, if this variable shall be used for grouping the samles isntead of the variable of interest. Default is NULL.
-#' @param plot_HM A Boolean. Whether or not to plot the heatmap (for networks with many genes this may be very demanding for your computer if you are running the analysis locally). Default is TRUE.
-#' @param method The method used for clustering the heatmap in the pheatmap function. Default is "complete".
-#' @param additional_anno A list, with one slot per data set. A slot contains a vector of column names from that data set's annotation file that you wish to annotate with.
-#'     If for some of the data sets you don't wish any further annotation, you can set the corresponding list slot to NULL. Default is NULL.
-#' @param cols A named list of color vectors. The list names need to match the chosen annotation column names. Default is NULL which uses implemented colors.
+#' @param grouping_v A string giving a column name present in all annotation
+#'   files, if this variable shall be used for grouping the samles isntead of
+#'   the variable of interest. Default is NULL.
+#' @param plot_HM A Boolean. Whether or not to plot the heatmap (for networks
+#'   with many genes this may be very demanding for your computer if you are
+#'   running the analysis locally). Default is TRUE.
+#' @param method The method used for clustering the heatmap in the pheatmap
+#'   function. Default is "complete".
+#' @param additional_anno A list, with one slot per data set. A slot contains a
+#'   vector of column names from that data set's annotation file that you wish
+#'   to annotate with.
+#'     If for some of the data sets you don't wish any further annotation, you
+#'     can set the corresponding list slot to NULL. Default is NULL.
+#' @param cols A named list of color vectors. The list names need to match the
+#'   chosen annotation column names. Default is NULL which uses implemented
+#'   colors.
 #' @examples
 #' hc <- hc_example_data("after_part1")
 #' hc <- hc_run_expression_analysis_2(hc, plot_HM = FALSE)
 #' @export
-hc_run_expression_analysis_2 <- function(hc,
-                                         grouping_v = NULL,
-                                         plot_HM = TRUE,
-                                         method = "complete",
-                                         additional_anno = NULL,
-                                         cols = NULL) {
+hc_run_expression_analysis_2 <- function(
+    hc,
+    grouping_v = NULL,
+    plot_HM = TRUE,
+    method = "complete",
+    additional_anno = NULL,
+    cols = NULL
+) {
     .hc_run_expression_analysis_2_impl(
         hc = hc,
         grouping_v = grouping_v,
@@ -1875,10 +2391,12 @@ hc_run_expression_analysis_2 <- function(hc,
 #'
 #' @noRd
 # Internal implementation shared by S4 and legacy entry points.
-.hc_build_integrated_network_driver <- function(mode,
-                                                with,
-                                                multi_edges,
-                                                GFC_when_missing, hcobject) {
+.hc_build_integrated_network_driver <- function(
+    mode,
+    with,
+    multi_edges,
+    GFC_when_missing, hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     if (mode == "u") {
         message("Intergrating network based on union.")
@@ -1890,7 +2408,10 @@ hc_run_expression_analysis_2 <- function(hc,
         }
         hcobject <- get_intersection(with = with, hcobject = hcobject)$hcobject
     } else {
-        stop("No valid choice of 'mode'. Must be either 'u' for integration by union or 'i' for integration by intersection.")
+        stop(
+            "No valid choice of 'mode'. Must be either 'u' for ",
+            "integration by union or 'i' for integration by intersection."
+        )
     }
 
     merged_net <- igraph::graph_from_data_frame(
@@ -1909,23 +2430,69 @@ hc_run_expression_analysis_2 <- function(hc,
     base::colnames(new_edgelist) <- base::colnames(
         hcobject[["integrated_output"]][["combined_edgelist"]]
     )
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "combined_edgelist"), new_edgelist)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "merged_net"), merged_net)
-    hcobject <- .hc_set_hcobject_slot(hcobject, 
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "combined_edgelist"),
+        new_edgelist
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "merged_net"),
+        merged_net
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
         c("integrated_output", "GFC_all_layers"),
         merge_GFCs(GFC_when_missing = GFC_when_missing, hcobject = hcobject)
     )
 
-    # Rebuilding the integrated graph invalidates prior cluster-dependent outputs.
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc"), list())
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "enrichments"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "upstream_inference"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "knowledge_network"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enrichments"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "upstream_inference"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "knowledge_network"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "labelled_network"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "network_col_by_module"), NULL)
+    # Rebuilding the integrated graph invalidates prior cluster-dependent
+    # outputs.
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc"),
+        list()
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "enrichments"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "upstream_inference"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "knowledge_network"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("satellite_outputs", "enrichments"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("satellite_outputs", "upstream_inference"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("satellite_outputs", "knowledge_network"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("satellite_outputs", "labelled_network"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("satellite_outputs", "network_col_by_module"),
+        NULL
+    )
     .hc_legacy_out(hcobject, NULL)
 }
 #
@@ -1934,22 +2501,30 @@ hc_run_expression_analysis_2 <- function(hc,
 #' The previously constructed layer-specific networks are being integrated.
 #' @param hc A `HCoCenaExperiment`.
 #' @return Updated `HCoCenaExperiment`.
-#' @param mode A string, either "u", if network integration is to be done by union (default), or "i", if integration is to be done by intersection.
-#'  For details please refer to the information pages provided in the repository's Wiki.
-#' @param multi_edges One of "min", "mean" or "max" resulting in the simplification of the multigraph by using the minimum, the mean or the maximum edge weight among the multiple edges, respectively.
+#' @param mode A string, either "u", if network integration is to be done by
+#'   union (default), or "i", if integration is to be done by intersection.
+#'  For details please refer to the information pages provided in the
+#'  repository's Wiki.
+#' @param multi_edges One of "min", "mean" or "max" resulting in the
+#'   simplification of the multigraph by using the minimum, the mean or the
+#'   maximum edge weight among the multiple edges, respectively.
 #'  Multiple edges occur when the edge was present in more than one datset.
-#' @param GFC_when_missing The value to substitute missing data in the case where some genes were not measured in all but only some of the datasets.
-#' @param with Either an integer giving the number of the dataset to be used as reference (e.g., 1) or the name given to the layer.
+#' @param GFC_when_missing The value to substitute missing data in the case
+#'   where some genes were not measured in all but only some of the datasets.
+#' @param with Either an integer giving the number of the dataset to be used as
+#'   reference (e.g., 1) or the name given to the layer.
 #'  Can be ignored when integration is done by union.
 #' @examples
 #' hc <- hc_example_data("after_part2")
 #' hc <- hc_build_integrated_network(hc, mode = "u")
 #' @export
-hc_build_integrated_network <- function(hc,
-                                        mode = "u",
-                                        with = NULL,
-                                        multi_edges = "min",
-                                        GFC_when_missing = NULL) {
+hc_build_integrated_network <- function(
+    hc,
+    mode = "u",
+    with = NULL,
+    multi_edges = "min",
+    GFC_when_missing = NULL
+) {
     if (is.null(GFC_when_missing) &&
         base::nrow(hc@config@global) > 0 &&
         "range_GFC" %in% base::colnames(hc@config@global)) {
@@ -1972,17 +2547,24 @@ hc_build_integrated_network <- function(hc,
 #'
 #' @noRd
 # Internal implementation shared by S4 and legacy entry points.
-.hc_cluster_calculation_driver <- function(cluster_algo,
-                                           no_of_iterations,
-                                           resolution,
-                                           partition_type,
-                                           max_cluster_count_per_gene,
-                                           return_result, hcobject) {
+.hc_cluster_calculation_driver <- function(
+    cluster_algo,
+    no_of_iterations,
+    resolution,
+    partition_type,
+    max_cluster_count_per_gene,
+    return_result, hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "chosen_clustering_algo"), cluster_algo)
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("global_settings", "chosen_clustering_algo"),
+        cluster_algo
+    )
 
     if (cluster_algo == "cluster_leiden") {
-        hcobject <- .hc_set_hcobject_slot(hcobject, 
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
             c("integrated_output", "cluster_calc", "cluster_information"),
             leiden_clustering(
                 g = hcobject[["integrated_output"]][["merged_net"]],
@@ -1991,10 +2573,26 @@ hc_build_integrated_network <- function(hc,
                 partition_type = partition_type, hcobject = hcobject
             )
         )
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "labelled_network"), NULL)
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "labelled_network"), NULL)
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "network_col_by_module"), NULL)
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
+            c("integrated_output", "cluster_calc", "labelled_network"),
+            NULL
+        )
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
+            c("integrated_output", "cluster_calc", "network_col_by_module"),
+            NULL
+        )
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
+            c("satellite_outputs", "labelled_network"),
+            NULL
+        )
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
+            c("satellite_outputs", "network_col_by_module"),
+            NULL
+        )
         return(.hc_legacy_out(hcobject, invisible(NULL)))
     }
 
@@ -2015,7 +2613,10 @@ hc_build_integrated_network <- function(hc,
 
     cluster_run <- .hc_with_seed(168575L, {
         if (cluster_algo == "auto") {
-            message("Testing clustering algorithms: ", base::paste(algos_to_use, collapse = ", "))
+            message(
+                "Testing clustering algorithms: ",
+                base::paste(algos_to_use, collapse = ", ")
+            )
             df_modularity_score <- base::do.call(
                 "rbind",
                 base::lapply(algos_to_use, function(algo_now) {
@@ -2030,11 +2631,16 @@ hc_build_integrated_network <- function(hc,
             )
 
             cluster_algo_used <- df_modularity_score %>%
-                dplyr::filter(modularity_score == base::max(modularity_score)) %>%
+                dplyr::filter(
+                    modularity_score == base::max(modularity_score)
+                ) %>%
                 dplyr::select(cluster_algorithm) %>%
                 base::as.character()
 
-            message(cluster_algo_used, " will be used based on the highest modularity score.")
+            message(
+                cluster_algo_used,
+                " will be used based on the highest modularity score."
+            )
         } else {
             cluster_algo_used <- cluster_algo
             message(cluster_algo_used, " will be used based on your input.")
@@ -2046,7 +2652,8 @@ hc_build_integrated_network <- function(hc,
         if (cluster_algo_used %in% .hc_deterministic_cluster_algos() &&
             no_of_iterations > 1) {
             message(
-                cluster_algo_used, " is deterministic; running 1 iteration instead of ",
+                cluster_algo_used,
+                " is deterministic; running 1 iteration instead of ",
                 no_of_iterations, " (replicates would be identical)."
             )
             iterations_to_run <- 1L
@@ -2054,7 +2661,9 @@ hc_build_integrated_network <- function(hc,
 
         gene_which_cluster <- base::do.call(
             "cbind",
-            base::lapply(base::seq_len(iterations_to_run), function(iteration_now) {
+            base::lapply(base::seq_len(
+                iterations_to_run
+            ), function(iteration_now) {
                 cluster_calculation_internal(
                     graph_obj = hcobject[["integrated_output"]][["merged_net"]],
                     algo = cluster_algo_used,
@@ -2076,12 +2685,17 @@ hc_build_integrated_network <- function(hc,
     gene_which_cluster <- cluster_run$gene_which_cluster
 
     if (base::ncol(gene_which_cluster) > 1) {
-        # Align each replicate's community labels to the first one before voting.
-        # Without this the vote compares arbitrary label permutations instead of
-        # actual assignments, and sends the majority of genes to cluster 0 even when
-        # the partitions agree: on a 726-gene test network cluster_louvain lost
-        # 68% of genes this way, versus 20% once the labels are matched.
-        gene_which_cluster <- base::apply(gene_which_cluster, 2, base::as.character)
+        # Align each replicate's community labels to the first one before
+        # voting. Without this the vote compares arbitrary label permutations
+        # instead of actual assignments, and sends the majority of genes to
+        # cluster 0 even when the partitions agree: on a 726-gene test network
+        # cluster_louvain lost 68% of genes this way, versus 20% once the labels
+        # are matched.
+        gene_which_cluster <- base::apply(
+            gene_which_cluster,
+            2,
+            base::as.character
+        )
         reference_partition <- gene_which_cluster[, 1]
         for (j in base::seq_len(base::ncol(gene_which_cluster))[-1]) {
             gene_which_cluster[, j] <- .hc_match_partition_labels(
@@ -2094,7 +2708,9 @@ hc_build_integrated_network <- function(hc,
             if (base::length(base::unique(x)) > max_cluster_count_per_gene) {
                 0
             } else {
-                base::names(base::which(base::table(x) == base::max(base::table(x))))[1]
+                base::names(
+                    base::which(base::table(x) == base::max(base::table(x)))
+                )[1]
             }
         })
     } else {
@@ -2109,11 +2725,15 @@ hc_build_integrated_network <- function(hc,
         white_genes_clustercounts,
         " genes were assigned to more than ",
         max_cluster_count_per_gene,
-        " cluster(s). These genes are assigned to Cluster 0 (white) and will be left out of the network and further analyses."
+        " cluster(s). These genes are assigned to Cluster 0 (white) ",
+        "and will be left out of the network and further analyses."
     )
 
     cluster_data <- base::data.frame(
-        genes = igraph::vertex_attr(hcobject[["integrated_output"]][["merged_net"]], "name"),
+        genes = igraph::vertex_attr(
+            hcobject[["integrated_output"]][["merged_net"]],
+            "name"
+        ),
         clusters = base::paste0("Cluster ", gene_cluster_ident),
         stringsAsFactors = FALSE
     )
@@ -2154,9 +2774,12 @@ hc_build_integrated_network <- function(hc,
 
     message(
         white_genes_clustersize,
-        " genes were assigned to clusters with a smaller size than the defined minimal cluster size of ",
+        " genes were assigned to clusters with a smaller size than ",
+        "the defined minimal cluster size of ",
         hcobject[["global_settings"]][["min_nodes_number_for_cluster"]],
-        " genes per cluster. These genes will also be assigned to Cluster 0 (white) and left out of the network and further analyses."
+        " genes per cluster. These genes will also be assigned to ",
+        "Cluster 0 (white) and left out of the network and further ",
+        "analyses."
     )
 
     dfk_allinfo <- base::do.call(
@@ -2168,27 +2791,53 @@ hc_build_integrated_network <- function(hc,
             gfc_dat = hcobject[["integrated_output"]][["GFC_all_layers"]]
         )
     )
-    dfk_allinfo$vertexsize <- base::ifelse(dfk_allinfo$cluster_included == "yes", 3, 1)
+    dfk_allinfo$vertexsize <- base::ifelse(
+        dfk_allinfo$cluster_included == "yes",
+        3,
+        1
+    )
 
     if (isTRUE(return_result)) {
         return(.hc_legacy_out(hcobject, dfk_allinfo))
     }
 
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "cluster_information"), dfk_allinfo)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "labelled_network"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "labelled_network"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "network_col_by_module"), NULL)
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "cluster_information"),
+        dfk_allinfo
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "labelled_network"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "network_col_by_module"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("satellite_outputs", "labelled_network"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("satellite_outputs", "network_col_by_module"),
+        NULL
+    )
     .hc_legacy_out(hcobject, invisible(NULL))
 }
 
-.hc_cluster_calculation_impl <- function(hc,
-                                         cluster_algo = "cluster_leiden",
-                                         no_of_iterations = 2,
-                                         resolution = 0.1,
-                                         partition_type = "RBConfigurationVertexPartition",
-                                         max_cluster_count_per_gene = 1,
-                                         return_result = FALSE) {
+.hc_cluster_calculation_impl <- function(
+    hc,
+    cluster_algo = "cluster_leiden",
+    no_of_iterations = 2,
+    resolution = 0.1,
+    partition_type = "RBConfigurationVertexPartition",
+    max_cluster_count_per_gene = 1,
+    return_result = FALSE
+) {
     out <- .hc_run_driver_capture(
         hc = hc,
         fun = .hc_cluster_calculation_driver,
@@ -2209,34 +2858,48 @@ hc_build_integrated_network <- function(hc,
 #
 #' Cluster Calculation
 #'
-#' The function offers several community detection algorithms to identify dense regions in the co-expression network.
-#'  These dense regions represent collections of highly co-expressed genes likely to form a functional group.
+#' The function offers several community detection algorithms to identify dense
+#' regions in the co-expression network.
+#'  These dense regions represent collections of highly co-expressed genes
+#'  likely to form a functional group.
 #' @param hc A `HCoCenaExperiment`.
 #' @return Updated `HCoCenaExperiment`. If `return_result = TRUE` and the
 #'   clustering backend returns a cluster table, that table is returned
 #'   instead.
-#' @param cluster_algo The clustering algorithm to be used. The choice is between "cluster_leiden" (default), "cluster_louvain", "cluster_label_prop", "cluster_fast_greedy",
-#'  "cluster_infomap", "cluster_walktrap" and "auto" (in which case all are tested and the one with the highest modularity is chosen).
-#' @param no_of_iterations Some of the algorithms are iterative (e.g. Leiden Algorithm). Set here, how many iterations should be performed.
-#'  For information on which other algorithms are iterative, please refer to their documentation in the igraph or leidenbase package. Default is 2.
+#' @param cluster_algo The clustering algorithm to be used. The choice is
+#'   between "cluster_leiden" (default), "cluster_louvain",
+#'   "cluster_label_prop", "cluster_fast_greedy",
+#'  "cluster_infomap", "cluster_walktrap" and "auto" (in which case all are
+#'  tested and the one with the highest modularity is chosen).
+#' @param no_of_iterations Some of the algorithms are iterative (e.g. Leiden
+#'   Algorithm). Set here, how many iterations should be performed.
+#'  For information on which other algorithms are iterative, please refer to
+#'  their documentation in the igraph or leidenbase package. Default is 2.
 #' @param max_cluster_count_per_gene The maximum number of different clusters a
 #'  gene is allowed to be associated with during the different iterations
 #'  before it is marked as indecisive and removed. Default is 1.
-#' @param resolution The cluster resolution if the cluster algorithm is set to "cluster_leiden". Default is 0.1. Higher values result in more clusters and vice versa.
-#' @param partition_type Name of the partition type. Select from 'CPMVertexPartition', 'ModularityVertexPartition', 'RBConfigurationVertexPartition' and 'RBERVertexPartition'. Default is 'RBConfigurationVertexPartition'.
+#' @param resolution The cluster resolution if the cluster algorithm is set to
+#'   "cluster_leiden". Default is 0.1. Higher values result in more clusters and
+#'   vice versa.
+#' @param partition_type Name of the partition type. Select from
+#'   'CPMVertexPartition', 'ModularityVertexPartition',
+#'   'RBConfigurationVertexPartition' and 'RBERVertexPartition'. Default is
+#'   'RBConfigurationVertexPartition'.
 #' @param return_result Logical. If `TRUE`, return the cluster table instead of
 #'  storing it in `hcobject`.
 #' @examples
 #' hc <- hc_example_data("clustered")
 #' hc <- hc_cluster_calculation(hc, cluster_algo = "cluster_leiden")
 #' @export
-hc_cluster_calculation <- function(hc,
-                                   cluster_algo = "cluster_leiden",
-                                   no_of_iterations = 2,
-                                   resolution = 0.1,
-                                   partition_type = "RBConfigurationVertexPartition",
-                                   max_cluster_count_per_gene = 1,
-                                   return_result = FALSE) {
+hc_cluster_calculation <- function(
+    hc,
+    cluster_algo = "cluster_leiden",
+    no_of_iterations = 2,
+    resolution = 0.1,
+    partition_type = "RBConfigurationVertexPartition",
+    max_cluster_count_per_gene = 1,
+    return_result = FALSE
+) {
     out <- .hc_cluster_calculation_impl(
         hc = hc,
         cluster_algo = cluster_algo,
@@ -2259,14 +2922,16 @@ hc_cluster_calculation <- function(hc,
 #' Merge modules based on module-heatmap similarity (S4 API)
 #'
 #' @noRd
-.hc_merge_clusters_impl <- function(hc,
-                                    k = "auto",
-                                    save = TRUE,
-                                    method = "complete",
-                                    k_min = 2,
-                                    k_max = NULL,
-                                    auto_parsimony_penalty = 1e-04,
-                                    verbose = TRUE) {
+.hc_merge_clusters_impl <- function(
+    hc,
+    k = "auto",
+    save = TRUE,
+    method = "complete",
+    k_min = 2,
+    k_max = NULL,
+    auto_parsimony_penalty = 1e-04,
+    verbose = TRUE
+) {
     out <- .hc_run_driver_capture(
         hc = hc,
         fun = .hc_merge_clusters_driver,
@@ -2311,14 +2976,16 @@ hc_cluster_calculation <- function(hc,
 #' hc <- hc_plot_cluster_heatmap(hc, file_name = FALSE)
 #' hc <- hc_merge_clusters(hc, k = 2, save = FALSE)
 #' @export
-hc_merge_clusters <- function(hc,
-                              k = "auto",
-                              save = TRUE,
-                              method = "complete",
-                              k_min = 2,
-                              k_max = NULL,
-                              auto_parsimony_penalty = 1e-04,
-                              verbose = TRUE) {
+hc_merge_clusters <- function(
+    hc,
+    k = "auto",
+    save = TRUE,
+    method = "complete",
+    k_min = 2,
+    k_max = NULL,
+    auto_parsimony_penalty = 1e-04,
+    verbose = TRUE
+) {
     out <- .hc_merge_clusters_impl(
         hc = hc,
         k = k,
@@ -2377,19 +3044,21 @@ hc_merge_clusters <- function(hc,
 #' hc <- hc_plot_cluster_heatmap(hc, file_name = FALSE)
 #' hc <- hc_split_modules(hc, modules = "M1", resolution = 1)
 #' @export
-hc_split_modules <- function(hc,
-                             modules,
-                             cluster_algo = "cluster_leiden",
-                             no_of_iterations = 2,
-                             resolution = 0.1,
-                             resolution_grid = NULL,
-                             resolution_test_only = FALSE,
-                             partition_type = "RBConfigurationVertexPartition",
-                             seed = 168575,
-                             drop_small_submodules = TRUE,
-                             min_submodule_size = NULL,
-                             min_module_size = NULL,
-                             verbose = TRUE) {
+hc_split_modules <- function(
+    hc,
+    modules,
+    cluster_algo = "cluster_leiden",
+    no_of_iterations = 2,
+    resolution = 0.1,
+    resolution_grid = NULL,
+    resolution_test_only = FALSE,
+    partition_type = "RBConfigurationVertexPartition",
+    seed = 168575,
+    drop_small_submodules = TRUE,
+    min_submodule_size = NULL,
+    min_module_size = NULL,
+    verbose = TRUE
+) {
     .hc_run_driver(
         hc = hc,
         fun = .hc_split_modules_driver,
@@ -2423,9 +3092,11 @@ hc_split_modules <- function(hc,
 #' hc <- hc_split_modules(hc, modules = "M1", resolution = 1)
 #' hc <- hc_unsplit_modules(hc, which = "all")
 #' @export
-hc_unsplit_modules <- function(hc,
-                               which = c("last", "all"),
-                               verbose = TRUE) {
+hc_unsplit_modules <- function(
+    hc,
+    which = c("last", "all"),
+    verbose = TRUE
+) {
     which <- base::match.arg(which)
     .hc_run_driver(
         hc = hc,
@@ -2451,7 +3122,9 @@ hc_unsplit_modules <- function(hc,
     }
     enrich_names <- names(enrich)
     enrich <- as.list(enrich)
-    if (is.null(names(enrich)) && !is.null(enrich_names) && length(enrich_names) == length(enrich)) {
+    if (is.null(names(enrich)) &&
+        !is.null(enrich_names) &&
+        length(enrich_names) == length(enrich)) {
         names(enrich) <- enrich_names
     }
     if (length(enrich) == 0) {
@@ -2480,8 +3153,14 @@ hc_unsplit_modules <- function(hc,
         panel_keys <- unique(base::c(requested_order, panel_keys))
     }
 
-    single_db_keys <- panel_keys[!panel_keys %in% c("top_all_dbs", "top_all_dbs_mixed")]
-    combined_keys <- intersect(c("top_all_dbs", "top_all_dbs_mixed"), panel_keys)
+    single_db_keys <- panel_keys[!panel_keys %in% c(
+        "top_all_dbs",
+        "top_all_dbs_mixed"
+    )]
+    combined_keys <- intersect(
+        c("top_all_dbs", "top_all_dbs_mixed"),
+        panel_keys
+    )
     panel_keys <- unique(c(single_db_keys, combined_keys))
 
     panel_keys
@@ -2500,7 +3179,10 @@ hc_unsplit_modules <- function(hc,
     FALSE
 }
 
-.hc_functional_enrichment_draw_object <- function(entry, heatmap_side = "left") {
+.hc_functional_enrichment_draw_object <- function(
+    entry,
+    heatmap_side = "left"
+) {
     if (is.null(entry)) {
         return(NULL)
     }
@@ -2571,7 +3253,10 @@ hc_unsplit_modules <- function(hc,
     "enrichment"
 }
 
-.hc_draw_functional_enrichment_panel_title <- function(panel_key, fontsize = 16) {
+.hc_draw_functional_enrichment_panel_title <- function(
+    panel_key,
+    fontsize = 16
+) {
     panel_title <- .hc_functional_enrichment_panel_title(panel_key)
     panel_target <- .hc_functional_enrichment_panel_target(panel_key)
     if (is.null(panel_title) || !nzchar(panel_title) || is.null(panel_target)) {
@@ -2580,8 +3265,18 @@ hc_unsplit_modules <- function(hc,
 
     panel_key_chr <- as.character(panel_key[[1]])
     title_drawn <- FALSE
-    is_combined_panel <- panel_key_chr %in% c("top_all_dbs", "top_all_dbs_mixed")
-    slice_candidates <- if (identical(panel_key_chr, "top_all_dbs")) c(2L, 1L) else 1L
+    is_combined_panel <- panel_key_chr %in% c(
+        "top_all_dbs",
+        "top_all_dbs_mixed"
+    )
+    slice_candidates <- if (identical(
+        panel_key_chr,
+        "top_all_dbs"
+    )) {
+        c(2L, 1L)
+    } else {
+        1L
+    }
     title_offset_mm <- if (isTRUE(is_combined_panel)) {
         max(8, 0.50 * as.numeric(fontsize))
     } else {
@@ -2593,7 +3288,11 @@ hc_unsplit_modules <- function(hc,
     }
 
     if (isTRUE(is_combined_panel) && length(components) > 0) {
-        body_pattern <- paste0("^", panel_target, "_heatmap_body_[0-9]+_[0-9]+$")
+        body_pattern <- paste0(
+            "^",
+            panel_target,
+            "_heatmap_body_[0-9]+_[0-9]+$"
+        )
         body_components <- components[grepl(body_pattern, components)]
         if (length(body_components) >= 1) {
             draw_res <- try(
@@ -2613,12 +3312,36 @@ hc_unsplit_modules <- function(hc,
                             y = grid::unit(1, "npc")
                         )
                         grid::upViewport(0)
-                        left_edges <- c(left_edges, grid::convertX(loc_left[["x"]], "inches", valueOnly = TRUE))
-                        right_edges <- c(right_edges, grid::convertX(loc_right[["x"]], "inches", valueOnly = TRUE))
-                        top_edges <- c(top_edges, grid::convertY(loc_left[["y"]], "inches", valueOnly = TRUE))
+                        left_edges <- c(
+                            left_edges,
+                            grid::convertX(
+                                loc_left[["x"]],
+                                "inches",
+                                valueOnly = TRUE
+                            )
+                        )
+                        right_edges <- c(
+                            right_edges,
+                            grid::convertX(
+                                loc_right[["x"]],
+                                "inches",
+                                valueOnly = TRUE
+                            )
+                        )
+                        top_edges <- c(
+                            top_edges,
+                            grid::convertY(
+                                loc_left[["y"]],
+                                "inches",
+                                valueOnly = TRUE
+                            )
+                        )
                     }
 
-                    loc_x <- grid::unit((min(left_edges) + max(right_edges)) / 2, "inches")
+                    loc_x <- grid::unit(
+                        (min(left_edges) + max(right_edges)) / 2,
+                        "inches"
+                    )
                     loc_y <- grid::unit(max(top_edges), "inches")
                     grid::grid.text(
                         label = panel_title,
@@ -2674,7 +3397,11 @@ hc_unsplit_modules <- function(hc,
     invisible(NULL)
 }
 
-.hc_draw_functional_enrichment_panels <- function(hc, heatmap_side = "left", record_history = FALSE) {
+.hc_draw_functional_enrichment_panels <- function(
+    hc,
+    heatmap_side = "left",
+    record_history = FALSE
+) {
     enrich <- .hc_functional_enrichment_entries(hc)
     panel_keys <- .hc_functional_enrichment_panel_keys(enrich)
     if (length(panel_keys) == 0) {
@@ -2687,7 +3414,10 @@ hc_unsplit_modules <- function(hc,
 
     draw_errors <- character(0)
     for (k in panel_keys) {
-        draw_obj <- .hc_functional_enrichment_draw_object(enrich[[k]], heatmap_side = heatmap_side)
+        draw_obj <- .hc_functional_enrichment_draw_object(
+            enrich[[k]],
+            heatmap_side = heatmap_side
+        )
         if (is.null(draw_obj)) {
             next
         }
@@ -2722,10 +3452,12 @@ hc_unsplit_modules <- function(hc,
     invisible(NULL)
 }
 
-.hc_emit_functional_enrichment_knitr_panels <- function(hc,
-                                                        heatmap_side = "left",
-                                                        panel_keys = NULL,
-                                                        res = 200) {
+.hc_emit_functional_enrichment_knitr_panels <- function(
+    hc,
+    heatmap_side = "left",
+    panel_keys = NULL,
+    res = 200
+) {
     if (!isTRUE(getOption("knitr.in.progress")) &&
         !isTRUE(getOption("rstudio.notebook.executing"))) {
         return(invisible(NULL))
@@ -2734,7 +3466,10 @@ hc_unsplit_modules <- function(hc,
         old_fig_keep <- try(knitr::opts_current$get("fig.keep"), silent = TRUE)
         if (!inherits(old_fig_keep, "try-error")) {
             on.exit(
-                try(knitr::opts_current$set(fig.keep = old_fig_keep), silent = TRUE),
+                try(
+                    knitr::opts_current$set(fig.keep = old_fig_keep),
+                    silent = TRUE
+                ),
                 add = TRUE
             )
         }
@@ -2743,19 +3478,27 @@ hc_unsplit_modules <- function(hc,
 
     enrich <- .hc_functional_enrichment_entries(hc)
     available_panel_keys <- .hc_functional_enrichment_panel_keys(enrich)
-    combined_panel_keys <- intersect(c("top_all_dbs", "top_all_dbs_mixed"), available_panel_keys)
+    combined_panel_keys <- intersect(
+        c("top_all_dbs", "top_all_dbs_mixed"),
+        available_panel_keys
+    )
     if (is.null(panel_keys)) {
         panel_keys <- available_panel_keys
     } else {
         panel_keys <- base::as.character(panel_keys)
-        panel_keys <- panel_keys[!base::is.na(panel_keys) & base::nzchar(panel_keys)]
+        panel_keys <- panel_keys[!base::is.na(
+            panel_keys
+        ) & base::nzchar(panel_keys)]
         panel_keys <- panel_keys[panel_keys %in% available_panel_keys]
     }
     panel_keys <- unique(panel_keys)
     panel_keys <- c(
         panel_keys[!panel_keys %in% combined_panel_keys],
         intersect(combined_panel_keys, panel_keys),
-        setdiff(panel_keys[panel_keys %in% combined_panel_keys], combined_panel_keys)
+        setdiff(
+            panel_keys[panel_keys %in% combined_panel_keys],
+            combined_panel_keys
+        )
     )
     if (length(panel_keys) == 0) {
         return(invisible(NULL))
@@ -2772,7 +3515,10 @@ hc_unsplit_modules <- function(hc,
 
     for (idx in base::seq_along(panel_keys)) {
         k <- panel_keys[[idx]]
-        draw_obj <- .hc_functional_enrichment_draw_object(enrich[[k]], heatmap_side = heatmap_side)
+        draw_obj <- .hc_functional_enrichment_draw_object(
+            enrich[[k]],
+            heatmap_side = heatmap_side
+        )
         if (is.null(draw_obj)) {
             next
         }
@@ -2781,7 +3527,10 @@ hc_unsplit_modules <- function(hc,
         panel_width_in <- if (is_combined_panel) 18 else 14
         panel_height_in <- if (is_combined_panel) 10 else 9
         safe_key <- gsub("[^A-Za-z0-9._-]+", "_", k)
-        png_file <- base::file.path(tmp_plot_dir, sprintf("%03d_%s.png", idx, safe_key))
+        png_file <- base::file.path(
+            tmp_plot_dir,
+            sprintf("%03d_%s.png", idx, safe_key)
+        )
         opened <- FALSE
         open_res <- try(
             {
@@ -2818,7 +3567,9 @@ hc_unsplit_modules <- function(hc,
         )
         try(grDevices::dev.off(), silent = TRUE)
 
-        if (inherits(draw_res, "try-error") || !isTRUE(draw_ok) || !file.exists(png_file)) {
+        if (inherits(draw_res, "try-error") ||
+            !isTRUE(draw_ok) ||
+            !file.exists(png_file)) {
             failed_panels <- c(failed_panels, k)
             if (file.exists(png_file)) {
                 try(unlink(png_file, force = TRUE), silent = TRUE)
@@ -2899,9 +3650,11 @@ hc_unsplit_modules <- function(hc,
 #' )
 #' p <- hc_plot_enrichment_panels(hc)
 #' @export
-hc_plot_enrichment_panels <- function(hc,
-                                      panels = NULL,
-                                      heatmap_side = "left") {
+hc_plot_enrichment_panels <- function(
+    hc,
+    panels = NULL,
+    heatmap_side = "left"
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -2925,7 +3678,10 @@ hc_plot_enrichment_panels <- function(hc,
         )
     }
 
-    combined_panel_keys <- intersect(c("top_all_dbs", "top_all_dbs_mixed"), available_panel_keys)
+    combined_panel_keys <- intersect(
+        c("top_all_dbs", "top_all_dbs_mixed"),
+        available_panel_keys
+    )
     single_panel_keys <- available_panel_keys[!available_panel_keys %in% combined_panel_keys]
     panel_keys <- c(single_panel_keys, combined_panel_keys)
     if (!is.null(panels)) {
@@ -2943,7 +3699,8 @@ hc_plot_enrichment_panels <- function(hc,
         requested <- panels[panels %in% available_panel_keys]
         if (length(requested) == 0) {
             stop(
-                "None of the requested panels are available. Available panels: ",
+                "None of the requested panels are available. Available ",
+                "panels: ",
                 paste(available_panel_keys, collapse = ", ")
             )
         }
@@ -2959,9 +3716,12 @@ hc_plot_enrichment_panels <- function(hc,
     )
     if (!base::any(drawable_mask)) {
         stop(
-            "Selected enrichment panels were not stored as drawable objects in `hc`. ",
-            "This usually happens in memory-saving mode for multi-database enrichment runs. ",
-            "Rerun `hc_functional_enrichment(..., store_panel_objects = 'always')` if you need redraw from the object."
+            "Selected enrichment panels were not stored as drawable ",
+            "objects in `hc`. ",
+            "This usually happens in memory-saving mode for ",
+            "multi-database enrichment runs. ",
+            "Rerun `hc_functional_enrichment(..., store_panel_objects = ",
+            "'always')` if you need redraw from the object."
         )
     }
     message(
@@ -2984,7 +3744,10 @@ hc_plot_enrichment_panels <- function(hc,
 
     draw_errors <- character(0)
     for (k in panel_keys) {
-        draw_obj <- .hc_functional_enrichment_draw_object(enrich[[k]], heatmap_side = heatmap_side)
+        draw_obj <- .hc_functional_enrichment_draw_object(
+            enrich[[k]],
+            heatmap_side = heatmap_side
+        )
         if (is.null(draw_obj)) {
             draw_errors <- c(draw_errors, k)
             next
@@ -3047,7 +3810,8 @@ hc_plot_enrichment_panels <- function(hc,
 #' Storey q-value, `NA` where pi0 could not be fitted - which is common for
 #' small gene-set collections). `qvalue` is kept as an alias of `p_adjusted`
 #' so existing scripts and exports keep working.
-#' @param universe Background gene set for the hypergeometric test. `"all_genes"`
+#' @param universe Background gene set for the hypergeometric test.
+#'   `"all_genes"`
 #'  (default) uses every gene measured in any layer, asking whether a module is
 #'  enriched relative to the transcriptome. `"network"` uses only the genes that
 #'  entered the integrated network -- the genes that could have landed in a
@@ -3055,16 +3819,22 @@ hc_plot_enrichment_panels <- function(hc,
 #'  modules. `"network"` removes the bias that the top-variance selection and
 #'  the correlation cutoff introduce, and typically returns fewer but more
 #'  module-specific terms.
-#' @param gene_sets A vector. The names of databases enrichment should be performed for. Choose one or multiple of "Go", "Kegg", "Hallmark", and/or "Reactome".
+#' @param gene_sets A vector. The names of databases enrichment should be
+#'   performed for. Choose one or multiple of "Go", "Kegg", "Hallmark", and/or
+#'   "Reactome".
 #'  Available databases depend on supplement files previously set
 #'  Default is "Hallmark".
 #' @param custom_gmt_files Optional custom GMT file(s) to include directly in
 #'  enrichment. Accepts a character vector or named list of file paths.
 #'  Unnamed entries are auto-labeled (`CustomEnrichment1`, ...). Paths can be
 #'  absolute/relative or file names inside `dir_reference_files`.
-#' @param top Integer. The number of most strongly enriched terms to return per cluster. Default is 5.
-#' @param clusters Either "all" (default) or a vector of clusters as strings. Defines for which clusters to perform the enrichment.
-#' @param padj Method to use for multiple testing correction. Can be one of "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none".  Default is "BH" (Benjamini-Hochberg).
+#' @param top Integer. The number of most strongly enriched terms to return per
+#'   cluster. Default is 5.
+#' @param clusters Either "all" (default) or a vector of clusters as strings.
+#'   Defines for which clusters to perform the enrichment.
+#' @param padj Method to use for multiple testing correction. Can be one of
+#'   "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none".
+#'   Default is "BH" (Benjamini-Hochberg).
 #'  The reported `qvalue` column holds the p-values adjusted with this method,
 #'  and `qval` is applied to it. (Up to and including 0.99.7 the `qvalue` column
 #'  carried `clusterProfiler`'s Storey q-value, which is computed independently
@@ -3078,40 +3848,57 @@ hc_plot_enrichment_panels <- function(hc,
 #'  separately.
 #' @param heatmap_side Position of the hCoCena heatmap in the combined output.
 #'  Choose one of "left" (default) or "right".
-#' @param heatmap_cluster_rows A Boolean whether or not to cluster rows in the hCoCena heatmap.
-#' @param cluster_columns A Boolean whether or not to cluster columns in the hCoCena heatmap.
+#' @param heatmap_cluster_rows A Boolean whether or not to cluster rows in the
+#'   hCoCena heatmap.
+#' @param cluster_columns A Boolean whether or not to cluster columns in the
+#'   hCoCena heatmap.
 #' @param heatmap_cluster_columns Legacy alias for `cluster_columns`.
-#' @param heatmap_show_row_dend A Boolean whether to show the row dendrogram when `heatmap_cluster_rows = TRUE`.
-#' @param heatmap_show_column_dend A Boolean whether to show the column dendrogram when `cluster_columns = TRUE`.
+#' @param heatmap_show_row_dend A Boolean whether to show the row dendrogram
+#'   when `heatmap_cluster_rows = TRUE`.
+#' @param heatmap_show_column_dend A Boolean whether to show the column
+#'   dendrogram when `cluster_columns = TRUE`.
 #' @param col_order Optional character vector overriding the hCoCena
 #'   heatmap column order for this enrichment plot only. If `NULL` (default),
 #'   the column order from the main module heatmap is reused when available.
 #' @param heatmap_col_order Legacy alias for `col_order`.
-#' @param heatmap_order Optional character vector specifying module order in the hCoCena heatmap.
-#'  Entries can be module colors (e.g. "turquoise") or module labels from the main heatmap
+#' @param heatmap_order Optional character vector specifying module order in the
+#'   hCoCena heatmap.
+#'  Entries can be module colors (e.g. "turquoise") or module labels from the
+#'  main heatmap
 #'  (e.g. "M1", "M2", ...). Modules not listed are appended afterwards.
-#' @param heatmap_module_label_mode Controls labels inside module color boxes of the hCoCena heatmap.
+#' @param heatmap_module_label_mode Controls labels inside module color boxes of
+#'   the hCoCena heatmap.
 #'  One of "same" or "none". "same" reuses the prefix from
 #'  `hc_plot_cluster_heatmap()`
-#'  and reindexes modules consecutively (M1, M2, ...) after final module ordering.
-#' @param heatmap_show_gene_counts A Boolean whether or not to show gene counts per module
+#'  and reindexes modules consecutively (M1, M2, ...) after final module
+#'  ordering.
+#' @param heatmap_show_gene_counts A Boolean whether or not to show gene counts
+#'   per module
 #'  in the right annotation of the hCoCena heatmap. Default is FALSE.
 #' @param heatmap_column_label_fontsize Optional numeric font size for hCoCena
-#'  heatmap column labels in enrichment plots. If NULL (default), uses automatic sizing.
-#' @param heatmap_module_label_fontsize Optional numeric font size for module labels
-#'  inside module color boxes (`M1`, `M2`, ...). If NULL (default), uses automatic sizing.
-#' @param legend_fontsize Optional numeric base font size for enrichment-related legends
-#'  (GFC legend and enrichment significance legend). If NULL (default), uses automatic sizing.
-#' @param enrichment_label_fontsize Optional numeric font size for enrichment term labels.
+#'  heatmap column labels in enrichment plots. If NULL (default), uses automatic
+#'  sizing.
+#' @param heatmap_module_label_fontsize Optional numeric font size for module
+#'   labels
+#'  inside module color boxes (`M1`, `M2`, ...). If NULL (default), uses
+#'  automatic sizing.
+#' @param legend_fontsize Optional numeric base font size for enrichment-related
+#'   legends
+#'  (GFC legend and enrichment significance legend). If NULL (default), uses
+#'  automatic sizing.
+#' @param enrichment_label_fontsize Optional numeric font size for enrichment
+#'   term labels.
 #'  If NULL (default), uses automatic sizing.
 #' @param enrichment_db_header_fontsize Optional numeric font size for database
 #'  headers in combined all-DB enrichment plots (e.g. "Go", "Kegg", "Hallmark").
 #'  If NULL (default), uses automatic sizing.
-#' @param enrichment_label_wrap Logical. If TRUE, wraps enrichment term labels using
+#' @param enrichment_label_wrap Logical. If TRUE, wraps enrichment term labels
+#'   using
 #'  `enrichment_label_wrap_width`. Default is FALSE.
 #' @param enrichment_label_wrap_width Integer wrap width used when
 #'  `enrichment_label_wrap = TRUE`. Default is 30.
-#' @param gfc_scale_limits Optional numeric vector controlling the module-heatmap
+#' @param gfc_scale_limits Optional numeric vector controlling the
+#'   module-heatmap
 #'  color scale limits used in enrichment plots. Provide one positive number
 #'  (`x` -> `c(-x, x)`) or two numbers (`c(min, max)`). If NULL, uses stored
 #'  limits from the latest main module heatmap when available, otherwise
@@ -3122,10 +3909,13 @@ hc_plot_enrichment_panels <- function(hc,
 #'  If NULL (default), height is auto-estimated from content.
 #' @param pdf_pointsize Numeric base pointsize used for PDF devices.
 #'  Default is 11.
-#' @param store_panel_objects One of `"auto"` (default), `"always"`, or `"never"`.
-#'  Controls whether heavy heatmap/panel objects are stored inside `hc` for later
+#' @param store_panel_objects One of `"auto"` (default), `"always"`, or
+#'   `"never"`.
+#'  Controls whether heavy heatmap/panel objects are stored inside `hc` for
+#'  later
 #'  redraw with `hc_plot_enrichment_panels()`. `"auto"` stores them only for a
-#'  single selected database; multi-database runs keep only tables to save memory.
+#'  single selected database; multi-database runs keep only tables to save
+#'  memory.
 #' @examples
 #' hc <- hc_example_data("clustered")
 #' gmt <- tempfile(fileext = ".gmt")
@@ -3156,39 +3946,50 @@ hc_plot_enrichment_panels <- function(hc,
 #'     custom_gmt_files = c(CellTypes = gmt)
 #' )
 #' @export
-hc_functional_enrichment <- function(hc,
-                                     gene_sets = c("Go", "Kegg", "Hallmark", "Reactome"),
-                                     custom_gmt_files = NULL,
-                                     top = 5,
-                                     clusters = c("all"),
-                                     padj = "BH",
-                                     qval = 0.05,
-                                     universe = c("all_genes", "network"),
-                                     consistent_terms = TRUE,
-                                     heatmap_side = "left",
-                                     heatmap_cluster_rows = FALSE,
-                                     cluster_columns = FALSE,
-                                     heatmap_cluster_columns = NULL,
-                                     heatmap_show_row_dend = FALSE,
-                                     heatmap_show_column_dend = FALSE,
-                                     col_order = NULL,
-                                     heatmap_col_order = NULL,
-                                     heatmap_order = NULL,
-                                     heatmap_module_label_mode = "same",
-                                     heatmap_show_gene_counts = FALSE,
-                                     heatmap_column_label_fontsize = NULL,
-                                     heatmap_module_label_fontsize = NULL,
-                                     legend_fontsize = NULL,
-                                     enrichment_label_fontsize = NULL,
-                                     enrichment_db_header_fontsize = NULL,
-                                     enrichment_label_wrap = FALSE,
-                                     enrichment_label_wrap_width = 30,
-                                     gfc_scale_limits = NULL,
-                                     store_panel_objects = c("auto", "always", "never"),
-                                     pdf_width = NULL,
-                                     pdf_height = NULL,
-                                     pdf_pointsize = 11,
-                                     ...) {
+hc_functional_enrichment <- function(
+    hc,
+    gene_sets = c(
+        "Go",
+        "Kegg",
+        "Hallmark",
+        "Reactome"
+    ),
+    custom_gmt_files = NULL,
+    top = 5,
+    clusters = c("all"),
+    padj = "BH",
+    qval = 0.05,
+    universe = c("all_genes", "network"),
+    consistent_terms = TRUE,
+    heatmap_side = "left",
+    heatmap_cluster_rows = FALSE,
+    cluster_columns = FALSE,
+    heatmap_cluster_columns = NULL,
+    heatmap_show_row_dend = FALSE,
+    heatmap_show_column_dend = FALSE,
+    col_order = NULL,
+    heatmap_col_order = NULL,
+    heatmap_order = NULL,
+    heatmap_module_label_mode = "same",
+    heatmap_show_gene_counts = FALSE,
+    heatmap_column_label_fontsize = NULL,
+    heatmap_module_label_fontsize = NULL,
+    legend_fontsize = NULL,
+    enrichment_label_fontsize = NULL,
+    enrichment_db_header_fontsize = NULL,
+    enrichment_label_wrap = FALSE,
+    enrichment_label_wrap_width = 30,
+    gfc_scale_limits = NULL,
+    store_panel_objects = c(
+        "auto",
+        "always",
+        "never"
+    ),
+    pdf_width = NULL,
+    pdf_height = NULL,
+    pdf_pointsize = 11,
+    ...
+) {
     .hc_functional_enrichment_impl(
         hc = hc,
         gene_sets = gene_sets,
@@ -3331,7 +4132,8 @@ hc_functional_enrichment <- function(hc,
 #'   heatmap column order for this upstream plot only. If `NULL` (default),
 #'   the column order from the main module heatmap is reused when available.
 #' @param heatmap_col_order Legacy alias for `col_order`.
-#' @param gfc_scale_limits Optional numeric vector controlling the module-heatmap
+#' @param gfc_scale_limits Optional numeric vector controlling the
+#'   module-heatmap
 #'   color scale limits used in upstream combined heatmaps (left/right hCoCena
 #'   panel). Provide one positive number (`x` -> `c(-x, x)`) or two numbers
 #'   (`c(min, max)`). If NULL, uses stored limits from the main heatmap when
@@ -3340,9 +4142,11 @@ hc_functional_enrichment <- function(hc,
 #'   graphics device.
 #' @param save_pdf Logical; if `TRUE` (default), export plots to
 #'   `Upstream_Inference.pdf`.
-#' @param pdf_width Optional numeric width (inches) for `Upstream_Inference.pdf`.
+#' @param pdf_width Optional numeric width (inches) for
+#'   `Upstream_Inference.pdf`.
 #'   If NULL (default), width is auto-estimated from content.
-#' @param pdf_height Optional numeric height (inches) for `Upstream_Inference.pdf`.
+#' @param pdf_height Optional numeric height (inches) for
+#'   `Upstream_Inference.pdf`.
 #'   If NULL (default), height is auto-estimated from content.
 #' @param pdf_pointsize Numeric base pointsize used for the upstream PDF device.
 #'   Default is 11.
@@ -3378,37 +4182,39 @@ hc_functional_enrichment <- function(hc,
 #'     head(hc_satellite(hc, "upstream_inference")$selected_upstream_all)
 #' }
 #' @export
-hc_upstream_inference <- function(hc,
-                                  resources = c("TF", "Pathway"),
-                                  top = 5,
-                                  clusters = c("all"),
-                                  padj = "BH",
-                                  qval = 0.05,
-                                  tf_resource = "auto",
-                                  tf_confidence = c("A", "B", "C"),
-                                  progeny_top = 100,
-                                  minsize = 5,
-                                  min_overlap = 3,
-                                  collapse_redundant = TRUE,
-                                  redundancy_jaccard = 0.5,
-                                  method = "ora",
-                                  activity_input = "gfc",
-                                  fc_comparisons = NULL,
-                                  custom_pathway_gmt = NULL,
-                                  heatmap_side = "left",
-                                  cluster_columns = FALSE,
-                                  heatmap_cluster_columns = NULL,
-                                  col_order = NULL,
-                                  heatmap_col_order = NULL,
-                                  gfc_scale_limits = NULL,
-                                  plot = TRUE,
-                                  save_pdf = TRUE,
-                                  pdf_width = NULL,
-                                  pdf_height = NULL,
-                                  pdf_pointsize = 11,
-                                  plot_per_comparison = TRUE,
-                                  consistent_terms = TRUE,
-                                  overall_plot_scale = 1) {
+hc_upstream_inference <- function(
+    hc,
+    resources = c("TF", "Pathway"),
+    top = 5,
+    clusters = c("all"),
+    padj = "BH",
+    qval = 0.05,
+    tf_resource = "auto",
+    tf_confidence = c("A", "B", "C"),
+    progeny_top = 100,
+    minsize = 5,
+    min_overlap = 3,
+    collapse_redundant = TRUE,
+    redundancy_jaccard = 0.5,
+    method = "ora",
+    activity_input = "gfc",
+    fc_comparisons = NULL,
+    custom_pathway_gmt = NULL,
+    heatmap_side = "left",
+    cluster_columns = FALSE,
+    heatmap_cluster_columns = NULL,
+    col_order = NULL,
+    heatmap_col_order = NULL,
+    gfc_scale_limits = NULL,
+    plot = TRUE,
+    save_pdf = TRUE,
+    pdf_width = NULL,
+    pdf_height = NULL,
+    pdf_pointsize = 11,
+    plot_per_comparison = TRUE,
+    consistent_terms = TRUE,
+    overall_plot_scale = 1
+) {
     .hc_upstream_inference_impl(
         hc = hc,
         resources = resources,
@@ -3473,11 +4279,14 @@ hc_upstream_inference <- function(hc,
 #' @param mode Either `"coarse"` (broad classes) or `"fine"` (specific terms).
 #' @param top Number of selected categories per module.
 #' @param qval Maximum adjusted p-value (`qvalue`) for significant terms.
-#' @param padj Multiple-testing correction method for [clusterProfiler::enricher()].
+#' @param padj Multiple-testing correction method for
+#'   [clusterProfiler::enricher()].
 #' @param min_term_genes Minimum number of genes required per Enrichr term.
-#' @param min_gs_size Minimum gene-set size used in [clusterProfiler::enricher()]
+#' @param min_gs_size Minimum gene-set size used in
+#'   [clusterProfiler::enricher()]
 #'   (`minGSSize`).
-#' @param max_gs_size Maximum gene-set size used in [clusterProfiler::enricher()]
+#' @param max_gs_size Maximum gene-set size used in
+#'   [clusterProfiler::enricher()]
 #'   (`maxGSSize`).
 #' @param annotation_slot Backward-compatibility option when only one database
 #'   is used. With multiple databases, one slot per DB is always written
@@ -3511,28 +4320,37 @@ hc_upstream_inference <- function(hc,
 #' )
 #' hc_satellite(hc, "celltype_annotation")$selected_celltypes
 #' @export
-hc_celltype_annotation <- function(hc,
-                                   databases = c("Descartes_Cell_Types_and_Tissue_2021", "Human_Gene_Atlas"),
-                                   custom_gmt_files = NULL,
-                                   clusters = c("all"),
-                                   mode = c("coarse", "fine"),
-                                   top = 3,
-                                   qval = 0.1,
-                                   padj = "BH",
-                                   min_term_genes = 5,
-                                   min_gs_size = 10,
-                                   max_gs_size = 5000,
-                                   annotation_slot = c("auto", "enriched_per_cluster", "enriched_per_cluster2"),
-                                   slot_suffix = NULL,
-                                   clear_previous_slots = TRUE,
-                                   coarse_map = NULL,
-                                   coarse_include_other = TRUE,
-                                   refresh_db = FALSE,
-                                   export_excel = TRUE,
-                                   excel_file = "Module_Celltype_Annotation.xlsx",
-                                   plot_heatmap = FALSE,
-                                   heatmap_file_name = "Heatmap_modules_celltype_annotation.pdf",
-                                   ...) {
+hc_celltype_annotation <- function(
+    hc,
+    databases = c(
+        "Descartes_Cell_Types_and_Tissue_2021",
+        "Human_Gene_Atlas"
+    ),
+    custom_gmt_files = NULL,
+    clusters = c("all"),
+    mode = c("coarse", "fine"),
+    top = 3,
+    qval = 0.1,
+    padj = "BH",
+    min_term_genes = 5,
+    min_gs_size = 10,
+    max_gs_size = 5000,
+    annotation_slot = c(
+        "auto",
+        "enriched_per_cluster",
+        "enriched_per_cluster2"
+    ),
+    slot_suffix = NULL,
+    clear_previous_slots = TRUE,
+    coarse_map = NULL,
+    coarse_include_other = TRUE,
+    refresh_db = FALSE,
+    export_excel = TRUE,
+    excel_file = "Module_Celltype_Annotation.xlsx",
+    plot_heatmap = FALSE,
+    heatmap_file_name = "Heatmap_modules_celltype_annotation.pdf",
+    ...
+) {
     .hc_celltype_annotation_impl(
         hc = hc,
         databases = databases,
@@ -3581,19 +4399,22 @@ hc_celltype_annotation <- function(hc,
 #' @param databases Character vector of Enrichr library names.
 #' @param custom_gmt_files Optional custom GMT file(s) to include as additional
 #' marker resources. Accepts a character vector or named list of file paths.
-#' @param clusters Either `"all"` (default) or a character vector of module IDs/colors.
+#' @param clusters Either `"all"` (default) or a character vector of module
+#'   IDs/colors.
 #' @param mode Either `"coarse"` (default) or `"fine"`.
 #' @param top Number of selected marker activities per module.
 #' @param qval Adjusted p-value cutoff.
 #' @param padj Multiple-testing correction method.
 #' @param activity_input One of `"gfc"` (default), `"fc"`, `"expression"`.
-#' @param fc_comparisons Vector like `c("A_vs_B", "C_vs_B")` when `activity_input = "fc"`.
+#' @param fc_comparisons Vector like `c("A_vs_B", "C_vs_B")` when
+#'   `activity_input = "fc"`.
 #' @param method decoupleR method suffix (e.g. `"ulm"`).
 #' @param minsize Minimum target size passed to decoupleR.
 #' @param min_term_genes Minimum genes per Enrichr term.
 #' @param annotation_slot Legacy slot override for single-database runs.
 #' @param slot_suffix Optional slot suffix; default `"decoupler"`.
-#' @param clear_previous_slots If TRUE, clears old `enriched_per_cluster*` slots first.
+#' @param clear_previous_slots If TRUE, clears old `enriched_per_cluster*` slots
+#'   first.
 #' @param coarse_map Optional named regex map used in coarse mode.
 #' @param coarse_include_other Keep `"Other"` class in coarse mode.
 #' @param refresh_db Refresh Enrichr cache.
@@ -3616,30 +4437,43 @@ hc_celltype_annotation <- function(hc,
 #'     names(hc_satellite(hc, "celltype_activity_decoupler"))
 #' }
 #' @export
-hc_celltype_activity_decoupler <- function(hc,
-                                           databases = c("Descartes_Cell_Types_and_Tissue_2021", "Human_Gene_Atlas"),
-                                           custom_gmt_files = NULL,
-                                           clusters = c("all"),
-                                           mode = c("coarse", "fine"),
-                                           top = 3,
-                                           qval = 0.1,
-                                           padj = "BH",
-                                           activity_input = c("gfc", "fc", "expression"),
-                                           fc_comparisons = NULL,
-                                           method = "ulm",
-                                           minsize = 5,
-                                           min_term_genes = 5,
-                                           annotation_slot = c("auto", "enriched_per_cluster", "enriched_per_cluster2"),
-                                           slot_suffix = "decoupler",
-                                           clear_previous_slots = FALSE,
-                                           coarse_map = NULL,
-                                           coarse_include_other = TRUE,
-                                           refresh_db = FALSE,
-                                           export_excel = TRUE,
-                                           excel_file = "Module_Celltype_Activity_decoupler.xlsx",
-                                           plot_heatmap = FALSE,
-                                           heatmap_file_name = "Heatmap_modules_celltype_activity_decoupler.pdf",
-                                           ...) {
+hc_celltype_activity_decoupler <- function(
+    hc,
+    databases = c(
+        "Descartes_Cell_Types_and_Tissue_2021",
+        "Human_Gene_Atlas"
+    ),
+    custom_gmt_files = NULL,
+    clusters = c("all"),
+    mode = c("coarse", "fine"),
+    top = 3,
+    qval = 0.1,
+    padj = "BH",
+    activity_input = c(
+        "gfc",
+        "fc",
+        "expression"
+    ),
+    fc_comparisons = NULL,
+    method = "ulm",
+    minsize = 5,
+    min_term_genes = 5,
+    annotation_slot = c(
+        "auto",
+        "enriched_per_cluster",
+        "enriched_per_cluster2"
+    ),
+    slot_suffix = "decoupler",
+    clear_previous_slots = FALSE,
+    coarse_map = NULL,
+    coarse_include_other = TRUE,
+    refresh_db = FALSE,
+    export_excel = TRUE,
+    excel_file = "Module_Celltype_Activity_decoupler.xlsx",
+    plot_heatmap = FALSE,
+    heatmap_file_name = "Heatmap_modules_celltype_activity_decoupler.pdf",
+    ...
+) {
     .hc_celltype_activity_decoupler_impl(
         hc = hc,
         databases = databases,
@@ -3712,7 +4546,8 @@ hc_celltype_activity_decoupler <- function(hc,
 #' @param gfc_scale_limits Optional numeric vector controlling the left module
 #'   heatmap color scale limits. Provide one positive number (`x` -> `c(-x, x)`)
 #'   or two numbers (`c(min, max)`). If NULL, uses upstream inference settings
-#'   first (if available), then main heatmap settings, then `c(-range_GFC, range_GFC)`.
+#'   first (if available), then main heatmap settings, then `c(-range_GFC,
+#'   range_GFC)`.
 #' @param col_order Optional character vector overriding the hCoCena
 #'   heatmap column order for this knowledge-network plot only. If `NULL`
 #'   (default), the column order from the main module heatmap is reused when
@@ -3752,27 +4587,29 @@ hc_celltype_activity_decoupler <- function(hc,
 #'     hc <- hc_plot_enrichment_upstream_network(hc, save_pdf = FALSE)
 #' }
 #' @export
-hc_plot_enrichment_upstream_network <- function(hc,
-                                                enrichment_mode = "selected",
-                                                upstream_mode = "selected",
-                                                clusters = c("all"),
-                                                max_enrichment_per_module = NULL,
-                                                max_upstream_per_module = NULL,
-                                                collapse_redundant_terms = TRUE,
-                                                link_min_share = 0.25,
-                                                label_mode = "both",
-                                                show_plot = TRUE,
-                                                save_pdf = TRUE,
-                                                pdf_name = "Module_Knowledge_Network.pdf",
-                                                gfc_scale_limits = NULL,
-                                                col_order = NULL,
-                                                heatmap_col_order = NULL,
-                                                cluster_columns = FALSE,
-                                                heatmap_cluster_columns = NULL,
-                                                pdf_width = NULL,
-                                                pdf_height = NULL,
-                                                pdf_pointsize = 11,
-                                                overall_plot_scale = 1) {
+hc_plot_enrichment_upstream_network <- function(
+    hc,
+    enrichment_mode = "selected",
+    upstream_mode = "selected",
+    clusters = c("all"),
+    max_enrichment_per_module = NULL,
+    max_upstream_per_module = NULL,
+    collapse_redundant_terms = TRUE,
+    link_min_share = 0.25,
+    label_mode = "both",
+    show_plot = TRUE,
+    save_pdf = TRUE,
+    pdf_name = "Module_Knowledge_Network.pdf",
+    gfc_scale_limits = NULL,
+    col_order = NULL,
+    heatmap_col_order = NULL,
+    cluster_columns = FALSE,
+    heatmap_cluster_columns = NULL,
+    pdf_width = NULL,
+    pdf_height = NULL,
+    pdf_pointsize = 11,
+    overall_plot_scale = 1
+) {
     .hc_plot_enrichment_upstream_network_impl(
         hc = hc,
         enrichment_mode = enrichment_mode,
@@ -3818,7 +4655,11 @@ hc_plot_enrichment_upstream_network <- function(hc,
             !base::identical(current_dir, FALSE) &&
             isTRUE(create_output_dir) &&
             !base::dir.exists(current_dir)) {
-            base::dir.create(current_dir, recursive = TRUE, showWarnings = FALSE)
+            base::dir.create(
+                current_dir,
+                recursive = TRUE,
+                showWarnings = FALSE
+            )
             message("Created missing output directory: ", current_dir)
         }
         paths[[nm]] <- fix_dir(current_dir)
@@ -3831,9 +4672,11 @@ hc_plot_enrichment_upstream_network <- function(hc,
 #
 #' Fixes Directories
 #'
-#' Iteratively calls fix_dir() on the provided working directory paths to fix them if necessary or throw an error if they are invalid.
+#' Iteratively calls fix_dir() on the provided working directory paths to fix
+#' them if necessary or throw an error if they are invalid.
 #' @param hc A `HCoCenaExperiment`.
-#' @param create_output_dir Boolean. If TRUE and `dir_output` is missing, create it.
+#' @param create_output_dir Boolean. If TRUE and `dir_output` is missing, create
+#'   it.
 #' @return Updated `HCoCenaExperiment`.
 #' @examples
 #' hc <- hc_example_data("prepared")
@@ -3862,12 +4705,17 @@ hc_check_dirs <- function(hc, create_output_dir = TRUE) {
         name <- ""
     }
     if (base::is.null(name) || base::length(name) != 1 || base::is.na(name)) {
-        stop("`name` must be a non-NA character scalar. Use \"\" to skip a subfolder.")
+        stop(
+            "`name` must be a non-NA character scalar. Use \"\" to skip ",
+            "a subfolder."
+        )
     }
 
     paths <- .hc_row_to_list(hc@config@paths)
     out_dir <- paths[["dir_output"]]
-    if (base::is.null(out_dir) || base::identical(out_dir, FALSE) || !base::nzchar(base::as.character(out_dir))) {
+    if (base::is.null(out_dir) ||
+        base::identical(out_dir, FALSE) ||
+        !base::nzchar(base::as.character(out_dir))) {
         stop("`dir_output` is not set. Please run `hc_set_paths()` first.")
     }
 
@@ -3878,7 +4726,10 @@ hc_check_dirs <- function(hc, create_output_dir = TRUE) {
 
     save_folder <- base::as.character(name)
     if (base::identical(save_folder, "")) {
-        message("Using output directory directly (no additional save subfolder): ", out_dir)
+        message(
+            "Using output directory directly (no additional save subfolder): ",
+            out_dir
+        )
     } else {
         target_dir <- base::file.path(out_dir, save_folder)
         if (!base::dir.exists(target_dir)) {
@@ -3898,17 +4749,23 @@ hc_check_dirs <- function(hc, create_output_dir = TRUE) {
 #
 #' Creates a Save Folder
 #'
-#' A folder with the given name is created in the output directory. All analysis outputs will be saved to this folder.
+#' A folder with the given name is created in the output directory. All analysis
+#' outputs will be saved to this folder.
 #' @param hc A `HCoCenaExperiment`.
 #' @param name Folder name. Use `""` to write directly into `dir_output`.
-#' @param use_output_dir Boolean. If TRUE, ignore `name` and use `dir_output` directly.
+#' @param use_output_dir Boolean. If TRUE, ignore `name` and use `dir_output`
+#'   directly.
 #' @return Updated `HCoCenaExperiment`.
 #' @examples
 #' hc <- hc_example_data("prepared")
 #' hc <- hc_init_save_folder(hc, name = "")
 #' @export
 hc_init_save_folder <- function(hc, name, use_output_dir = FALSE) {
-    .hc_init_save_folder_impl(hc = hc, name = name, use_output_dir = use_output_dir)
+    .hc_init_save_folder_impl(
+        hc = hc,
+        name = name,
+        use_output_dir = use_output_dir
+    )
 }
 
 #' Plot cut-off diagnostics (S4 API)
@@ -3944,13 +4801,19 @@ hc_init_save_folder <- function(hc, name, use_output_dir = FALSE) {
 #' hc <- hc_example_data("after_part1")
 #' hc <- hc_plot_cutoffs(hc, interactive = FALSE)
 #' @export
-hc_plot_cutoffs <- function(hc,
-                            interactive = TRUE,
-                            hline = list(
-                                R.squared = NULL, no_edges = NULL,
-                                no_nodes = NULL, no_networks = NULL
-                            )) {
-    .hc_plot_cutoffs_impl(hc = hc, interactive = interactive, hline = hline)[["hc"]]
+hc_plot_cutoffs <- function(
+    hc,
+    interactive = TRUE,
+    hline = list(
+        R.squared = NULL, no_edges = NULL,
+        no_nodes = NULL, no_networks = NULL
+    )
+) {
+    .hc_plot_cutoffs_impl(
+        hc = hc,
+        interactive = interactive,
+        hline = hline
+    )[["hc"]]
 }
 
 #' Plot degree distributions (S4 API)
@@ -3999,13 +4862,19 @@ hc_plot_deg_dist <- function(hc) {
 #' hc <- hc_plot_cluster_heatmap(hc, file_name = FALSE)
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_plot_cluster_heatmap <- function(hc, file_name = "Heatmap_modules.pdf", ...) {
+hc_plot_cluster_heatmap <- function(
+    hc,
+    file_name = "Heatmap_modules.pdf",
+    ...
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
     dot_args <- list(...)
     if (!("module_label_numbering" %in% names(dot_args)) &&
-        .hc_module_label_map_has_split_labels(hc@integration@cluster[["module_label_map"]])) {
+        .hc_module_label_map_has_split_labels(
+            hc@integration@cluster[["module_label_map"]]
+        )) {
         dot_args[["module_label_numbering"]] <- "preserve_existing"
     }
 
@@ -4029,7 +4898,8 @@ hc_plot_cluster_heatmap <- function(hc, file_name = "Heatmap_modules.pdf", ...) 
 #' network rebuild and no module re-clustering is performed.
 #'
 #' @param hc A `HCoCenaExperiment`.
-#' @param group_by Grouping column to use (must be present in all annotation tables).
+#' @param group_by Grouping column to use (must be present in all annotation
+#'   tables).
 #' @param col_order Optional heatmap column order.
 #' @param cluster_columns Whether to cluster heatmap columns. Default is
 #'   `FALSE`, so the stored main hCoCena column order is reused when available.
@@ -4040,12 +4910,14 @@ hc_plot_cluster_heatmap <- function(hc, file_name = "Heatmap_modules.pdf", ...) 
 #' hc <- hc_change_grouping_parameter(hc, group_by = "batch")
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_change_grouping_parameter <- function(hc,
-                                         group_by,
-                                         col_order = NULL,
-                                         cluster_columns = FALSE,
-                                         row_order = NULL,
-                                         cluster_rows = TRUE) {
+hc_change_grouping_parameter <- function(
+    hc,
+    group_by,
+    col_order = NULL,
+    cluster_columns = FALSE,
+    row_order = NULL,
+    cluster_rows = TRUE
+) {
     .hc_run_driver(
         hc = hc,
         fun = .hc_change_grouping_parameter_driver,
@@ -4073,11 +4945,13 @@ hc_change_grouping_parameter <- function(hc,
 #' hc <- hc_plot_integrated_network(hc)
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_plot_integrated_network <- function(hc, layout = NULL,
-                                       layout_algorithm = NULL,
-                                       gene_labels = NULL, save = TRUE,
-                                       store_plot = FALSE,
-                                       label_offset = 50) {
+hc_plot_integrated_network <- function(
+    hc, layout = NULL,
+    layout_algorithm = NULL,
+    gene_labels = NULL, save = TRUE,
+    store_plot = FALSE,
+    label_offset = 50
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_plot_integrated_network_driver,
         layout = layout, layout_algorithm = layout_algorithm,
@@ -4117,8 +4991,10 @@ hc_plot_gfc_network <- function(hc) {
 #' hc <- hc_tf_overrep_module(hc, topTF = 3, topTarget = 3)
 #' }
 #' @export
-hc_tf_overrep_module <- function(hc, clusters = "all", topTF = 5,
-                                 topTarget = 5) {
+hc_tf_overrep_module <- function(
+    hc, clusters = "all", topTF = 5,
+    topTarget = 5
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_TF_overrep_module_driver,
         clusters = clusters, topTF = topTF, topTarget = topTarget
@@ -4218,8 +5094,10 @@ hc_suggest_topvar <- function(hc) {
 #' hc <- hc_plot_sample_distributions(hc)
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_plot_sample_distributions <- function(hc, plot_type = "boxplot",
-                                         log_2 = TRUE, plot = TRUE) {
+hc_plot_sample_distributions <- function(
+    hc, plot_type = "boxplot",
+    log_2 = TRUE, plot = TRUE
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_plot_sample_distributions_driver,
         plot_type = plot_type, log_2 = log_2, plot = plot
@@ -4246,8 +5124,10 @@ hc_plot_sample_distributions <- function(hc, plot_type = "boxplot",
 #' hc <- hc_pca(hc)
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_pca <- function(hc, which = "all", color_by = NULL, ellipses = FALSE,
-                   cols = NULL) {
+hc_pca <- function(
+    hc, which = "all", color_by = NULL, ellipses = FALSE,
+    cols = NULL
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_PCA_driver,
         which = which, color_by = color_by, ellipses = ellipses, cols = cols
@@ -4271,8 +5151,10 @@ hc_pca <- function(hc, which = "all", color_by = NULL, ellipses = FALSE,
 #' hc <- hc_meta_plot(hc, set = 1, group_col = "group", meta_col = "batch")
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_meta_plot <- function(hc, set, group_col = NULL, meta_col = NULL,
-                         type = "cat", cols = NULL) {
+hc_meta_plot <- function(
+    hc, set, group_col = NULL, meta_col = NULL,
+    type = "cat", cols = NULL
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_meta_plot_driver,
         set = set, group_col = group_col, meta_col = meta_col,
@@ -4378,13 +5260,17 @@ hc_update_clustering_algorithm <- function(hc, new_algo = NULL, gtc = NULL) {
 #' hc <- hc_export_to_local_folder(hc, file = tempdir())
 #' @export
 hc_export_to_local_folder <- function(hc, file) {
-    # `file`'s default in the driver is built from the live `hcobject`, which only
-    # exists inside the driver's frame - so forward it only when supplied instead
-    # of copying the default up here.
+    # `file`'s default in the driver is built from the live `hcobject`, which
+    # only exists inside the driver's frame - so forward it only when supplied
+    # instead of copying the default up here.
     if (missing(file)) {
         .hc_run_driver(hc = hc, fun = .hc_export_to_local_folder_driver)
     } else {
-        .hc_run_driver(hc = hc, fun = .hc_export_to_local_folder_driver, file = file)
+        .hc_run_driver(
+            hc = hc,
+            fun = .hc_export_to_local_folder_driver,
+            file = file
+        )
     }
 }
 
@@ -4409,10 +5295,15 @@ hc_import_layout_from_local_folder <- function(hc, file) {
     # the driver's default is built from the live `hcobject`, so only forward
     # `file` when the caller actually supplied one
     if (missing(file)) {
-        .hc_run_driver(hc = hc, fun = .hc_import_layout_from_local_folder_driver)
+        .hc_run_driver(
+            hc = hc,
+            fun = .hc_import_layout_from_local_folder_driver
+        )
     } else {
         .hc_run_driver(
-            hc = hc, fun = .hc_import_layout_from_local_folder_driver, file = file
+            hc = hc,
+            fun = .hc_import_layout_from_local_folder_driver,
+            file = file
         )
     }
 }
@@ -4443,8 +5334,10 @@ hc_import_layout_from_local_folder <- function(hc, file) {
 #' }
 #' }
 #' @export
-hc_export_to_cytoscape <- function(hc, name = "my igraph",
-                                   docker_container = FALSE) {
+hc_export_to_cytoscape <- function(
+    hc, name = "my igraph",
+    docker_container = FALSE
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_export_to_cytoscape_driver,
         name = name, docker_container = docker_container
@@ -4501,9 +5394,11 @@ hc_import_layout_from_cytoscape <- function(hc) {
 #' hc <- hc_find_hubs(hc)
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_find_hubs <- function(hc, clusters = c("all"), top = 10,
-                         tree_layout = FALSE, TF_only = FALSE,
-                         save = FALSE, plot = FALSE) {
+hc_find_hubs <- function(
+    hc, clusters = c("all"), top = 10,
+    tree_layout = FALSE, TF_only = FALSE,
+    save = FALSE, plot = FALSE
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_find_hubs_driver,
         clusters = clusters, top = top, tree_layout = tree_layout,
@@ -4527,8 +5422,10 @@ hc_find_hubs <- function(hc, clusters = c("all"), top = 10,
 #' hc <- hc_visualize_gene_expression(hc, genes = "CD3D")
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_visualize_gene_expression <- function(hc, genes, name = NULL, width = 15,
-                                         height = 10, save = TRUE) {
+hc_visualize_gene_expression <- function(
+    hc, genes, name = NULL, width = 15,
+    height = 10, save = TRUE
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_visualize_gene_expression_driver,
         genes = genes, name = name, width = width, height = height, save = save
@@ -4551,8 +5448,10 @@ hc_visualize_gene_expression <- function(hc, genes, name = NULL, width = 15,
 #' hc <- hc_highlight_geneset(hc, gene_set = c("CD3D", "CD19"))
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_highlight_geneset <- function(hc, gene_set, name = NULL, col = "black",
-                                 label_offset = 3, plot = TRUE, save = TRUE) {
+hc_highlight_geneset <- function(
+    hc, gene_set, name = NULL, col = "black",
+    label_offset = 3, plot = TRUE, save = TRUE
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_highlight_geneset_driver,
         gene_set = gene_set, name = name, col = col,
@@ -4671,22 +5570,24 @@ hc_meta_correlation_cat <- function(hc, meta, set, p_val = 0.05,
 #'     export_excel = FALSE
 #' )
 #' @export
-hc_module_condition_significance <- function(hc,
-                                             set = "all",
-                                             condition_col = NULL,
-                                             donor_col = NULL,
-                                             time_col = NULL,
-                                             run_wilcox = TRUE,
-                                             run_limma = TRUE,
-                                             run_lmm = FALSE,
-                                             lmm_include_time = TRUE,
-                                             limma_reference = NULL,
-                                             limma_trend = TRUE,
-                                             standardize_modules = FALSE,
-                                             padj = "BH",
-                                             export_excel = TRUE,
-                                             excel_file = "Module_condition_significance.xlsx",
-                                             slot_name = "module_condition_significance") {
+hc_module_condition_significance <- function(
+    hc,
+    set = "all",
+    condition_col = NULL,
+    donor_col = NULL,
+    time_col = NULL,
+    run_wilcox = TRUE,
+    run_limma = TRUE,
+    run_lmm = FALSE,
+    lmm_include_time = TRUE,
+    limma_reference = NULL,
+    limma_trend = TRUE,
+    standardize_modules = FALSE,
+    padj = "BH",
+    export_excel = TRUE,
+    excel_file = "Module_condition_significance.xlsx",
+    slot_name = "module_condition_significance"
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_module_condition_significance_driver,
         set = set, condition_col = condition_col, donor_col = donor_col,

@@ -2,23 +2,26 @@
 #'
 #' @param cutoff The minimum correlation fro which to filter the data.
 #' @param corrdf_r Data frame holding the correlation coefficients.
-#' @param print.all.plots Boolean. Whether or not to print the degree distribution plots for all cutoffs.
+#' @param print.all.plots Boolean. Whether or not to print the degree
+#'   distribution plots for all cutoffs.
 #' @param x An Integer. Gives the dataset that is currently processed.
 #' @noRd
 .hc_union_find_components <- function(from_idx, to_idx, n_vertices) {
-    # Weighted union-find with in-place mutation. The `parent`/`rank` vectors live
-    # in this frame and are updated via `<<-`, which R performs in place because
-    # each vector is single-referenced. `find` only *reads* `parent` (walking to
-    # the root), so no per-operation vector copies occur -- unlike the previous
-    # implementation, which returned the whole `parent` vector from every find and
-    # rebound it, making each edge O(n_vertices) instead of O(alpha). Union by rank
-    # keeps trees shallow (O(log n) finds). This is the large-graph fallback used
-    # when igraph construction would be too memory-hungry.
+    # Weighted union-find with in-place mutation. The `parent`/`rank` vectors
+    # live in this frame and are updated via `<<-`, which R performs in place
+    # because each vector is single-referenced. `find` only *reads* `parent`
+    # (walking to the root), so no per-operation vector copies occur -- unlike
+    # the previous implementation, which returned the whole `parent` vector from
+    # every find and rebound it, making each edge O(n_vertices) instead of
+    # O(alpha). Union by rank keeps trees shallow (O(log n) finds). This is the
+    # large-graph fallback used when igraph construction would be too
+    # memory-hungry.
     parent <- seq_len(n_vertices)
     rank <- integer(n_vertices)
 
-    # `find` is inlined as a read-only while-loop (rather than a closure) so that
-    # `parent` keeps a single reference and `parent[x] <- y` mutates it in place.
+    # `find` is inlined as a read-only while-loop (rather than a closure) so
+    # that `parent` keeps a single reference and `parent[x] <- y` mutates it in
+    # place.
     from_idx <- as.integer(from_idx)
     to_idx <- as.integer(to_idx)
     for (k in seq_along(from_idx)) {
@@ -67,9 +70,11 @@
 #' `hcobject`, the whole analysis list, is taken out for the copy and put back
 #' afterwards; otherwise every stored plot would carry a copy of the analysis.
 #' @noRd
-.hc_safe_deep_clone <- function(x,
-                                context = "object",
-                                max_bytes = NULL) {
+.hc_safe_deep_clone <- function(
+    x,
+    context = "object",
+    max_bytes = NULL
+) {
     if (base::is.null(x)) {
         return(NULL)
     }
@@ -90,19 +95,25 @@
         add = TRUE
     )
 
-    max_bytes_num <- if (base::is.null(max_bytes) || base::length(max_bytes) == 0) {
+    max_bytes_num <- if (base::is.null(
+        max_bytes
+    ) || base::length(max_bytes) == 0) {
         NA_real_
     } else {
         .hc_first_numeric_value(max_bytes[[1]])
     }
-    if (base::length(max_bytes_num) == 1 && base::is.finite(max_bytes_num) && max_bytes_num > 0) {
+    if (base::length(max_bytes_num) == 1 &&
+        base::is.finite(max_bytes_num) &&
+        max_bytes_num > 0) {
         est_size <- tryCatch(
             as.numeric(utils::object.size(x)),
             error = function(e) NA_real_
         )
         if (base::is.finite(est_size) && est_size > max_bytes_num) {
             warning(
-                "Skipping deep clone of ", context, "; estimated size exceeds the safe clone threshold. ",
+                "Skipping deep clone of ",
+                context,
+                "; estimated size exceeds the safe clone threshold. ",
                 "Reusing the original object instead.",
                 call. = FALSE
             )
@@ -117,7 +128,9 @@
 
     if (inherits(out, "error")) {
         warning(
-            "Could not deep-clone ", context, "; reusing the original object instead. ",
+            "Could not deep-clone ",
+            context,
+            "; reusing the original object instead. ",
             "Reason: ", conditionMessage(out),
             call. = FALSE
         )
@@ -127,14 +140,22 @@
     out
 }
 
-.hc_resolve_panel_storage_mode <- function(store_panel_objects = c("auto", "always", "never"),
-                                           n_databases = NA_integer_) {
+.hc_resolve_panel_storage_mode <- function(
+    store_panel_objects = c(
+        "auto",
+        "always",
+        "never"
+    ),
+    n_databases = NA_integer_
+) {
     mode <- base::match.arg(store_panel_objects)
     if (!identical(mode, "auto")) {
         return(mode)
     }
 
-    n_databases <- .hc_first_numeric_value(.hc_as_integer_safely(n_databases[[1]]))
+    n_databases <- .hc_first_numeric_value(
+        .hc_as_integer_safely(n_databases[[1]])
+    )
     if (!base::is.finite(n_databases) || n_databases <= 0L) {
         return("never")
     }
@@ -156,19 +177,24 @@
     )
 }
 
-# Integer-index core of the cutoff component summary. `from_idx`/`to_idx` must be
-# 1-based vertex indices into a compact vertex set of size `n_vertices` (i.e.
+# Integer-index core of the cutoff component summary. `from_idx`/`to_idx` must
+# be 1-based vertex indices into a compact vertex set of size `n_vertices` (i.e.
 # every vertex 1..n_vertices appears in at least one edge), so the `tabulate`
-# degree count stays consistent. Splitting this out lets the fast cutoff loop map
-# gene names to integers once and reuse them for every cutoff instead of
+# degree count stays consistent. Splitting this out lets the fast cutoff loop
+# map gene names to integers once and reuse them for every cutoff instead of
 # re-deriving them from character vectors each time.
 #
-# Components come from the in-place weighted union-find (`.hc_union_find_components`),
-# which is faster than building an igraph object per cutoff (the cutoff loop
-# calls this once per cutoff, so the repeated graph construction dominated) and
-# uses less memory. Its component partition is verified identical to
-# `igraph::components()` in the tests.
-.hc_cutoff_component_summary_idx <- function(from_idx, to_idx, n_vertices, min_nodes) {
+# Components come from the in-place weighted union-find
+# (`.hc_union_find_components`), which is faster than building an igraph object
+# per cutoff (the cutoff loop calls this once per cutoff, so the repeated graph
+# construction dominated) and uses less memory. Its component partition is
+# verified identical to `igraph::components()` in the tests.
+.hc_cutoff_component_summary_idx <- function(
+    from_idx,
+    to_idx,
+    n_vertices,
+    min_nodes
+) {
     components <- .hc_union_find_components(
         from_idx = from_idx,
         to_idx = to_idx,
@@ -189,7 +215,14 @@
     )
 }
 
-cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], hcobject) {
+cutoff_prep <- function(
+    cutoff,
+    corrdf_r,
+    print.all.plots,
+    x,
+    min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]],
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     ### filter correlations above the cutoff
     filteredmatrix <- corrdf_r[corrdf_r[["rval"]] >= cutoff, ]
@@ -206,14 +239,25 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
     )
 
 
-    rownums <- base::ifelse(base::nrow(filteredmatrix) == 0, "zero_rows", "gtzero")
+    rownums <- base::ifelse(
+        base::nrow(filteredmatrix) == 0,
+        "zero_rows",
+        "gtzero"
+    )
 
     base::switch(rownums,
         zero_rows = {
             output
         },
         gtzero = {
-            rsquaredfun(graph_df = filteredmatrix, cutoff = cutoff, print.all.plots = print.all.plots, min_nodes = min_nodes, x = x, hcobject = hcobject)
+            rsquaredfun(
+                graph_df = filteredmatrix,
+                cutoff = cutoff,
+                print.all.plots = print.all.plots,
+                min_nodes = min_nodes,
+                x = x,
+                hcobject = hcobject
+            )
         }
     )
 }
@@ -226,16 +270,20 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
 #' The original loop re-derives the vertex set for every cutoff by converting
 #' millions of gene-name strings with `as.character()` + `unique()` + `match()`
 #' and by re-subsetting a multi-million-row data.frame. This version maps gene
-#' names to integer vertex ids **once**, sorts the edges by correlation once, and
+#' names to integer vertex ids **once**, sorts the edges by correlation once,
+#' and
 #' for each cutoff processes the integer prefix of passing edges. Component
 #' statistics are order- and label-invariant, so the output is identical to the
 #' per-cutoff `cutoff_prep()` (verified in tests).
 #' @noRd
-.hc_cutoff_stats_fast <- function(correlation_df_filt,
-                                  range_cutoff,
-                                  print.all.plots = FALSE,
-                                  x = NULL,
-                                  min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], hcobject) {
+.hc_cutoff_stats_fast <- function(
+    correlation_df_filt,
+    range_cutoff,
+    print.all.plots = FALSE,
+    x = NULL,
+    min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]],
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     zero_row <- function(cutoff) {
         base::data.frame(
@@ -249,7 +297,8 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
         )
     }
 
-    if (base::is.null(correlation_df_filt) || base::nrow(correlation_df_filt) == 0) {
+    if (base::is.null(correlation_df_filt) ||
+        base::nrow(correlation_df_filt) == 0) {
         return(base::do.call(base::rbind, base::lapply(range_cutoff, zero_row)))
     }
 
@@ -263,8 +312,8 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
         return(base::do.call(base::rbind, base::lapply(range_cutoff, zero_row)))
     }
 
-    # Map gene names to integer vertex ids once, then sort edges by correlation so
-    # the edges passing any cutoff are a prefix of the sorted arrays.
+    # Map gene names to integer vertex ids once, then sort edges by correlation
+    # so the edges passing any cutoff are a prefix of the sorted arrays.
     v1 <- base::as.character(correlation_df_filt[["V1"]])
     v2 <- base::as.character(correlation_df_filt[["V2"]])
     vertices <- base::unique(base::c(v1, v2))
@@ -288,7 +337,9 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
     )
     summary_cache <- base::new.env(parent = base::emptyenv(), hash = TRUE)
 
-    base::do.call(base::rbind, base::lapply(base::seq_along(cutoff_values), function(i) {
+    base::do.call(base::rbind, base::lapply(base::seq_along(
+        cutoff_values
+    ), function(i) {
         cutoff <- cutoff_values[[i]]
         k <- k_by_cutoff[[i]]
         if (k == 0) {
@@ -296,13 +347,17 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
         }
         cache_key <- base::as.character(k)
         if (base::exists(cache_key, envir = summary_cache, inherits = FALSE)) {
-            stats_summary <- base::get(cache_key, envir = summary_cache, inherits = FALSE)
+            stats_summary <- base::get(
+                cache_key,
+                envir = summary_cache,
+                inherits = FALSE
+            )
         } else {
             idx <- base::seq_len(k)
             from_k <- from_all[idx]
             to_k <- to_all[idx]
-            # Compact the vertex ids to those present at this cutoff so the degree
-            # tabulation remains consistent with cutoff_prep().
+            # Compact the vertex ids to those present at this cutoff so the
+            # degree tabulation remains consistent with cutoff_prep().
             present <- base::unique(base::c(from_k, to_k))
             stats_summary <- .hc_cutoff_component_summary_idx(
                 from_idx = match(from_k, present),
@@ -323,12 +378,23 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
 
 #' Function For Calculating Network Statistics
 #'
-#' @param graph_df Description of the network in matrix format with two columns giving edges between nodes and a third column giving edge weights.
+#' @param graph_df Description of the network in matrix format with two columns
+#'   giving edges between nodes and a third column giving edge weights.
 #' @param cutoff The minimum correlation for which the edges are filtered.
 #' @noRd
-rsquaredfun <- function(graph_df, cutoff, print.all.plots, min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], x = NULL, hcobject) {
+rsquaredfun <- function(
+    graph_df,
+    cutoff,
+    print.all.plots,
+    min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]],
+    x = NULL,
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
-    stats_summary <- .hc_cutoff_component_summary(graph_df = graph_df, min_nodes = min_nodes)
+    stats_summary <- .hc_cutoff_component_summary(
+        graph_df = graph_df,
+        min_nodes = min_nodes
+    )
     .hc_rsquared_from_summary(
         stats_summary = stats_summary,
         cutoff = cutoff,
@@ -340,7 +406,13 @@ rsquaredfun <- function(graph_df, cutoff, print.all.plots, min_nodes = hcobject[
 # Scale-free-fit statistics for one cutoff from a precomputed component summary
 # (see `.hc_cutoff_component_summary`). Identical to the tail of the original
 # `rsquaredfun`; factored out so the fast cutoff loop can reuse it.
-.hc_rsquared_from_summary <- function(stats_summary, cutoff, print.all.plots, x = NULL, hcobject) {
+.hc_rsquared_from_summary <- function(
+    stats_summary,
+    cutoff,
+    print.all.plots,
+    x = NULL,
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     num_networks <- stats_summary[["num_networks"]]
     num_nodes <- stats_summary[["num_nodes"]]
@@ -364,30 +436,62 @@ rsquaredfun <- function(graph_df, cutoff, print.all.plots, min_nodes = hcobject[
         if (base::length(probability) == 0) {
             R.square <- 0
         } else {
-            forplot <- base::data.frame(probability = probability, degree = degree)
+            forplot <- base::data.frame(
+                probability = probability,
+                degree = degree
+            )
             reg <- stats::lm(base::log(probability) ~ base::log(degree))
             cozf <- stats::coef(reg)
-            power.law.fit <- function(x) base::exp(cozf[[1]] + cozf[[2]] * base::log(x))
+            power.law.fit <- function(x) {
+                base::exp(
+                    cozf[[1]] + cozf[[2]] * base::log(x)
+                )
+            }
             alpha <- -cozf[[2]]
             R.square <- base::summary(reg)$r.squared
 
 
             if (print.all.plots) {
-                degree_distribution_wd <- base::paste0("dir_DegreeDistribution_", hcobject[["layer_settings"]][[base::paste0("set", x)]][["top_var"]])
+                degree_distribution_wd <- base::paste0(
+                    "dir_DegreeDistribution_",
+                    hcobject[["layer_settings"]][[base::paste0(
+                        "set",
+                        x
+                    )]][["top_var"]]
+                )
 
                 if (!degree_distribution_wd %in% base::list.dirs(base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]]))) {
-                    base::dir.create(base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], degree_distribution_wd))
+                    base::dir.create(
+                        base::paste0(
+                            hcobject[["working_directory"]][["dir_output"]],
+                            hcobject[["global_settings"]][["save_folder"]],
+                            degree_distribution_wd
+                        )
+                    )
                 }
 
-                dd_plot <- ggplot2::ggplot(forplot, ggplot2::aes(x = base::log(degree), y = base::log(probability))) +
+                dd_plot <- ggplot2::ggplot(
+                    forplot,
+                    ggplot2::aes(
+                        x = base::log(degree),
+                        y = base::log(probability)
+                    )
+                ) +
                     ggplot2::geom_point() +
                     ggplot2::geom_smooth(method = "lm") +
                     ggplot2::theme_bw()
 
                 .hc_export_ggplot_file(
                     file = .hc_output_file(
-                        base::paste0("Degree_distribution_plot_", cutoff, "_set_", x, ".pdf"),
-                        degree_distribution_wd, hcobject = hcobject
+                        base::paste0(
+                            "Degree_distribution_plot_",
+                            cutoff,
+                            "_set_",
+                            x,
+                            ".pdf"
+                        ),
+                        degree_distribution_wd,
+                        hcobject = hcobject
                     ),
                     plot = dd_plot,
                     width = 7,
@@ -479,7 +583,9 @@ reshape_cutoff_stats <- function(cutoff_stats) {
         dplyr::select(R.squared, cutoff, no_edges, no_nodes, no_of_networks) %>%
         dplyr::distinct()
 
-    cutoff_stats_concise <- cutoff_stats_concise %>% dplyr::filter(no_of_networks != 0)
+    cutoff_stats_concise <- cutoff_stats_concise %>% dplyr::filter(
+        no_of_networks != 0
+    )
     base::rownames(cutoff_stats_concise) <- cutoff_stats_concise[["cutoff"]]
     cutoff_stats_concise <- cutoff_stats_concise[, -2]
 
@@ -487,7 +593,14 @@ reshape_cutoff_stats <- function(cutoff_stats) {
         warning("cutoff_stats_concise is empty", call. = FALSE)
         return(base::data.frame())
     }
-    nPT <- .normalize_by_max(cutoff_stats_concise[, c("R.squared", "no_edges", "no_nodes", "no_of_networks")])
+    nPT <- .normalize_by_max(
+        cutoff_stats_concise[, c(
+            "R.squared",
+            "no_edges",
+            "no_nodes",
+            "no_of_networks"
+        )]
+    )
     w <- base::c(0.5, 0.1, 0.5, -1)
     base::names(w) <- base::colnames(nPT)
     ws <- .weighted_sum(nPT, w)
@@ -499,11 +612,20 @@ reshape_cutoff_stats <- function(cutoff_stats) {
 
     stats_calculated_optimal_cutoff <- cutoff_stats[cutoff_stats[["cutoff"]] == calculated_optimal_cutoff, c("degree", "Probs")]
 
-    dd_plot_calculated_optimal <- ggplot2::ggplot(stats_calculated_optimal_cutoff, ggplot2::aes(x = base::log(degree), y = base::log(Probs))) +
+    dd_plot_calculated_optimal <- ggplot2::ggplot(
+        stats_calculated_optimal_cutoff,
+        ggplot2::aes(x = base::log(degree), y = base::log(Probs))
+    ) +
         ggplot2::geom_point() +
         ggplot2::geom_smooth(method = "lm") +
         ggplot2::theme_bw() +
-        ggplot2::ggtitle(base::paste0("Calculated optimal correlation cut-off [", calculated_optimal_cutoff, "]"))
+        ggplot2::ggtitle(
+            base::paste0(
+                "Calculated optimal correlation cut-off [",
+                calculated_optimal_cutoff,
+                "]"
+            )
+        )
 
 
     output[["cutoff_stats_concise"]] <- cutoff_stats_concise

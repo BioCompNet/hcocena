@@ -77,38 +77,53 @@
 #' )
 #' hc <- hc_llm_import(hc, text = answer, verbose = FALSE)
 #' p <- hc_plot_llm_enrichment(hc, with_heatmap = FALSE, save = FALSE)
-hc_plot_llm_enrichment <- function(hc,
-                                   slot_name = "llm_enrichment",
-                                   modules = NULL,
-                                   fields = c("general_processes", "contextual_state", "key_regulators", "grounded_processes"),
-                                   max_chars = 90,
-                                   text_size = 4,
-                                   with_heatmap = TRUE,
-                                   col_order = NULL,
-                                   heatmap_col_order = NULL,
-                                   cluster_columns = FALSE,
-                                   heatmap_cluster_columns = NULL,
-                                   heatmap_rel_width = 1.7,
-                                   text_rel_width = 1.25,
-                                   title = "AI-assisted module interpretation",
-                                   module_label_fontsize = NULL,
-                                   module_label_pt_size = NULL,
-                                   module_box_width_cm = NULL,
-                                   save = TRUE,
-                                   file_stem = "LLM_enrichment",
-                                   pdf_width = NULL,
-                                   pdf_height = NULL,
-                                   dpi = 300) {
+hc_plot_llm_enrichment <- function(
+    hc,
+    slot_name = "llm_enrichment",
+    modules = NULL,
+    fields = c(
+        "general_processes",
+        "contextual_state",
+        "key_regulators",
+        "grounded_processes"
+    ),
+    max_chars = 90,
+    text_size = 4,
+    with_heatmap = TRUE,
+    col_order = NULL,
+    heatmap_col_order = NULL,
+    cluster_columns = FALSE,
+    heatmap_cluster_columns = NULL,
+    heatmap_rel_width = 1.7,
+    text_rel_width = 1.25,
+    title = "AI-assisted module interpretation",
+    module_label_fontsize = NULL,
+    module_label_pt_size = NULL,
+    module_box_width_cm = NULL,
+    save = TRUE,
+    file_stem = "LLM_enrichment",
+    pdf_width = NULL,
+    pdf_height = NULL,
+    dpi = 300
+) {
     if (missing(hc) || is.null(hc)) {
         stop("`hc` must be provided.")
     }
-    if (!is.numeric(max_chars) || length(max_chars) != 1 || is.na(max_chars) || max_chars < 20) {
+    if (!is.numeric(max_chars) ||
+        length(max_chars) != 1 ||
+        is.na(max_chars) ||
+        max_chars < 20) {
         stop("`max_chars` must be a single number >= 20.")
     }
-    if (!is.numeric(text_size) || length(text_size) != 1 || is.na(text_size) || text_size <= 0) {
+    if (!is.numeric(text_size) ||
+        length(text_size) != 1 ||
+        is.na(text_size) ||
+        text_size <= 0) {
         stop("`text_size` must be a single positive number.")
     }
-    if (!is.logical(with_heatmap) || length(with_heatmap) != 1 || is.na(with_heatmap)) {
+    if (!is.logical(with_heatmap) ||
+        length(with_heatmap) != 1 ||
+        is.na(with_heatmap)) {
         stop("`with_heatmap` must be TRUE or FALSE.")
     }
     col_order <- .hc_resolve_col_order_alias(
@@ -125,18 +140,28 @@ hc_plot_llm_enrichment <- function(hc,
         heatmap_cluster_columns_missing = missing(heatmap_cluster_columns),
         context = "hc_plot_llm_enrichment()"
     )
-    if (!is.logical(cluster_columns) || length(cluster_columns) != 1 || is.na(cluster_columns)) {
+    if (!is.logical(cluster_columns) ||
+        length(cluster_columns) != 1 ||
+        is.na(cluster_columns)) {
         stop("`cluster_columns` must be TRUE or FALSE.")
     }
-    if (!is.numeric(heatmap_rel_width) || length(heatmap_rel_width) != 1 || is.na(heatmap_rel_width) || heatmap_rel_width <= 0) {
+    if (!is.numeric(heatmap_rel_width) ||
+        length(heatmap_rel_width) != 1 ||
+        is.na(heatmap_rel_width) ||
+        heatmap_rel_width <= 0) {
         stop("`heatmap_rel_width` must be a single positive number.")
     }
-    if (!is.numeric(text_rel_width) || length(text_rel_width) != 1 || is.na(text_rel_width) || text_rel_width <= 0) {
+    if (!is.numeric(text_rel_width) ||
+        length(text_rel_width) != 1 ||
+        is.na(text_rel_width) ||
+        text_rel_width <= 0) {
         stop("`text_rel_width` must be a single positive number.")
     }
     if (!is.null(module_label_fontsize) &&
         (!is.numeric(module_label_fontsize) || length(module_label_fontsize) != 1 || is.na(module_label_fontsize) || module_label_fontsize <= 0)) {
-        stop("`module_label_fontsize` must be NULL or a single positive number.")
+        stop(
+            "`module_label_fontsize` must be NULL or a single positive number."
+        )
     }
     if (!is.null(module_label_pt_size) &&
         (!is.numeric(module_label_pt_size) || length(module_label_pt_size) != 1 || is.na(module_label_pt_size) || module_label_pt_size <= 0)) {
@@ -149,13 +174,17 @@ hc_plot_llm_enrichment <- function(hc,
     if (!is.logical(save) || length(save) != 1 || is.na(save)) {
         stop("`save` must be TRUE or FALSE.")
     }
-    if (!is.character(file_stem) || length(file_stem) != 1 || !base::nzchar(file_stem)) {
+    if (!is.character(file_stem) ||
+        length(file_stem) != 1 ||
+        !base::nzchar(file_stem)) {
         stop("`file_stem` must be a single non-empty character string.")
     }
-    if (!is.null(pdf_width) && (!is.numeric(pdf_width) || length(pdf_width) != 1 || is.na(pdf_width) || pdf_width <= 0)) {
+    if (!is.null(pdf_width) &&
+        (!is.numeric(pdf_width) || length(pdf_width) != 1 || is.na(pdf_width) || pdf_width <= 0)) {
         stop("`pdf_width` must be NULL or a single positive number.")
     }
-    if (!is.null(pdf_height) && (!is.numeric(pdf_height) || length(pdf_height) != 1 || is.na(pdf_height) || pdf_height <= 0)) {
+    if (!is.null(pdf_height) &&
+        (!is.numeric(pdf_height) || length(pdf_height) != 1 || is.na(pdf_height) || pdf_height <= 0)) {
         stop("`pdf_height` must be NULL or a single positive number.")
     }
     if (!is.numeric(dpi) || length(dpi) != 1 || is.na(dpi) || dpi <= 0) {
@@ -166,28 +195,44 @@ hc_plot_llm_enrichment <- function(hc,
     fields <- fields[!is.na(fields) & fields != ""]
     valid_fields <- names(field_map$source)
     if (length(fields) == 0 || !all(fields %in% valid_fields)) {
-        stop("`fields` must contain one or more of: ", paste(valid_fields, collapse = ", "), ".")
+        stop(
+            "`fields` must contain one or more of: ",
+            paste(valid_fields, collapse = ", "),
+            "."
+        )
     }
 
     sat <- tryCatch(base::as.list(hc@satellite), error = function(e) list())
     stored_results <- sat[[slot_name]]
-    if (is.null(stored_results) || !is.list(stored_results) || length(stored_results) == 0) {
+    if (is.null(stored_results) ||
+        !is.list(stored_results) ||
+        length(stored_results) == 0) {
         stop(
-            "No stored module interpretations found in `hc@satellite$", slot_name,
+            "No stored module interpretations found in `hc@satellite$",
+            slot_name,
             "`. Run `hc_llm_enrichment()` or `hc_llm_import()` first."
         )
     }
 
     summary_tbl <- sat[[paste0(slot_name, "_summary")]]
-    if (is.null(summary_tbl) || !is.data.frame(summary_tbl) || nrow(summary_tbl) == 0) {
-        summary_tbl <- .hc_llm_summary_from_results(results = stored_results, hc = hc)
+    if (is.null(summary_tbl) ||
+        !is.data.frame(summary_tbl) ||
+        nrow(summary_tbl) == 0) {
+        summary_tbl <- .hc_llm_summary_from_results(
+            results = stored_results,
+            hc = hc
+        )
     }
     if (nrow(summary_tbl) == 0) {
         stop("No module interpretation summaries are available for plotting.")
     }
     if ("grounded_processes" %in% fields &&
         (!"grounded_processes" %in% colnames(summary_tbl) ||
-            all(is.na(summary_tbl$grounded_processes) | summary_tbl$grounded_processes == ""))) {
+            all(
+                is.na(
+                    summary_tbl$grounded_processes
+                ) | summary_tbl$grounded_processes == ""
+            ))) {
         fields <- setdiff(fields, "grounded_processes")
         if (length(fields) == 0) {
             stop("No results with evidence (`grounded_processes`) are stored.")
@@ -213,7 +258,10 @@ hc_plot_llm_enrichment <- function(hc,
     }
 
     heatmap_info <- if (isTRUE(with_heatmap)) .hc_llm_heatmap_info(hc) else NULL
-    summary_tbl <- .hc_llm_reorder_summary_for_display(summary_tbl = summary_tbl, heatmap_info = heatmap_info)
+    summary_tbl <- .hc_llm_reorder_summary_for_display(
+        summary_tbl = summary_tbl,
+        heatmap_info = heatmap_info
+    )
     summary_tbl$module <- as.character(summary_tbl$module)
     summary_tbl$module_color <- as.character(summary_tbl$module_color)
     summary_tbl$module_color[is.na(summary_tbl$module_color) | summary_tbl$module_color == ""] <- "grey70"
@@ -224,9 +272,20 @@ hc_plot_llm_enrichment <- function(hc,
         }
         summary_tbl[[nm]] <- as.character(summary_tbl[[nm]])
     }
-    summary_tbl$text_color <- vapply(summary_tbl$module_color, .hc_llm_darken_color, FUN.VALUE = character(1))
-    summary_tbl$label_color <- vapply(summary_tbl$module_color, .hc_llm_contrast_text_color, FUN.VALUE = character(1))
-    summary_tbl$module_factor <- factor(summary_tbl$module, levels = rev(summary_tbl$module))
+    summary_tbl$text_color <- vapply(
+        summary_tbl$module_color,
+        .hc_llm_darken_color,
+        FUN.VALUE = character(1)
+    )
+    summary_tbl$label_color <- vapply(
+        summary_tbl$module_color,
+        .hc_llm_contrast_text_color,
+        FUN.VALUE = character(1)
+    )
+    summary_tbl$module_factor <- factor(
+        summary_tbl$module,
+        levels = rev(summary_tbl$module)
+    )
 
     out <- lapply(fields, function(field_nm) {
         field_tbl <- summary_tbl
@@ -244,7 +303,9 @@ hc_plot_llm_enrichment <- function(hc,
 
         plot_title <- paste0(title, ": ", field_map$title[[field_nm]])
 
-        if (isTRUE(with_heatmap) && !is.null(heatmap_info) && isTRUE(heatmap_info$draw_supported)) {
+        if (isTRUE(with_heatmap) &&
+            !is.null(heatmap_info) &&
+            isTRUE(heatmap_info$draw_supported)) {
             combined_grob <- .hc_llm_capture_combined_heatmap_grob(
                 heatmap_info = heatmap_info,
                 summary_tbl = field_tbl,
@@ -256,7 +317,13 @@ hc_plot_llm_enrichment <- function(hc,
                 heatmap_col_order = col_order,
                 heatmap_cluster_columns = cluster_columns
             )
-            return(.hc_llm_add_title_grob(combined_grob, title = plot_title, text_size = text_size))
+            return(
+                .hc_llm_add_title_grob(
+                    combined_grob,
+                    title = plot_title,
+                    text_size = text_size
+                )
+            )
         }
 
         ggplot2::ggplot(field_tbl, ggplot2::aes(y = module_factor)) +
@@ -273,7 +340,12 @@ hc_plot_llm_enrichment <- function(hc,
                 show.legend = FALSE
             ) +
             ggplot2::geom_segment(
-                ggplot2::aes(x = 1.22, xend = 1.34, yend = module_factor, color = text_color),
+                ggplot2::aes(
+                    x = 1.22,
+                    xend = 1.34,
+                    yend = module_factor,
+                    color = text_color
+                ),
                 linewidth = 0.6,
                 show.legend = FALSE
             ) +
@@ -287,11 +359,17 @@ hc_plot_llm_enrichment <- function(hc,
             ggplot2::scale_fill_identity() +
             ggplot2::scale_color_identity() +
             ggplot2::coord_cartesian(xlim = c(0.75, 3.6), clip = "off") +
-            ggplot2::scale_y_discrete(expand = ggplot2::expansion(mult = c(0.02, 0.02))) +
+            ggplot2::scale_y_discrete(
+                expand = ggplot2::expansion(mult = c(0.02, 0.02))
+            ) +
             ggplot2::labs(title = plot_title) +
             ggplot2::theme_void() +
             ggplot2::theme(
-                plot.title = ggplot2::element_text(face = "bold", hjust = 0, size = text_size * 4),
+                plot.title = ggplot2::element_text(
+                    face = "bold",
+                    hjust = 0,
+                    size = text_size * 4
+                ),
                 plot.margin = ggplot2::margin(t = 10, r = 180, b = 10, l = 4)
             )
     })
@@ -314,7 +392,10 @@ hc_plot_llm_enrichment <- function(hc,
             export_file <- base::file.path(
                 output_dir,
                 base::paste0(
-                    .hc_export_sanitize_stem(file_stem, default = "LLM_enrichment"),
+                    .hc_export_sanitize_stem(
+                        file_stem,
+                        default = "LLM_enrichment"
+                    ),
                     "_",
                     module_token,
                     "_",
@@ -365,8 +446,14 @@ hc_plot_llm_enrichment <- function(hc,
 }
 
 .hc_llm_plot_output_dir <- function(hc) {
-    paths <- tryCatch(.hc_row_to_list(hc@config@paths), error = function(e) list())
-    global_cfg <- tryCatch(.hc_row_to_list(hc@config@global), error = function(e) list())
+    paths <- tryCatch(
+        .hc_row_to_list(hc@config@paths),
+        error = function(e) list()
+    )
+    global_cfg <- tryCatch(
+        .hc_row_to_list(hc@config@global),
+        error = function(e) list()
+    )
     out_dir <- paths[["dir_output"]]
     if (is.null(out_dir) || length(out_dir) == 0) {
         stop("No output directory configured in `hc@config@paths$dir_output`.")
@@ -443,25 +530,40 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     inner_grob <- attr(x, "llm_inner_grob", exact = TRUE)
 
     if (is.null(inner_grob)) {
-        inner_grob <- if (inherits(x, "gtable") && length(x$grobs) >= 2) x$grobs[[2]] else x
+        inner_grob <- if (inherits(
+            x,
+            "gtable"
+        ) && length(x$grobs) >= 2) {
+            x$grobs[[2]]
+        } else {
+            x
+        }
     }
     inner_grob <- .hc_llm_top_align_grob(inner_grob)
     if (is.null(title) && inherits(x, "gtable") && length(x$grobs) >= 1) {
         title <- tryCatch(x$grobs[[1]]$label, error = function(e) NULL)
     }
-    if (is.null(text_size) || !is.numeric(text_size) || length(text_size) != 1 || is.na(text_size)) {
+    if (is.null(text_size) ||
+        !is.numeric(text_size) ||
+        length(text_size) != 1 ||
+        is.na(text_size)) {
         text_size <- 4
     }
 
     title_wrapped <- NULL
     title_height_lines <- NULL
     if (!is.null(title) && is.character(title) && base::nzchar(title)) {
-        device_width_in <- tryCatch(grDevices::dev.size("in")[[1]], error = function(e) NA_real_)
+        device_width_in <- tryCatch(
+            grDevices::dev.size("in")[[1]],
+            error = function(e) NA_real_
+        )
         title_wrapped <- stringr::str_wrap(
             title,
             width = .hc_llm_title_wrap_width(device_width_in)
         )
-        title_line_count <- base::length(base::strsplit(title_wrapped, "\n", fixed = TRUE)[[1]])
+        title_line_count <- base::length(
+            base::strsplit(title_wrapped, "\n", fixed = TRUE)[[1]]
+        )
         title_height_lines <- grid::unit(
             base::max(2.2, (title_line_count * 1.15) + 0.8),
             "lines"
@@ -483,7 +585,9 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
                 clip = "off"
             )
         )
-        grid::pushViewport(grid::viewport(layout.pos.row = 1, layout.pos.col = 1, clip = "off"))
+        grid::pushViewport(
+            grid::viewport(layout.pos.row = 1, layout.pos.col = 1, clip = "off")
+        )
         grid::grid.text(
             label = title_wrapped,
             x = 0.5,
@@ -535,8 +639,13 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     if (luminance > 0.65) "black" else "white"
 }
 
-.hc_llm_reorder_summary_for_display <- function(summary_tbl, heatmap_info = NULL) {
-    if (is.null(heatmap_info) || is.null(heatmap_info$module_order) || length(heatmap_info$module_order) == 0) {
+.hc_llm_reorder_summary_for_display <- function(
+    summary_tbl,
+    heatmap_info = NULL
+) {
+    if (is.null(heatmap_info) ||
+        is.null(heatmap_info$module_order) ||
+        length(heatmap_info$module_order) == 0) {
         return(summary_tbl)
     }
     keep <- heatmap_info$module_order[heatmap_info$module_order %in% summary_tbl$module]
@@ -561,10 +670,16 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     }
 
     module_order <- row_ids
-    label_map <- tryCatch(hc@integration@cluster[["module_label_map"]], error = function(e) NULL)
+    label_map <- tryCatch(
+        hc@integration@cluster[["module_label_map"]],
+        error = function(e) NULL
+    )
     if (!is.null(label_map) && length(label_map) > 0) {
         label_map <- as.character(label_map)
-        map_names <- tryCatch(names(hc@integration@cluster[["module_label_map"]]), error = function(e) NULL)
+        map_names <- tryCatch(
+            names(hc@integration@cluster[["module_label_map"]]),
+            error = function(e) NULL
+        )
         if (!is.null(map_names) && length(map_names) == length(label_map)) {
             names(label_map) <- as.character(map_names)
         }
@@ -580,24 +695,56 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
         raw_heatmap_obj = raw_heatmap_obj,
         heatmap_obj = heatmap_obj,
         draw_supported = !is.null(mat) && nrow(mat) > 0 && ncol(mat) > 0,
-        hcobject = tryCatch(.hc_as_bridge_object_for_cluster_plot(hc), error = function(e) NULL),
+        hcobject = tryCatch(
+            .hc_as_bridge_object_for_cluster_plot(hc),
+            error = function(e) NULL
+        ),
         col_order = cache_info$col_order,
-        col_labels_display = tryCatch(base::as.character(hc@integration@cluster[["heatmap_column_labels_display"]]), error = function(e) NULL),
+        col_labels_display = tryCatch(
+            base::as.character(
+                hc@integration@cluster[["heatmap_column_labels_display"]]
+            ),
+            error = function(e) NULL
+        ),
         row_ids = row_ids,
         module_order = module_order,
         module_by_row = module_order,
-        stored_module_label_fontsize = tryCatch(as.numeric(hc@integration@cluster[["module_label_fontsize"]]), error = function(e) NA_real_),
-        stored_module_label_pt_size = tryCatch(as.numeric(hc@integration@cluster[["module_label_pt_size"]]), error = function(e) NA_real_),
-        stored_module_box_width_cm = tryCatch(as.numeric(hc@integration@cluster[["module_box_width_cm"]]), error = function(e) NA_real_),
-        stored_heatmap_cell_size_mm = tryCatch(as.numeric(hc@integration@cluster[["heatmap_cell_size_mm"]]), error = function(e) NA_real_),
-        stored_gfc_colors = tryCatch(base::as.character(hc@integration@cluster[["gfc_colors"]]), error = function(e) NULL),
-        stored_gfc_scale_limits = tryCatch(.hc_as_numeric_safely(hc@integration@cluster[["gfc_scale_limits"]]), error = function(e) NULL),
-        stored_overall_plot_scale = tryCatch(as.numeric(hc@integration@cluster[["overall_plot_scale"]]), error = function(e) NA_real_)
+        stored_module_label_fontsize = tryCatch(
+            as.numeric(hc@integration@cluster[["module_label_fontsize"]]),
+            error = function(e) NA_real_
+        ),
+        stored_module_label_pt_size = tryCatch(
+            as.numeric(hc@integration@cluster[["module_label_pt_size"]]),
+            error = function(e) NA_real_
+        ),
+        stored_module_box_width_cm = tryCatch(
+            as.numeric(hc@integration@cluster[["module_box_width_cm"]]),
+            error = function(e) NA_real_
+        ),
+        stored_heatmap_cell_size_mm = tryCatch(
+            as.numeric(hc@integration@cluster[["heatmap_cell_size_mm"]]),
+            error = function(e) NA_real_
+        ),
+        stored_gfc_colors = tryCatch(
+            base::as.character(hc@integration@cluster[["gfc_colors"]]),
+            error = function(e) NULL
+        ),
+        stored_gfc_scale_limits = tryCatch(
+            .hc_as_numeric_safely(hc@integration@cluster[["gfc_scale_limits"]]),
+            error = function(e) NULL
+        ),
+        stored_overall_plot_scale = tryCatch(
+            as.numeric(hc@integration@cluster[["overall_plot_scale"]]),
+            error = function(e) NA_real_
+        )
     )
 }
 
 .hc_llm_capture_heatmap_grob <- function(heatmap_obj) {
-    clone <- .hc_safe_deep_clone(heatmap_obj, context = "LLM module function heatmap")
+    clone <- .hc_safe_deep_clone(
+        heatmap_obj,
+        context = "LLM module function heatmap"
+    )
     grid::grid.grabExpr(
         ComplexHeatmap::draw(
             clone,
@@ -614,28 +761,45 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
         return(tryCatch(heatmap_obj@matrix, error = function(e) NULL))
     }
     if (inherits(heatmap_obj, "HeatmapList")) {
-        return(tryCatch(heatmap_obj@ht_list[[1]]@matrix, error = function(e) NULL))
+        return(
+            tryCatch(heatmap_obj@ht_list[[1]]@matrix, error = function(e) NULL)
+        )
     }
     NULL
 }
 
-.hc_llm_align_display_labels <- function(source_ids, display_labels, target_ids) {
+.hc_llm_align_display_labels <- function(
+    source_ids,
+    display_labels,
+    target_ids
+) {
     source_ids <- base::as.character(source_ids)
     target_ids <- base::as.character(target_ids)
     display_labels <- base::as.character(display_labels)
-    if (base::length(source_ids) == 0 || base::length(display_labels) != base::length(source_ids)) {
+    if (base::length(source_ids) == 0 ||
+        base::length(display_labels) != base::length(source_ids)) {
         return(target_ids)
     }
     if (base::identical(source_ids, target_ids)) {
         return(display_labels)
     }
 
-    source_occ <- stats::ave(base::seq_along(source_ids), source_ids, FUN = base::seq_along)
-    target_occ <- stats::ave(base::seq_along(target_ids), target_ids, FUN = base::seq_along)
+    source_occ <- stats::ave(
+        base::seq_along(source_ids),
+        source_ids,
+        FUN = base::seq_along
+    )
+    target_occ <- stats::ave(
+        base::seq_along(target_ids),
+        target_ids,
+        FUN = base::seq_along
+    )
     out <- base::vapply(
         base::seq_along(target_ids),
         function(i) {
-            hit <- base::which(source_ids == target_ids[[i]] & source_occ == target_occ[[i]])
+            hit <- base::which(
+                source_ids == target_ids[[i]] & source_occ == target_occ[[i]]
+            )
             if (base::length(hit) > 0) {
                 display_labels[hit[[1]]]
             } else {
@@ -668,9 +832,11 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     x
 }
 
-.hc_llm_default_heatmap_cell_size_mm <- function(n_heat_rows,
-                                                 n_heat_cols,
-                                                 overall_plot_scale = 1) {
+.hc_llm_default_heatmap_cell_size_mm <- function(
+    n_heat_rows,
+    n_heat_cols,
+    overall_plot_scale = 1
+) {
     cell_size_mm <- 5.4
     if (n_heat_rows > 20) {
         cell_size_mm <- 4.9
@@ -692,22 +858,30 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
             min_body_w_mm / base::max(1, n_heat_cols),
             min_body_h_mm / base::max(1, n_heat_rows)
         )
-        cell_size_mm <- base::max(cell_size_mm, base::min(max_cell_mm, boosted_cell_mm))
+        cell_size_mm <- base::max(
+            cell_size_mm,
+            base::min(max_cell_mm, boosted_cell_mm)
+        )
     }
     cell_size_mm * overall_plot_scale
 }
 
-.hc_llm_cluster_heatmap_style_defaults <- function(module_labels,
-                                                   n_heat_rows,
-                                                   n_heat_cols,
-                                                   overall_plot_scale = 1) {
+.hc_llm_cluster_heatmap_style_defaults <- function(
+    module_labels,
+    n_heat_rows,
+    n_heat_cols,
+    overall_plot_scale = 1
+) {
     max_label_chars <- if (base::length(module_labels) == 0) {
         1
     } else {
         base::max(base::nchar(module_labels), na.rm = TRUE)
     }
     module_label_fontsize <- 4.2
-    module_box_width_cm <- base::max(0.56, base::min(4.8, (max_label_chars * 0.09) + 0.15))
+    module_box_width_cm <- base::max(
+        0.56,
+        base::min(4.8, (max_label_chars * 0.09) + 0.15)
+    )
     module_label_pt_size <- 0.90
     cell_size_mm <- .hc_llm_default_heatmap_cell_size_mm(
         n_heat_rows = n_heat_rows,
@@ -722,48 +896,76 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     )
 }
 
-.hc_llm_resolve_heatmap_style <- function(heatmap_info,
-                                          module_labels,
-                                          n_heat_rows,
-                                          n_heat_cols,
-                                          mat_use,
-                                          module_label_fontsize = NULL,
-                                          module_label_pt_size = NULL,
-                                          module_box_width_cm = NULL) {
-    stored_module_label_fontsize <- .hc_first_numeric_value(heatmap_info$stored_module_label_fontsize[[1]])
-    if (!base::is.finite(stored_module_label_fontsize) || stored_module_label_fontsize <= 0) {
+.hc_llm_resolve_heatmap_style <- function(
+    heatmap_info,
+    module_labels,
+    n_heat_rows,
+    n_heat_cols,
+    mat_use,
+    module_label_fontsize = NULL,
+    module_label_pt_size = NULL,
+    module_box_width_cm = NULL
+) {
+    stored_module_label_fontsize <- .hc_first_numeric_value(
+        heatmap_info$stored_module_label_fontsize[[1]]
+    )
+    if (!base::is.finite(stored_module_label_fontsize) ||
+        stored_module_label_fontsize <= 0) {
         stored_module_label_fontsize <- NULL
     }
-    stored_module_label_pt_size <- .hc_first_numeric_value(heatmap_info$stored_module_label_pt_size[[1]])
-    if (!base::is.finite(stored_module_label_pt_size) || stored_module_label_pt_size <= 0) {
+    stored_module_label_pt_size <- .hc_first_numeric_value(
+        heatmap_info$stored_module_label_pt_size[[1]]
+    )
+    if (!base::is.finite(stored_module_label_pt_size) ||
+        stored_module_label_pt_size <= 0) {
         stored_module_label_pt_size <- NULL
     }
-    stored_module_box_width_cm <- .hc_first_numeric_value(heatmap_info$stored_module_box_width_cm[[1]])
-    if (!base::is.finite(stored_module_box_width_cm) || stored_module_box_width_cm <= 0) {
+    stored_module_box_width_cm <- .hc_first_numeric_value(
+        heatmap_info$stored_module_box_width_cm[[1]]
+    )
+    if (!base::is.finite(stored_module_box_width_cm) ||
+        stored_module_box_width_cm <= 0) {
         stored_module_box_width_cm <- NULL
     }
-    stored_heatmap_cell_size_mm <- .hc_first_numeric_value(heatmap_info$stored_heatmap_cell_size_mm[[1]])
-    if (!base::is.finite(stored_heatmap_cell_size_mm) || stored_heatmap_cell_size_mm <= 0) {
+    stored_heatmap_cell_size_mm <- .hc_first_numeric_value(
+        heatmap_info$stored_heatmap_cell_size_mm[[1]]
+    )
+    if (!base::is.finite(stored_heatmap_cell_size_mm) ||
+        stored_heatmap_cell_size_mm <= 0) {
         stored_heatmap_cell_size_mm <- NULL
     }
-    stored_overall_plot_scale <- .hc_first_numeric_value(heatmap_info$stored_overall_plot_scale[[1]])
-    if (!base::is.finite(stored_overall_plot_scale) || stored_overall_plot_scale <= 0) {
+    stored_overall_plot_scale <- .hc_first_numeric_value(
+        heatmap_info$stored_overall_plot_scale[[1]]
+    )
+    if (!base::is.finite(stored_overall_plot_scale) ||
+        stored_overall_plot_scale <= 0) {
         stored_overall_plot_scale <- 1
     }
-    stored_overall_plot_scale <- base::max(0.5, base::min(3, stored_overall_plot_scale))
+    stored_overall_plot_scale <- base::max(
+        0.5,
+        base::min(3, stored_overall_plot_scale)
+    )
 
-    stored_gfc_colors <- tryCatch(base::as.character(heatmap_info$stored_gfc_colors), error = function(e) NULL)
+    stored_gfc_colors <- tryCatch(
+        base::as.character(heatmap_info$stored_gfc_colors),
+        error = function(e) NULL
+    )
     if (is.null(stored_gfc_colors) || base::length(stored_gfc_colors) < 2 ||
         any(base::is.na(stored_gfc_colors)) || any(stored_gfc_colors == "")) {
         stored_gfc_colors <- .hc_default_gfc_colors()
     }
-    stored_gfc_scale_limits <- .hc_llm_normalize_gfc_scale_limits(heatmap_info$stored_gfc_scale_limits)
+    stored_gfc_scale_limits <- .hc_llm_normalize_gfc_scale_limits(
+        heatmap_info$stored_gfc_scale_limits
+    )
     if (is.null(stored_gfc_scale_limits)) {
         fallback_lim <- .hc_max_finite(base::abs(mat_use))
         if (!base::is.finite(fallback_lim) || fallback_lim <= 0) {
             fallback_lim <- 2
         }
-        stored_gfc_scale_limits <- c(-base::abs(fallback_lim), base::abs(fallback_lim))
+        stored_gfc_scale_limits <- c(
+            -base::abs(fallback_lim),
+            base::abs(fallback_lim)
+        )
     }
 
     compact_defaults <- .hc_llm_cluster_heatmap_style_defaults(
@@ -805,22 +1007,26 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     )
 }
 
-.hc_llm_capture_combined_heatmap_grob <- function(heatmap_info,
-                                                  summary_tbl,
-                                                  max_chars,
-                                                  text_size,
-                                                  module_label_fontsize = NULL,
-                                                  module_label_pt_size = NULL,
-                                                  module_box_width_cm = NULL,
-                                                  heatmap_col_order = NULL,
-                                                  heatmap_cluster_columns = FALSE) {
+.hc_llm_capture_combined_heatmap_grob <- function(
+    heatmap_info,
+    summary_tbl,
+    max_chars,
+    text_size,
+    module_label_fontsize = NULL,
+    module_label_pt_size = NULL,
+    module_box_width_cm = NULL,
+    heatmap_col_order = NULL,
+    heatmap_cluster_columns = FALSE
+) {
     source_obj <- if (!is.null(heatmap_info$heatmap_obj)) heatmap_info$heatmap_obj else heatmap_info$raw_heatmap_obj
     mat <- heatmap_info$matrix
     if (is.null(mat) && !is.null(source_obj)) {
         mat <- .hc_llm_extract_heatmap_matrix(source_obj)
     }
     if (is.null(mat) || is.null(rownames(mat)) || nrow(mat) == 0) {
-        stop("No valid heatmap matrix available for combined LLM visualization.")
+        stop(
+            "No valid heatmap matrix available for combined LLM visualization."
+        )
     }
 
     row_ids <- as.character(heatmap_info$row_ids)
@@ -857,7 +1063,11 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     )
     summary_tbl$module_color <- as.character(summary_tbl$module_color)
     summary_tbl$module_color[is.na(summary_tbl$module_color) | summary_tbl$module_color == ""] <- "grey70"
-    summary_tbl$label_color <- vapply(summary_tbl$module_color, .hc_llm_contrast_text_color, FUN.VALUE = character(1))
+    summary_tbl$label_color <- vapply(
+        summary_tbl$module_color,
+        .hc_llm_contrast_text_color,
+        FUN.VALUE = character(1)
+    )
 
     fallback_col_ids <- if (!is.null(source_obj)) .hc_llm_extract_column_ids(source_obj, mat) else base::colnames(mat)
     prepared_cols <- .hc_prepare_plot_heatmap_columns(
@@ -891,7 +1101,14 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     label_cols[is.na(label_cols) | label_cols == ""] <- "black"
 
     label_lines <- unlist(strsplit(term_labels, "\n", fixed = TRUE))
-    max_width_chars <- if (length(label_lines) == 0) 0 else max(nchar(label_lines), na.rm = TRUE)
+    max_width_chars <- if (length(label_lines) == 0) {
+        0
+    } else {
+        max(
+            nchar(label_lines),
+            na.rm = TRUE
+        )
+    }
     text_width_cm <- max(7.5, min(18, (max_width_chars * 0.14) + 0.8))
 
     module_levels <- unique(module_by_row)
@@ -918,12 +1135,24 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
         cluster_columns = heatmap_cluster_columns,
         gap_mm = 0.6 * overall_plot_scale
     )
-    heatmap_body_w_mm <- max(18, (ncol(mat_use) * cell_mm) + column_gap_spec$total_gap_mm)
+    heatmap_body_w_mm <- max(
+        18,
+        (ncol(mat_use) * cell_mm) + column_gap_spec$total_gap_mm
+    )
     heatmap_body_h_mm <- max(20, nrow(mat_use) * cell_mm)
     shared_heatmap_line_lwd <- 0.5
-    module_box_border_gp <- grid::gpar(col = "black", lwd = shared_heatmap_line_lwd)
-    heatmap_cell_border_gp <- grid::gpar(col = "black", lwd = shared_heatmap_line_lwd)
-    dendrogram_line_gp <- grid::gpar(col = "black", lwd = shared_heatmap_line_lwd)
+    module_box_border_gp <- grid::gpar(
+        col = "black",
+        lwd = shared_heatmap_line_lwd
+    )
+    heatmap_cell_border_gp <- grid::gpar(
+        col = "black",
+        lwd = shared_heatmap_line_lwd
+    )
+    dendrogram_line_gp <- grid::gpar(
+        col = "black",
+        lwd = shared_heatmap_line_lwd
+    )
     max_col_chars <- if (base::length(column_labels_display) > 0) {
         max(nchar(column_labels_display), na.rm = TRUE)
     } else {
@@ -950,7 +1179,11 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     column_dend_height_mm <- column_dend_height_mm * overall_plot_scale
     gfc_palette <- grDevices::colorRampPalette(style$gfc_colors)(51)
     gfc_col_fun <- circlize::colorRamp2(
-        seq(style$gfc_scale_limits[1], style$gfc_scale_limits[2], length.out = length(gfc_palette)),
+        seq(
+            style$gfc_scale_limits[1],
+            style$gfc_scale_limits[2],
+            length.out = length(gfc_palette)
+        ),
         gfc_palette
     )
     gfc_scale_breaks <- pretty(style$gfc_scale_limits, n = 5)
@@ -959,21 +1192,41 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
             gfc_scale_breaks <= style$gfc_scale_limits[2] + .Machine$double.eps^0.5
     ]
     if (!any(base::abs(gfc_scale_breaks) < .Machine$double.eps^0.5)) {
-        gfc_scale_breaks <- base::sort(base::unique(base::c(gfc_scale_breaks, 0)))
+        gfc_scale_breaks <- base::sort(
+            base::unique(base::c(gfc_scale_breaks, 0))
+        )
     }
     if (base::length(gfc_scale_breaks) < 3) {
-        gfc_scale_breaks <- base::seq(style$gfc_scale_limits[1], style$gfc_scale_limits[2], length.out = 5)
+        gfc_scale_breaks <- base::seq(
+            style$gfc_scale_limits[1],
+            style$gfc_scale_limits[2],
+            length.out = 5
+        )
     }
-    gfc_scale_labels <- base::formatC(gfc_scale_breaks, format = "fg", digits = 3)
+    gfc_scale_labels <- base::formatC(
+        gfc_scale_breaks,
+        format = "fg",
+        digits = 3
+    )
     gfc_scale_labels <- base::trimws(gfc_scale_labels)
     gfc_label_width <- base::max(base::nchar(gfc_scale_labels), na.rm = TRUE)
-    gfc_scale_labels <- base::format(gfc_scale_labels, width = gfc_label_width, justify = "right")
-    legend_height_mm <- max(24, 4.5 * max(1, length(gfc_scale_breaks))) * overall_plot_scale
+    gfc_scale_labels <- base::format(
+        gfc_scale_labels,
+        width = gfc_label_width,
+        justify = "right"
+    )
+    legend_height_mm <- max(
+        24,
+        4.5 * max(1, length(gfc_scale_breaks))
+    ) * overall_plot_scale
     heat_legend_param <- list(
         title = "GFC",
         at = gfc_scale_breaks,
         labels = gfc_scale_labels,
-        title_gp = grid::gpar(fontsize = 7.6 * overall_plot_scale, fontface = "bold"),
+        title_gp = grid::gpar(
+            fontsize = 7.6 * overall_plot_scale,
+            fontface = "bold"
+        ),
         labels_gp = grid::gpar(fontsize = 6.6 * overall_plot_scale),
         grid_width = grid::unit(3.2 * overall_plot_scale, "mm"),
         legend_height = grid::unit(legend_height_mm, "mm")
@@ -1019,7 +1272,10 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     term_lineheight <- 0.9
     if (any(grepl("\n", term_labels, fixed = TRUE))) {
         cell_pt <- cell_mm / 25.4 * 72
-        term_fontsize <- min(term_fontsize, 0.92 * cell_pt / (2 * term_lineheight))
+        term_fontsize <- min(
+            term_fontsize,
+            0.92 * cell_pt / (2 * term_lineheight)
+        )
     }
 
     right_anno <- ComplexHeatmap::HeatmapAnnotation(
@@ -1029,7 +1285,11 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
             which = "row",
             just = "left",
             location = 0,
-            gp = grid::gpar(col = term_cols, fontsize = term_fontsize, lineheight = term_lineheight),
+            gp = grid::gpar(
+                col = term_cols,
+                fontsize = term_fontsize,
+                lineheight = term_lineheight
+            ),
             width = grid::unit(text_width_cm, "cm")
         ),
         which = "row",
@@ -1038,18 +1298,26 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
         gap = grid::unit(2, "mm")
     )
 
-    full_row_match <- identical(as.character(row_ids), as.character(heatmap_info$row_ids))
+    full_row_match <- identical(
+        as.character(row_ids),
+        as.character(heatmap_info$row_ids)
+    )
     row_dend <- if (isTRUE(full_row_match) && !is.null(source_obj)) {
         .hc_llm_extract_dendrogram(source_obj, which = "row")
     } else {
         NULL
     }
     col_dend <- prepared_cols$col_dend
-    if (is.null(col_dend) && is.null(heatmap_col_order) && !is.null(source_obj)) {
+    if (is.null(col_dend) &&
+        is.null(heatmap_col_order) &&
+        !is.null(source_obj)) {
         col_dend <- .hc_llm_extract_dendrogram(source_obj, which = "column")
     }
     row_dend <- .hc_llm_validate_axis_dendrogram(row_dend, axis_ids = row_ids)
-    col_dend <- .hc_llm_validate_axis_dendrogram(col_dend, axis_ids = base::colnames(mat_use))
+    col_dend <- .hc_llm_validate_axis_dendrogram(
+        col_dend,
+        axis_ids = base::colnames(mat_use)
+    )
 
     combined_ht_args <- list(
         matrix = mat_use,
@@ -1086,7 +1354,10 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     combined_ht_args <- .hc_heatmap_add_column_gap_args(
         combined_ht_args,
         column_gap_spec = column_gap_spec,
-        title_gp = grid::gpar(fontsize = 10 * overall_plot_scale, fontface = "bold")
+        title_gp = grid::gpar(
+            fontsize = 10 * overall_plot_scale,
+            fontface = "bold"
+        )
     )
     combined_ht <- do.call(ComplexHeatmap::Heatmap, combined_ht_args)
     right_pad_mm <- max(28, 6 + (gfc_label_width * 2.2))
@@ -1115,14 +1386,21 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
             show_heatmap_legend = TRUE,
             heatmap_legend_side = "right",
             annotation_legend_side = "right",
-            padding = grid::unit(c(8, 18, 18, right_pad_mm) * overall_plot_scale, "mm")
+            padding = grid::unit(
+                c(8, 18, 18, right_pad_mm) * overall_plot_scale,
+                "mm"
+            )
         ),
         width = capture_width_mm / 25.4,
         height = capture_height_mm / 25.4
     )
 }
 
-.hc_llm_attach_right_annotation <- function(heatmap_obj, annotation, heatmap_info = NULL) {
+.hc_llm_attach_right_annotation <- function(
+    heatmap_obj,
+    annotation,
+    heatmap_info = NULL
+) {
     pin_heatmap_size <- function(ht) {
         if (is.null(heatmap_info) || is.null(heatmap_info$matrix)) {
             return(ht)
@@ -1137,7 +1415,10 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
         }
         n_cols <- ncol(heatmap_info$matrix)
         n_rows <- nrow(heatmap_info$matrix)
-        if (!is.finite(n_cols) || !is.finite(n_rows) || n_cols <= 0 || n_rows <= 0) {
+        if (!is.finite(n_cols) ||
+            !is.finite(n_rows) ||
+            n_cols <= 0 ||
+            n_rows <= 0) {
             return(ht)
         }
         ht@matrix_param$width <- grid::unit(n_cols * cell_mm, "mm")
@@ -1166,11 +1447,15 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     }
 
     if (inherits(cloned_obj, "HeatmapList")) {
-        heatmap_idx <- which(vapply(cloned_obj@ht_list, inherits, logical(1), "Heatmap"))
+        heatmap_idx <- which(
+            vapply(cloned_obj@ht_list, inherits, logical(1), "Heatmap")
+        )
         if (length(heatmap_idx) == 0) {
             stop("No heatmap component available for LLM heatmap reuse.")
         }
-        cloned_obj@ht_list[[heatmap_idx[[1]]]] <- append_annotation(cloned_obj@ht_list[[heatmap_idx[[1]]]])
+        cloned_obj@ht_list[[heatmap_idx[[1]]]] <- append_annotation(
+            cloned_obj@ht_list[[heatmap_idx[[1]]]]
+        )
         return(cloned_obj)
     }
 
@@ -1180,7 +1465,10 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
 .hc_llm_extract_column_ids <- function(heatmap_obj, mat) {
     col_ids <- colnames(mat)
     ord <- .hc_without_warning(
-        tryCatch(ComplexHeatmap::column_order(heatmap_obj), error = function(e) NULL),
+        tryCatch(
+            ComplexHeatmap::column_order(heatmap_obj),
+            error = function(e) NULL
+        ),
         pattern = "has not been initialized"
     )
     if (is.list(ord) && length(ord) > 0) {
@@ -1194,7 +1482,10 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     col_ids
 }
 
-.hc_llm_extract_dendrogram <- function(heatmap_obj, which = c("row", "column")) {
+.hc_llm_extract_dendrogram <- function(
+    heatmap_obj,
+    which = c("row", "column")
+) {
     which <- match.arg(which)
     fn <- if (identical(which, "row")) ComplexHeatmap::row_dend else ComplexHeatmap::column_dend
     out <- .hc_without_warning(
@@ -1219,7 +1510,10 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
         return(as.integer(n))
     }
     if (inherits(dend, "dendrogram")) {
-        n <- tryCatch(base::length(stats::order.dendrogram(dend)), error = function(e) NA_integer_)
+        n <- tryCatch(
+            base::length(stats::order.dendrogram(dend)),
+            error = function(e) NA_integer_
+        )
         return(as.integer(n))
     }
     NA_integer_
@@ -1238,12 +1532,20 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
         return(NULL)
     }
 
-    dend_labels <- tryCatch(base::as.character(labels(dend)), error = function(e) NULL)
+    dend_labels <- tryCatch(
+        base::as.character(labels(dend)),
+        error = function(e) NULL
+    )
     if (!is.null(dend_labels) && base::length(dend_labels) > 0) {
-        dend_labels <- dend_labels[!base::is.na(dend_labels) & base::nzchar(dend_labels)]
+        dend_labels <- dend_labels[!base::is.na(
+            dend_labels
+        ) & base::nzchar(dend_labels)]
         axis_ids_chr <- base::as.character(axis_ids)
         if (base::length(dend_labels) > 0 &&
-            !base::setequal(base::unique(dend_labels), base::unique(axis_ids_chr))) {
+            !base::setequal(
+                base::unique(dend_labels),
+                base::unique(axis_ids_chr)
+            )) {
             return(NULL)
         }
     }
@@ -1255,17 +1557,39 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
 # Spell them out for display; the stored answers keep the original text.
 .hc_llm_ascii_symbols <- function(x) {
     map <- c(
-        "\u03b1" = "alpha", "\u03b2" = "beta", "\u03b3" = "gamma", "\u03b4" = "delta",
-        "\u03b5" = "epsilon", "\u03b6" = "zeta", "\u03b7" = "eta", "\u03b8" = "theta",
-        "\u03b9" = "iota", "\u03ba" = "kappa", "\u03bb" = "lambda", "\u03bc" = "mu",
+        "\u03b1" = "alpha",
+        "\u03b2" = "beta",
+        "\u03b3" = "gamma",
+        "\u03b4" = "delta",
+        "\u03b5" = "epsilon",
+        "\u03b6" = "zeta",
+        "\u03b7" = "eta",
+        "\u03b8" = "theta",
+        "\u03b9" = "iota",
+        "\u03ba" = "kappa",
+        "\u03bb" = "lambda",
+        "\u03bc" = "mu",
         "\u03bd" = "nu", "\u03be" = "xi", "\u03c0" = "pi", "\u03c1" = "rho",
-        "\u03c3" = "sigma", "\u03c4" = "tau", "\u03c5" = "upsilon", "\u03c6" = "phi",
+        "\u03c3" = "sigma",
+        "\u03c4" = "tau",
+        "\u03c5" = "upsilon",
+        "\u03c6" = "phi",
         "\u03c7" = "chi", "\u03c8" = "psi", "\u03c9" = "omega",
-        "\u0393" = "Gamma", "\u0394" = "Delta", "\u0398" = "Theta", "\u039b" = "Lambda",
-        "\u03a3" = "Sigma", "\u03a6" = "Phi", "\u03a8" = "Psi", "\u03a9" = "Omega",
+        "\u0393" = "Gamma",
+        "\u0394" = "Delta",
+        "\u0398" = "Theta",
+        "\u039b" = "Lambda",
+        "\u03a3" = "Sigma",
+        "\u03a6" = "Phi",
+        "\u03a8" = "Psi",
+        "\u03a9" = "Omega",
         "\u2013" = "-", "\u2014" = "-", "\u2212" = "-", "\u2192" = "->",
         "\u2191" = "up", "\u2193" = "down", "\u2018" = "'", "\u2019" = "'",
-        "\u201c" = "\"", "\u201d" = "\"", "\u00b1" = "+/-", "\u2264" = "<=", "\u2265" = ">="
+        "\u201c" = "\"",
+        "\u201d" = "\"",
+        "\u00b1" = "+/-",
+        "\u2264" = "<=",
+        "\u2265" = ">="
     )
     x <- base::enc2utf8(base::as.character(x))
     for (g in base::names(map)) x <- base::gsub(g, map[[g]], x, fixed = TRUE)
@@ -1280,11 +1604,26 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     term <- .hc_llm_clean_text(term)
     term <- .hc_llm_ascii_symbols(term)
     term <- stringr::str_squish(term)
-    term <- sub("^This module primarily reflects\\s+", "", term, ignore.case = TRUE)
+    term <- sub(
+        "^This module primarily reflects\\s+",
+        "",
+        term,
+        ignore.case = TRUE
+    )
     term <- sub("^This module reflects\\s+", "", term, ignore.case = TRUE)
-    term <- sub("^This module primarily captures\\s+", "", term, ignore.case = TRUE)
+    term <- sub(
+        "^This module primarily captures\\s+",
+        "",
+        term,
+        ignore.case = TRUE
+    )
     term <- sub("^This module captures\\s+", "", term, ignore.case = TRUE)
-    term <- sub("^This module is characterized by\\s+", "", term, ignore.case = TRUE)
+    term <- sub(
+        "^This module is characterized by\\s+",
+        "",
+        term,
+        ignore.case = TRUE
+    )
     term <- sub("^This module represents\\s+", "", term, ignore.case = TRUE)
     term <- sub("\\.$", "", term)
     if (is.infinite(max_chars) || is.na(max_chars) || max_chars <= 0) {
@@ -1302,13 +1641,19 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
         if (base::is.na(s)) {
             return(s)
         }
-        groups <- base::regmatches(s, base::gregexpr("\\s*\\([^()]*\\)", s))[[1]]
+        groups <- base::regmatches(
+            s,
+            base::gregexpr("\\s*\\([^()]*\\)", s)
+        )[[1]]
         for (g in groups) {
             inner <- base::gsub("^\\s*\\(|\\)$", "", g)
             tokens <- base::strsplit(inner, "[,/;]|\\s+and\\s+|\\s+")[[1]]
             tokens <- tokens[base::nzchar(tokens)]
             if (base::length(tokens) == 0) next
-            symbol_like <- base::grepl("^[A-Z][A-Za-z0-9_.-]*[0-9A-Z]$|^[A-Z0-9]{2,}$", tokens)
+            symbol_like <- base::grepl(
+                "^[A-Z][A-Za-z0-9_.-]*[0-9A-Z]$|^[A-Z0-9]{2,}$",
+                tokens
+            )
             if (base::mean(symbol_like) >= 0.6) {
                 s <- base::sub(g, "", s, fixed = TRUE)
             }
@@ -1331,7 +1676,10 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
             out <- base::c(out, w)
         }
         chars <- base::strsplit(w, "", fixed = TRUE)[[1]]
-        depth <- base::max(0L, depth + base::sum(chars == "(") - base::sum(chars == ")"))
+        depth <- base::max(
+            0L,
+            depth + base::sum(chars == "(") - base::sum(chars == ")")
+        )
     }
     out
 }
@@ -1342,7 +1690,14 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     lines <- base::character(0)
     current <- ""
     for (tok in .hc_llm_wrap_tokens(s)) {
-        candidate <- if (base::nzchar(current)) base::paste(current, tok) else tok
+        candidate <- if (base::nzchar(current)) {
+            base::paste(
+                current,
+                tok
+            )
+        } else {
+            tok
+        }
         if (base::nzchar(current) && base::nchar(candidate) > width) {
             lines <- base::c(lines, current)
             current <- tok
@@ -1371,18 +1726,31 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
     parts <- base::trimws(base::strsplit(term, " / ", fixed = TRUE)[[1]])
     parts <- parts[base::nzchar(parts)]
     for (n in base::rev(base::seq_along(parts))) {
-        lines <- .hc_llm_wrap_lines(base::paste(parts[base::seq_len(n)], collapse = " / "), width)
-        if (base::length(lines) <= 2L && base::all(base::nchar(lines) <= width)) {
+        lines <- .hc_llm_wrap_lines(
+            base::paste(parts[base::seq_len(n)], collapse = " / "),
+            width
+        )
+        if (base::length(lines) <= 2L &&
+            base::all(base::nchar(lines) <= width)) {
             return(base::paste(lines, collapse = "\n"))
         }
     }
     # Not even the first process fits on two lines (e.g. older free-text
     # answers): shorten it, then wrap.
-    short <- .hc_llm_short_title_fallback(term = parts[1], max_chars = 2L * width)
+    short <- .hc_llm_short_title_fallback(
+        term = parts[1],
+        max_chars = 2L * width
+    )
     lines <- .hc_llm_wrap_lines(stringr::str_squish(short), width)
     if (base::length(lines) > 2L || base::any(base::nchar(lines) > width)) {
-        lines <- .hc_llm_wrap_lines(stringr::str_trunc(short, width = 2L * width - 4L, side = "right"), width)
-        lines <- stringr::str_trunc(lines[base::seq_len(base::min(2L, base::length(lines)))], width = width)
+        lines <- .hc_llm_wrap_lines(
+            stringr::str_trunc(short, width = 2L * width - 4L, side = "right"),
+            width
+        )
+        lines <- stringr::str_trunc(
+            lines[base::seq_len(base::min(2L, base::length(lines)))],
+            width = width
+        )
     }
     base::paste(lines, collapse = "\n")
 }

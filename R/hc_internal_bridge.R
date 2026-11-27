@@ -44,14 +44,21 @@
     for (nm in base::setdiff(base::names(defaults), base::names(hcobject))) {
         hcobject[[nm]] <- defaults[[nm]]
     }
-    .hc_set_nested_list_value(hcobject, path = base::as.list(path), value = value)
+    .hc_set_nested_list_value(
+        hcobject,
+        path = base::as.list(path),
+        value = value
+    )
 }
 
 #' Return value of an internal function that changes the object
 #' @noRd
 .hc_legacy_out <- function(hcobject, result) {
     base::force(result)
-    base::structure(list(hcobject = hcobject, result = result), class = "hc_legacy_out")
+    base::structure(
+        list(hcobject = hcobject, result = result),
+        class = "hc_legacy_out"
+    )
 }
 
 #' Split the return value of an internal function into object and result
@@ -77,17 +84,25 @@
     }
     fun_name <- if (base::is.character(fun)) fun[[1]] else "<function>"
     if (base::is.character(fun)) {
-        fun <- base::get(fun_name, envir = base::asNamespace("hcocena"), mode = "function")
+        fun <- base::get(
+            fun_name,
+            envir = base::asNamespace("hcocena"),
+            mode = "function"
+        )
     }
 
     dot_args <- list(...)
     formal_names <- base::names(base::formals(fun))
     if (!("..." %in% formal_names)) {
         arg_names <- base::names(dot_args)
-        extra_args <- arg_names[base::nzchar(arg_names) & !(arg_names %in% formal_names)]
+        extra_args <- arg_names[base::nzchar(
+            arg_names
+        ) & !(arg_names %in% formal_names)]
         if (base::length(extra_args) > 0) {
             stop(
-                "Internal function `", fun_name, "` does not accept argument(s): ",
+                "Internal function `",
+                fun_name,
+                "` does not accept argument(s): ",
                 base::paste(extra_args, collapse = ", "), ".",
                 call. = FALSE
             )
@@ -95,7 +110,10 @@
     }
 
     hcobject <- as_hcobject(hc)
-    out <- .hc_legacy_split(base::do.call(fun, c(dot_args, list(hcobject = hcobject))), hcobject)
+    out <- .hc_legacy_split(
+        base::do.call(fun, c(dot_args, list(hcobject = hcobject))),
+        hcobject
+    )
     list(hc = as_hcocena(out$hcobject), result = out$result)
 }
 
@@ -112,7 +130,9 @@
     out[["working_directory"]] <- .hc_row_to_list(hc@config@paths)
     out[["global_settings"]] <- .hc_row_to_list(hc@config@global)
     out[["integrated_output"]][["GFC_all_layers"]] <- .hc_to_base_data_frame_preserve_names(hc@integration@gfc)
-    out[["integrated_output"]][["cluster_calc"]] <- as.list(hc@integration@cluster)
+    out[["integrated_output"]][["cluster_calc"]] <- as.list(
+        hc@integration@cluster
+    )
     out[["satellite_outputs"]] <- as.list(hc@satellite)
 
     exps <- MultiAssayExperiment::experiments(hc@mae)
@@ -123,7 +143,9 @@
         }
         out[["layers_names"]] <- layer_ids
         if (base::nrow(hc@config@layer) > 0 &&
-            base::all(c("layer_id", "layer_name") %in% base::colnames(hc@config@layer))) {
+            base::all(
+                c("layer_id", "layer_name") %in% base::colnames(hc@config@layer)
+            )) {
             cfg_ids <- base::as.character(hc@config@layer$layer_id)
             cfg_names <- base::as.character(hc@config@layer$layer_name)
             match_idx <- base::match(layer_ids, cfg_ids)
@@ -132,22 +154,35 @@
             }
         }
         out[["layers"]] <- stats::setNames(
-            base::replicate(base::length(layer_ids), base::character(0), simplify = FALSE),
+            base::replicate(
+                base::length(layer_ids),
+                base::character(0),
+                simplify = FALSE
+            ),
             layer_ids
         )
         for (nm in layer_ids) {
             se <- exps[[nm]]
-            out[["data"]][[base::paste0(nm, "_anno")]] <- base::as.data.frame(SummarizedExperiment::colData(se))
+            out[["data"]][[base::paste0(nm, "_anno")]] <- base::as.data.frame(
+                SummarizedExperiment::colData(se)
+            )
         }
-    } else if (base::nrow(hc@config@layer) > 0 && "layer_id" %in% base::colnames(hc@config@layer)) {
+    } else if (base::nrow(hc@config@layer) > 0 &&
+        "layer_id" %in% base::colnames(hc@config@layer)) {
         layer_ids <- base::as.character(hc@config@layer$layer_id)
         if ("layer_name" %in% base::colnames(hc@config@layer)) {
-            out[["layers_names"]] <- base::as.character(hc@config@layer$layer_name)
+            out[["layers_names"]] <- base::as.character(
+                hc@config@layer$layer_name
+            )
         } else {
             out[["layers_names"]] <- layer_ids
         }
         out[["layers"]] <- stats::setNames(
-            base::replicate(base::length(layer_ids), base::character(0), simplify = FALSE),
+            base::replicate(
+                base::length(layer_ids),
+                base::character(0),
+                simplify = FALSE
+            ),
             layer_ids
         )
     }

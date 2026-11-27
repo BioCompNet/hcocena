@@ -1,18 +1,33 @@
 #' Numeric Metadata Correaltion
 #'
-#' Calculates a matrix where columns are names of the meta categories and rows are modules Cells contain the Pearson correlation value between
+#' Calculates a matrix where columns are names of the meta categories and rows
+#' are modules Cells contain the Pearson correlation value between
 #'         a) the mean expressions of cluster genes in each sample with
 #'         b) the numeric meta value in each sample.
-#' @param set An integer. The number of the datset for which to perform the calculation.
-#' @param meta A vector of strings. The names of the numeric annotation column(s) which to correlate to the cluster expression patterns.
-#' @param p_val The maximum p-value to determine a correlation as significant. Default is 0.05. Non-significant correlations are shown in grey.
-#' @param padj Method to use for multiple testing correction. Can be one of "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none".  Default is "BH" (Benjamini-Hochberg).
+#' @param set An integer. The number of the datset for which to perform the
+#'   calculation.
+#' @param meta A vector of strings. The names of the numeric annotation
+#'   column(s) which to correlate to the cluster expression patterns.
+#' @param p_val The maximum p-value to determine a correlation as significant.
+#'   Default is 0.05. Non-significant correlations are shown in grey.
+#' @param padj Method to use for multiple testing correction. Can be one of
+#'   "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none".
+#'   Default is "BH" (Benjamini-Hochberg).
 #' @noRd
 
 
-.hc_meta_correlation_num_driver <- function(set, meta, p_val = 0.05, padj = "BH", hcobject) {
+.hc_meta_correlation_num_driver <- function(
+    set,
+    meta,
+    p_val = 0.05,
+    padj = "BH",
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
-    meta_data <- dplyr::select(hcobject[["data"]][[base::paste0("set", set, "_anno")]], dplyr::all_of(meta))
+    meta_data <- dplyr::select(
+        hcobject[["data"]][[base::paste0("set", set, "_anno")]],
+        dplyr::all_of(meta)
+    )
     counts <- sample_wise_cluster_expression(set = set, hcobject = hcobject)
     cors <- base::lapply(base::colnames(meta_data), function(x) {
         meta_vals <- dplyr::pull(meta_data, x) %>%
@@ -23,8 +38,19 @@
                 base::t() %>%
                 base::as.data.frame() %>%
                 dplyr::pull(., y)
-            cor_and_pval <- stats::cor.test(mean_vals, meta_vals, method = "pearson")
-            return(base::data.frame(group_x = x, group_y = y, r = (cor_and_pval$estimate %>% base::round(., digits = 2)), p = cor_and_pval$p.value))
+            cor_and_pval <- stats::cor.test(
+                mean_vals,
+                meta_vals,
+                method = "pearson"
+            )
+            return(
+                base::data.frame(
+                    group_x = x,
+                    group_y = y,
+                    r = (cor_and_pval$estimate %>% base::round(., digits = 2)),
+                    p = cor_and_pval$p.value
+                )
+            )
         }) %>%
             base::do.call(base::rbind, .) %>%
             base::as.data.frame()
@@ -41,7 +67,9 @@
         NA_real_
     )
 
-    heatmap_info <- .hc_heatmap_cache_info(hcobject[["integrated_output"]][["cluster_calc"]])
+    heatmap_info <- .hc_heatmap_cache_info(
+        hcobject[["integrated_output"]][["cluster_calc"]]
+    )
     row_levels <- heatmap_info$row_order
     if (is.null(row_levels) || length(row_levels) == 0) {
         row_levels <- unique(as.character(cors$group_y))
@@ -58,8 +86,17 @@
         fill = pearson_corr
     )) +
         ggplot2::geom_tile(color = "black") +
-        ggplot2::scale_fill_gradientn(colours = grDevices::colorRampPalette(base::rev(RColorBrewer::brewer.pal(n = 7, name = "BrBG")))(21), limits = c(-1, 1)) +
-        ggplot2::geom_text(ggplot2::aes(group_x, group_y, label = r), color = "black", size = 4) +
+        ggplot2::scale_fill_gradientn(
+            colours = grDevices::colorRampPalette(
+                base::rev(RColorBrewer::brewer.pal(n = 7, name = "BrBG"))
+            )(21),
+            limits = c(-1, 1)
+        ) +
+        ggplot2::geom_text(
+            ggplot2::aes(group_x, group_y, label = r),
+            color = "black",
+            size = 4
+        ) +
         ggplot2::theme(
             axis.title.x = ggplot2::element_blank(),
             axis.title.y = ggplot2::element_blank(),
@@ -74,7 +111,14 @@
 
     graphics::plot(g)
     .hc_export_ggplot_file(
-        file = .hc_output_file(base::paste0("numerical_meta_correlation_", hcobject[["layers_names"]][set], ".pdf"), hcobject = hcobject),
+        file = .hc_output_file(
+            base::paste0(
+                "numerical_meta_correlation_",
+                hcobject[["layers_names"]][set],
+                ".pdf"
+            ),
+            hcobject = hcobject
+        ),
         plot = g,
         width = 10,
         height = 8
@@ -84,17 +128,32 @@
 
 #' Categorical Metadata Correaltion
 #'
-#' Calculates a matrix where columns are the different values of the meta category (e.g. if meta = survival and "survival can have values "yes" or "no", then "yes" and "no" will be the columns) and rows are modues.
+#' Calculates a matrix where columns are the different values of the meta
+#' category (e.g. if meta = survival and "survival can have values "yes" or
+#' "no", then "yes" and "no" will be the columns) and rows are modues.
 #'     Cells contain the Pearson correlation value between
 #'         a) the mean expressions of cluster genes in each voi group with
-#'         b) the counts of the meta value (e.g., "yes" or "no") across voi groups.
-#' @param set An integer. The number of the dataset for which to perform the calculation.
-#' @param meta A single string. The name of the categorical annotation column which to correlate to the cluster expression patterns.
-#' @param p_val The maximum adjusted p-value to determine a correlation as significant. Default is 0.05. Non-significant correlations are shown in grey.
-#' @param padj Method to use for multiple testing correction. Can be one of "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none".  Default is "BH" (Benjamini-Hochberg).
+#'         b) the counts of the meta value (e.g., "yes" or "no") across voi
+#'         groups.
+#' @param set An integer. The number of the dataset for which to perform the
+#'   calculation.
+#' @param meta A single string. The name of the categorical annotation column
+#'   which to correlate to the cluster expression patterns.
+#' @param p_val The maximum adjusted p-value to determine a correlation as
+#'   significant. Default is 0.05. Non-significant correlations are shown in
+#'   grey.
+#' @param padj Method to use for multiple testing correction. Can be one of
+#'   "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none".
+#'   Default is "BH" (Benjamini-Hochberg).
 #' @noRd
 
-.hc_meta_correlation_cat_driver <- function(meta, set, p_val = 0.05, padj = "BH", hcobject) {
+.hc_meta_correlation_cat_driver <- function(
+    meta,
+    set,
+    p_val = 0.05,
+    padj = "BH",
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     set_name <- base::paste0("set", set)
     gfc_all_genes <- hcobject[["layer_specific_outputs"]][[set_name]][["part2"]][["GFC_all_genes"]]
@@ -106,8 +165,10 @@
     groups <- base::setdiff(base::colnames(gfc_all_genes), "Gene")
     if (base::length(groups) < 3) {
         stop(
-            "At least three groups of `", hcobject[["global_settings"]][["voi"]],
-            "` are needed to correlate a categorical variable across groups; found: ",
+            "At least three groups of `",
+            hcobject[["global_settings"]][["voi"]],
+            "` are needed to correlate a categorical variable across ",
+            "groups; found: ",
             base::paste(groups, collapse = ", ")
         )
     }
@@ -117,7 +178,9 @@
     #  extract anno of given data set:
     anno <- hcobject[["data"]][[base::paste0("set", set, "_anno")]]
 
-    # for convenience: data frame of 3 columns - one containing sample IDs, one with corresponding voi-value and one with corresponding value of the meta information of interest
+    # for convenience: data frame of 3 columns - one containing sample IDs, one
+    # with corresponding voi-value and one with corresponding value of the meta
+    # information of interest
     df <- base::data.frame(
         sample = base::rownames(anno),
         voi = anno[hcobject[["global_settings"]][["voi"]]],
@@ -126,20 +189,32 @@
     base::colnames(df) <- base::c("sample", "voi", "meta")
 
 
-    # create data frame with moduels as rows and samples as columns. The value of a cell [i,j] is the mean expression of all genes in cluster i in sample j:
-    cluster_X_sample_counts <- sample_wise_cluster_expression(set = set, hcobject = hcobject)
+    # create data frame with moduels as rows and samples as columns. The value
+    # of a cell [i,j] is the mean expression of all genes in cluster i in sample
+    # j:
+    cluster_X_sample_counts <- sample_wise_cluster_expression(
+        set = set,
+        hcobject = hcobject
+    )
 
-    # Group the samples into their voi groups to correspond to the module heatmap.
+    # Group the samples into their voi groups to correspond to the module
+    # heatmap.
     # Grouping of values happens by calculating their mean:
-    cluster_X_sample_mean_counts <- base::lapply(base::unique(df$voi), function(x) {
+    cluster_X_sample_mean_counts <- base::lapply(base::unique(
+        df$voi
+    ), function(x) {
         samples <- dplyr::filter(df, voi == x) %>% dplyr::pull(., "sample")
-        tmp <- dplyr::select(cluster_X_sample_counts, dplyr::all_of(samples)) %>% base::apply(., 1, base::mean)
+        tmp <- dplyr::select(
+            cluster_X_sample_counts,
+            dplyr::all_of(samples)
+        ) %>% base::apply(., 1, base::mean)
         tmp <- base::data.frame(v1 = tmp)
         base::colnames(tmp) <- x
         return(tmp)
     }) %>% base::do.call(base::cbind, .)
 
-    # For each group of samples (voi) store the values of the meta info of interest for these samples:
+    # For each group of samples (voi) store the values of the meta info of
+    # interest for these samples:
     voi_list <- base::lapply(base::unique(df$voi), function(x) {
         tmp <- dplyr::filter(df, voi == x)
         return(tmp["meta"])
@@ -147,7 +222,8 @@
 
     base::names(voi_list) <- base::unique(df$voi)
 
-    # For each value that the meta information can take (e.g., recovered = YES or NO) count its occurences per sample group:
+    # For each value that the meta information can take (e.g., recovered = YES
+    # or NO) count its occurences per sample group:
     out <- base::lapply(base::unique(df$meta), function(x) {
         counts <- base::lapply(voi_list, function(y) {
             vec <- y[, 1]
@@ -162,7 +238,10 @@
     out <- base::do.call(base::cbind, out) %>%
         base::t() %>%
         base::as.data.frame()
-    out <- dplyr::select(out, dplyr::all_of(base::colnames(cluster_X_sample_mean_counts)))
+    out <- dplyr::select(
+        out,
+        dplyr::all_of(base::colnames(cluster_X_sample_mean_counts))
+    )
 
 
     # Transform absolute occurrence counts to percentages:
@@ -177,10 +256,13 @@
         base::as.data.frame()
 
 
-    # Calculate pearson correlation of those count fractions across groups with cluster mean expressions across groups:
+    # Calculate pearson correlation of those count fractions across groups with
+    # cluster mean expressions across groups:
     cors <- base::lapply(base::seq_len(base::nrow(out)), function(x) {
         vec1 <- base::as.numeric(out[x, ])
-        tmp <- base::lapply(base::seq_len(base::nrow(cluster_X_sample_mean_counts)), function(y) {
+        tmp <- base::lapply(base::seq_len(
+            base::nrow(cluster_X_sample_mean_counts)
+        ), function(y) {
             vec2 <- base::as.numeric(cluster_X_sample_mean_counts[y, ])
             cor_res <- stats::cor.test(x = vec1, y = vec2, method = "pearson")
             return(base::data.frame(r = cor_res$estimate, p = cor_res$p.value))
@@ -193,14 +275,20 @@
 
     # Prepare for plotting:
     vals <- base::lapply(base::names(cors), function(x) {
-        tmp <- base::cbind(base::data.frame(group_x = base::rep(x, base::nrow(cors[[x]])), group_y = base::rownames(cors[[x]])), cors[[x]])
+        tmp <- base::cbind(
+            base::data.frame(
+                group_x = base::rep(x, base::nrow(cors[[x]])),
+                group_y = base::rownames(cors[[x]])
+            ),
+            cors[[x]]
+        )
         return(tmp)
     }) %>% base::do.call(base::rbind, .)
 
     vals$p_adj <- stats::p.adjust(vals$p, method = padj)
 
-    # NB: this used to go through apply() over the data frame, which coerces every
-    # row to character, so `p_adj > p_val` became a *string* comparison:
+    # NB: this used to go through apply() over the data frame, which coerces
+    # every row to character, so `p_adj > p_val` became a *string* comparison:
     # "1e-08" > "0.05" is TRUE, i.e. the most significant correlations were the
     # ones being discarded. Compare numerically.
     vals$p_adj <- .hc_as_numeric_safely(vals$p_adj)
@@ -213,7 +301,9 @@
 
     vals["r"] <- base::round(vals["r"], digits = 2)
 
-    heatmap_info <- .hc_heatmap_cache_info(hcobject[["integrated_output"]][["cluster_calc"]])
+    heatmap_info <- .hc_heatmap_cache_info(
+        hcobject[["integrated_output"]][["cluster_calc"]]
+    )
     row_levels <- heatmap_info$row_order
     if (is.null(row_levels) || length(row_levels) == 0) {
         row_levels <- unique(as.character(vals$group_y))
@@ -231,8 +321,17 @@
         fill = pearson_corr
     )) +
         ggplot2::geom_tile(color = "black") +
-        ggplot2::scale_fill_gradientn(colours = grDevices::colorRampPalette(base::rev(RColorBrewer::brewer.pal(n = 7, name = "BrBG")))(21), limits = c(-1, 1)) +
-        ggplot2::geom_text(ggplot2::aes(group_x, group_y, label = r), color = "black", size = 4) +
+        ggplot2::scale_fill_gradientn(
+            colours = grDevices::colorRampPalette(
+                base::rev(RColorBrewer::brewer.pal(n = 7, name = "BrBG"))
+            )(21),
+            limits = c(-1, 1)
+        ) +
+        ggplot2::geom_text(
+            ggplot2::aes(group_x, group_y, label = r),
+            color = "black",
+            size = 4
+        ) +
         ggplot2::theme(
             axis.title.x = ggplot2::element_blank(),
             axis.title.y = ggplot2::element_blank(),

@@ -1,5 +1,6 @@
 #' For each sample calculates the mean expression per cluster
-#' @param set An integer. Number of the dataset, for which samples the means should be calculated.
+#' @param set An integer. Number of the dataset, for which samples the means
+#'   should be calculated.
 #' @param standardize A Boolean. If `TRUE`, each module row is z-scored across
 #'   samples, so modules are compared on a common scale instead of on their
 #'   absolute expression level. Default `FALSE` keeps the raw means.
@@ -11,12 +12,12 @@ sample_wise_cluster_expression <- function(set, standardize = FALSE, hcobject) {
     modules <- base::unique(gtc$color[!gtc$color == "white"])
 
     # Modules are built on the *integrated* network, so they routinely contain
-    # genes that were not measured in this particular layer. `counts` is a matrix
-    # in the S4 pipeline, where indexing by an unknown row name is a hard
+    # genes that were not measured in this particular layer. `counts` is a
+    # matrix in the S4 pipeline, where indexing by an unknown row name is a hard
     # "subscript out of bounds" error (a data.frame would have yielded NA rows,
-    # which is what the complete.cases() guard below was written for). Restrict to
-    # the genes actually present, and keep the matrix 2-dimensional so modules
-    # with a single remaining gene do not collapse to a vector.
+    # which is what the complete.cases() guard below was written for). Restrict
+    # to the genes actually present, and keep the matrix 2-dimensional so
+    # modules with a single remaining gene do not collapse to a vector.
     available <- base::rownames(counts)
     n_samples <- base::ncol(counts)
 
@@ -41,9 +42,9 @@ sample_wise_cluster_expression <- function(set, standardize = FALSE, hcobject) {
 
     if (isTRUE(standardize)) {
         # Row-wise z-score. Raw module means carry each module's absolute
-        # expression level, so a highly expressed module dominates any comparison
-        # made across modules. Rows with no variance (or a single sample) are left
-        # centred at zero rather than turned into NaN.
+        # expression level, so a highly expressed module dominates any
+        # comparison made across modules. Rows with no variance (or a single
+        # sample) are left centred at zero rather than turned into NaN.
         m <- base::as.matrix(cluster_means)
         centre <- base::rowMeans(m, na.rm = TRUE)
         m <- m - centre
@@ -62,20 +63,29 @@ sample_wise_cluster_expression <- function(set, standardize = FALSE, hcobject) {
 #'
 #' Subroutine to .hc_find_hubs_driver().
 #' @noRd
-hub_node_detection <- function(cluster, top, save, tree_layout, TF_only, plot,
-                               label = NULL, hcobject) {
+hub_node_detection <- function(
+    cluster, top, save, tree_layout, TF_only, plot,
+    label = NULL, hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     # `cluster` selects the subnetwork by colour; `label` is what the user sees
     # (module label such as "M2.1"). Falls back to the colour when not supplied.
     if (base::is.null(label) || base::length(label) == 0 ||
-        base::is.na(label[[1]]) || !base::nzchar(base::as.character(label[[1]]))) {
+        base::is.na(label[[1]]) || !base::nzchar(
+        base::as.character(label[[1]])
+    )) {
         label <- cluster
     }
     label <- base::as.character(label[[1]])
     # extract chosen cluster as an isolated network:
     g <- cluster_to_network(cluster = cluster, hcobject = hcobject)
     # determine hub nodes:
-    hub_out <- get_hub_nodes(network = g, top = top, TF_only = TF_only, hcobject = hcobject)
+    hub_out <- get_hub_nodes(
+        network = g,
+        top = top,
+        TF_only = TF_only,
+        hcobject = hcobject
+    )
 
     # rank_df <- hub_out$rank_df
     if (base::nrow(hub_out$rank_df) == 0) {
@@ -130,7 +140,10 @@ hub_node_detection <- function(cluster, top, save, tree_layout, TF_only, plot,
             hub_nodes = hub_out$hub_nodes,
             gene_ranks = base::seq_along(hub_out$hub_nodes),
             layout = l,
-            centrality = stats::setNames(hub_out$rank_df$sum, hub_out$rank_df$node),
+            centrality = stats::setNames(
+                hub_out$rank_df$sum,
+                hub_out$rank_df$node
+            ),
             title = base::c(label, top),
             save = save,
             plot = plot, hcobject = hcobject
@@ -158,9 +171,14 @@ hub_node_detection <- function(cluster, top, save, tree_layout, TF_only, plot,
 #' @noRd
 cluster_to_network <- function(cluster, hcobject) {
     on.exit(base::rm(hcobject), add = TRUE)
-    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject) %>% dplyr::filter(., color == cluster)
+    gtc <- .hc_gene_to_cluster_impl(
+        hcobject = hcobject
+    ) %>% dplyr::filter(., color == cluster)
     g <- hcobject[["integrated_output"]][["merged_net"]]
-    g <- igraph::delete_vertices(g, igraph::V(g)$name[!igraph::V(g)$name %in% gtc$gene])
+    g <- igraph::delete_vertices(
+        g,
+        igraph::V(g)$name[!igraph::V(g)$name %in% gtc$gene]
+    )
 
     return(g)
 }
@@ -179,7 +197,8 @@ cluster_to_network <- function(cluster, hcobject) {
         base::is.na(TF_only) ||
         !base::nzchar(base::trimws(TF_only))) {
         stop(
-            "`TF_only` must be FALSE, \"all\", or one transcription-factor category.",
+            "`TF_only` must be FALSE, \"all\", or one ",
+            "transcription-factor category.",
             call. = FALSE
         )
     }
@@ -207,7 +226,8 @@ cluster_to_network <- function(cluster, hcobject) {
         base::is.na(organism[[1]]) ||
         !base::nzchar(base::trimws(base::as.character(organism[[1]])))) {
         stop(
-            "A single non-empty organism setting is required for `TF_only` filtering.",
+            "A single non-empty organism setting is required for ",
+            "`TF_only` filtering.",
             call. = FALSE
         )
     }
@@ -247,15 +267,20 @@ cluster_to_network <- function(cluster, hcobject) {
     if (!base::identical(TF_only, "all")) {
         if (base::ncol(tf_table) < 2) {
             stop(
-                "A categorized `TF_only` filter requires a category column in the ",
+                "A categorized `TF_only` filter requires a category column ",
+                "in the ",
                 "transcription-factor reference.",
                 call. = FALSE
             )
         }
         category_column <- base::colnames(tf_table)[base::ncol(tf_table)]
-        available_categories <- base::unique(base::as.character(tf_table[[category_column]]))
+        available_categories <- base::unique(
+            base::as.character(tf_table[[category_column]])
+        )
         available_categories <- available_categories[
-            !base::is.na(available_categories) & base::nzchar(available_categories)
+            !base::is.na(
+                available_categories
+            ) & base::nzchar(available_categories)
         ]
         if (!(TF_only %in% available_categories)) {
             stop(
@@ -277,7 +302,8 @@ cluster_to_network <- function(cluster, hcobject) {
     genes <- base::unique(genes[!base::is.na(genes) & base::nzchar(genes)])
     if (base::length(genes) == 0) {
         stop(
-            "The requested transcription-factor filter contains no genes for organism `",
+            "The requested transcription-factor filter contains no genes ",
+            "for organism `",
             organism,
             "`.",
             call. = FALSE
@@ -286,14 +312,20 @@ cluster_to_network <- function(cluster, hcobject) {
     genes
 }
 
-get_hub_nodes <- function(network = hcobject[["integrated_output"]][["merged_net"]],
-                          top = 10,
-                          TF_only = FALSE, hcobject) {
+get_hub_nodes <- function(
+    network = hcobject[["integrated_output"]][["merged_net"]],
+    top = 10,
+    TF_only = FALSE, hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     tf_genes <- .hc_hub_tf_filter_genes(TF_only, hcobject = hcobject)
     rank_df <- combined_centrality(network = network)
     if (!"node" %in% base::colnames(rank_df) ||
-        base::all(base::is.na(rank_df$node) | !base::nzchar(base::as.character(rank_df$node)))) {
+        base::all(
+            base::is.na(rank_df$node) | !base::nzchar(
+                base::as.character(rank_df$node)
+            )
+        )) {
         rank_df$node <- base::rownames(rank_df)
     }
 
@@ -313,7 +345,9 @@ get_hub_nodes <- function(network = hcobject[["integrated_output"]][["merged_net
     }
     colour_df <- centrality_colours(rank_df = rank_df, network = network)
 
-    return(list(rank_df = rank_df, colour_df = colour_df, hub_nodes = hub_nodes))
+    return(
+        list(rank_df = rank_df, colour_df = colour_df, hub_nodes = hub_nodes)
+    )
 }
 
 #' Combined Centrality Measure
@@ -325,7 +359,8 @@ combined_centrality <- function(network) {
     cc <- weighted_CC(network)
     bc <- weighted_BC(network)
     node_names <- igraph::V(network)$name
-    if (base::is.null(node_names) || base::length(node_names) != igraph::vcount(network)) {
+    if (base::is.null(node_names) ||
+        base::length(node_names) != igraph::vcount(network)) {
         node_names <- igraph::V(network) %>% base::as.character()
     }
 
@@ -337,7 +372,11 @@ combined_centrality <- function(network) {
         stringsAsFactors = FALSE
     )
 
-    rank_df$sum <- base::apply(rank_df[, c("dc", "cc", "bc"), drop = FALSE], 1, base::sum)
+    rank_df$sum <- base::apply(
+        rank_df[, c("dc", "cc", "bc"), drop = FALSE],
+        1,
+        base::sum
+    )
     rank_df$id <- igraph::V(network) %>% base::as.character()
 
     # order based on highest rank (strongest hub candidates):
@@ -363,19 +402,26 @@ combined_centrality <- function(network) {
     w
 }
 
-.hc_graph_distance_weights <- function(network,
-                                       weights = .hc_graph_edge_weights(network),
-                                       eps = 1e-8) {
+.hc_graph_distance_weights <- function(
+    network,
+    weights = .hc_graph_edge_weights(
+        network
+    ),
+    eps = 1e-8
+) {
     if (base::length(weights) == 0) {
         return(NULL)
     }
 
-    if (base::all(weights >= 0, na.rm = TRUE) && base::all(weights <= 1, na.rm = TRUE)) {
+    if (base::all(weights >= 0, na.rm = TRUE) &&
+        base::all(weights <= 1, na.rm = TRUE)) {
         dist_w <- 1 - weights
     } else {
         w_min <- .hc_min_finite(weights)
         w_max <- .hc_max_finite(weights)
-        if (!base::is.finite(w_min) || !base::is.finite(w_max) || w_min == w_max) {
+        if (!base::is.finite(w_min) ||
+            !base::is.finite(w_max) ||
+            w_min == w_max) {
             dist_w <- base::rep(1, base::length(weights))
         } else {
             scaled_w <- (weights - w_min) / (w_max - w_min)
@@ -410,7 +456,9 @@ combined_centrality <- function(network) {
         },
         error = function(e) NULL
     ))
-    if (base::is.null(l) || !base::is.matrix(l) || base::nrow(l) != igraph::vcount(g)) {
+    if (base::is.null(l) ||
+        !base::is.matrix(l) ||
+        base::nrow(l) != igraph::vcount(g)) {
         l <- igraph::layout.lgl(g)
     }
     l
@@ -444,7 +492,8 @@ combined_centrality <- function(network) {
 
 #' Weighted Degree Centrality
 #'
-#' Caclulates the weighted degree centrality of a node. Modified to be weighted from https://doi.org/10.1155/2019/9728742.
+#' Caclulates the weighted degree centrality of a node. Modified to be weighted
+#' from https://doi.org/10.1155/2019/9728742.
 #' @noRd
 weighted_DC <- function(network) {
     message("Calculating weighted degree centrality.")
@@ -467,12 +516,16 @@ weighted_DC <- function(network) {
         weights = if (base::length(weights) == 0) NULL else weights
     )
     out <- strengths / total_weight
-    stats::setNames(base::as.numeric(out), base::as.character(igraph::V(network)))
+    stats::setNames(
+        base::as.numeric(out),
+        base::as.character(igraph::V(network))
+    )
 }
 
 #' Weighted Closeness Centrality
 #'
-#' Caclulates the weighted closeness centrality of a node. Modified to be weighted from https://doi.org/10.1155/2019/9728742.
+#' Caclulates the weighted closeness centrality of a node. Modified to be
+#' weighted from https://doi.org/10.1155/2019/9728742.
 #' @noRd
 weighted_CC <- function(network) {
     message("Calculating weighted closeness centrality.")
@@ -484,7 +537,10 @@ weighted_CC <- function(network) {
     }
 
     if (igraph::count_components(network) > 1) {
-        message("Module consists of disconnected components. Closeness is computed on reachable vertices only.")
+        message(
+            "Module consists of disconnected components. Closeness is ",
+            "computed on reachable vertices only."
+        )
     }
 
     dist_weights <- .hc_graph_distance_weights(network)
@@ -496,12 +552,16 @@ weighted_CC <- function(network) {
         normalized = FALSE
     )
     out[!base::is.finite(out)] <- 0
-    stats::setNames(base::as.numeric(out), base::as.character(igraph::V(network)))
+    stats::setNames(
+        base::as.numeric(out),
+        base::as.character(igraph::V(network))
+    )
 }
 
 #' Weighted Betweenness Centrality
 #'
-#' Caclulates the weighted betweenness centrality of a node. Modified to be weighted from https://doi.org/10.1155/2019/9728742.
+#' Caclulates the weighted betweenness centrality of a node. Modified to be
+#' weighted from https://doi.org/10.1155/2019/9728742.
 #' @noRd
 weighted_BC <- function(network) {
     message("Calculating weighted betweenness centrality.")
@@ -522,7 +582,10 @@ weighted_BC <- function(network) {
         normalized = FALSE
     )
     out[!base::is.finite(out)] <- 0
-    stats::setNames(base::as.numeric(out), base::as.character(igraph::V(network)))
+    stats::setNames(
+        base::as.numeric(out),
+        base::as.character(igraph::V(network))
+    )
 }
 
 #' Colours Based On Centrality
@@ -530,7 +593,9 @@ weighted_BC <- function(network) {
 #' Subroutine to .hc_find_hubs_driver().
 #' @noRd
 centrality_colours <- function(rank_df, network) {
-    mypalette <- grDevices::colorRampPalette(base::c("#FEE8C8", "#FC8D59", "#B30000"))
+    mypalette <- grDevices::colorRampPalette(
+        base::c("#FEE8C8", "#FC8D59", "#B30000")
+    )
     colour_df <- base::data.frame(
         sum = rank_df$sum,
         id = rank_df$id,
@@ -542,7 +607,8 @@ centrality_colours <- function(rank_df, network) {
 
 #' Modern Hub-Network Renderer Dependencies
 #'
-#' TRUE when the optional packages for the ggplot2 hub-network style are present.
+#' TRUE when the optional packages for the ggplot2 hub-network style are
+#' present.
 #' @noRd
 .hc_has_modern_hub_plot_deps <- function() {
     base::requireNamespace("ggplot2", quietly = TRUE) &&
@@ -558,18 +624,29 @@ centrality_colours <- function(rank_df, network) {
 #' connectors via ggrepel). `coord_equal()` keeps the network undistorted.
 #' Falls back to `network_with_labels()` is handled by the caller.
 #' @noRd
-.hc_hub_network_modern_plot <- function(network,
-                                        hub_nodes,
-                                        gene_ranks,
-                                        layout,
-                                        centrality,
-                                        title,
-                                        save,
-                                        plot,
-                                        label_fontsize = 3.6,
-                                        node_size_range = base::c(3, 8), hcobject) {
+.hc_hub_network_modern_plot <- function(
+    network,
+    hub_nodes,
+    gene_ranks,
+    layout,
+    centrality,
+    title,
+    save,
+    plot,
+    label_fontsize = 3.6,
+    node_size_range = base::c(
+        3,
+        8
+    ), hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
-    plot_title <- base::paste0("cluster '", title[1], "' hub genes [top ", title[2], "]")
+    plot_title <- base::paste0(
+        "cluster '",
+        title[1],
+        "' hub genes [top ",
+        title[2],
+        "]"
+    )
 
     node_names <- igraph::V(network)$name
     coords <- base::as.matrix(layout)
@@ -623,7 +700,12 @@ centrality_colours <- function(rank_df, network) {
             ggplot2::aes(x = x, y = y, fill = cent, size = cent),
             shape = 21, colour = "white", stroke = 0.9
         ) +
-        ggplot2::scale_fill_viridis_c(option = "rocket", direction = -1, end = 0.92, name = "centrality") +
+        ggplot2::scale_fill_viridis_c(
+            option = "rocket",
+            direction = -1,
+            end = 0.92,
+            name = "centrality"
+        ) +
         ggplot2::scale_size(range = node_size_range, guide = "none") +
         ggrepel::geom_text_repel(
             data = hubs_df,
@@ -638,14 +720,21 @@ centrality_colours <- function(rank_df, network) {
         ggplot2::labs(title = plot_title) +
         ggplot2::theme_void(base_size = 13) +
         ggplot2::theme(
-            plot.title = ggplot2::element_text(hjust = 0.5, face = "bold", size = 15),
+            plot.title = ggplot2::element_text(
+                hjust = 0.5,
+                face = "bold",
+                size = 15
+            ),
             plot.margin = ggplot2::margin(12, 18, 12, 18),
             legend.position = "right"
         )
 
     if (isTRUE(save)) {
         .hc_ggsave_pdf_png(
-            filename = .hc_output_file(base::paste0("Hub_genes_", title[1], "_module_network.pdf"), hcobject = hcobject),
+            filename = .hc_output_file(
+                base::paste0("Hub_genes_", title[1], "_module_network.pdf"),
+                hcobject = hcobject
+            ),
             plot = p, width = 10, height = 9, bg = "white"
         )
     }
@@ -659,43 +748,88 @@ centrality_colours <- function(rank_df, network) {
 #'
 #' Subroutine to .hc_find_hubs_driver().
 #' @noRd
-network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offset, title, save, plot, hcobject) {
+network_with_labels <- function(
+    network,
+    gene_labels,
+    gene_ranks,
+    l,
+    label_offset,
+    title,
+    save,
+    plot,
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
-    plot_title <- base::paste0("cluster '", title[1], "' hub genes [top ", title[2], "]")
+    plot_title <- base::paste0(
+        "cluster '",
+        title[1],
+        "' hub genes [top ",
+        title[2],
+        "]"
+    )
 
-    # Normalise the layout to a stable coordinate scale and derive the side-label
-    # offset from the node spread. A fixed absolute offset squished small-scale
-    # layouts (stress/FR) into a thin vertical strip because it dwarfed the actual
-    # network extent; a proportional offset keeps a sensible aspect ratio for any
-    # layout backend.
+    # Normalise the layout to a stable coordinate scale and derive the
+    # side-label offset from the node spread. A fixed absolute offset squished
+    # small-scale layouts (stress/FR) into a thin vertical strip because it
+    # dwarfed the actual network extent; a proportional offset keeps a sensible
+    # aspect ratio for any layout backend.
     l <- .hc_rescale_layout(l)
     label_offset <- 0.55 * base::diff(base::range(l[, 1]))
 
-    new_genes_df <- base::data.frame(name = base::paste0("label_", base::seq_along(gene_labels)), label = gene_labels %>% base::as.character())
-    new_indeces <- base::match(new_genes_df$label, igraph::get.vertex.attribute(network)$name)
+    new_genes_df <- base::data.frame(
+        name = base::paste0("label_", base::seq_along(gene_labels)),
+        label = gene_labels %>% base::as.character()
+    )
+    new_indeces <- base::match(
+        new_genes_df$label,
+        igraph::get.vertex.attribute(network)$name
+    )
     new_genes_df$coords_x <- l[new_indeces, 1]
     new_genes_df$coords_y <- l[new_indeces, 2]
-    # Split the labels into the left/right (and up/down) columns around the median
-    # of the *hub* positions instead of all nodes, so the two columns stay roughly
-    # balanced even when the hubs cluster on one side of the layout.
+    # Split the labels into the left/right (and up/down) columns around the
+    # median of the *hub* positions instead of all nodes, so the two columns
+    # stay roughly balanced even when the hubs cluster on one side of the
+    # layout.
     mean_coord_x <- stats::median(new_genes_df$coords_x, na.rm = TRUE)
     mean_coord_y <- stats::median(new_genes_df$coords_y, na.rm = TRUE)
-    left_up <- dplyr::filter(new_genes_df, coords_x <= mean_coord_x & coords_y >= mean_coord_y) %>% dplyr::pull(., label)
-    left_down <- dplyr::filter(new_genes_df, coords_x <= mean_coord_x & coords_y < mean_coord_y) %>% dplyr::pull(., label)
-    right_up <- dplyr::filter(new_genes_df, coords_x > mean_coord_x & coords_y >= mean_coord_y) %>% dplyr::pull(., label)
-    right_down <- dplyr::filter(new_genes_df, coords_x > mean_coord_x & coords_y < mean_coord_y) %>% dplyr::pull(., label)
+    left_up <- dplyr::filter(
+        new_genes_df,
+        coords_x <= mean_coord_x & coords_y >= mean_coord_y
+    ) %>% dplyr::pull(., label)
+    left_down <- dplyr::filter(
+        new_genes_df,
+        coords_x <= mean_coord_x & coords_y < mean_coord_y
+    ) %>% dplyr::pull(., label)
+    right_up <- dplyr::filter(
+        new_genes_df,
+        coords_x > mean_coord_x & coords_y >= mean_coord_y
+    ) %>% dplyr::pull(., label)
+    right_down <- dplyr::filter(
+        new_genes_df,
+        coords_x > mean_coord_x & coords_y < mean_coord_y
+    ) %>% dplyr::pull(., label)
 
     new_position_l <- base::matrix(base::cbind(
-        base::rep(base::ceiling(base::min(l[, 1])) - label_offset, base::length(left_up) + base::length(left_down)),
+        base::rep(
+            base::ceiling(base::min(l[, 1])) - label_offset,
+            base::length(left_up) + base::length(left_down)
+        ),
         base::seq(
-            from = base::ceiling(base::max(l[, 2])), to = base::ceiling(base::min(l[, 2])),
+            from = base::ceiling(
+                base::max(l[, 2])
+            ), to = base::ceiling(base::min(l[, 2])),
             length.out = base::length(left_up) + base::length(left_down)
         )
     ), ncol = 2)
     new_position_r <- base::matrix(base::cbind(
-        base::rep(base::ceiling(base::max(l[, 1])) + label_offset, base::length(right_up) + base::length(right_down)),
+        base::rep(
+            base::ceiling(base::max(l[, 1])) + label_offset,
+            base::length(right_up) + base::length(right_down)
+        ),
         base::seq(
-            from = base::ceiling(base::max(l[, 2])), to = base::ceiling(base::min(l[, 2])),
+            from = base::ceiling(
+                base::max(l[, 2])
+            ), to = base::ceiling(base::min(l[, 2])),
             length.out = base::length(right_up) + base::length(right_down)
         )
     ), ncol = 2)
@@ -703,17 +837,31 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
 
     base::colnames(new_position) <- base::colnames(l)
     l2 <- base::rbind(l, new_position) %>% base::as.matrix()
-    new_genes_df_l <- new_genes_df[new_genes_df$label %in% base::c(left_up, left_down), ]
-    new_genes_df_l <- new_genes_df_l[base::order(new_genes_df_l$coords_y, decreasing = TRUE), ]
-    new_genes_df_r <- new_genes_df[new_genes_df$label %in% base::c(right_up, right_down), ]
-    new_genes_df_r <- new_genes_df_r[base::order(new_genes_df_r$coords_y, decreasing = TRUE), ]
+    new_genes_df_l <- new_genes_df[new_genes_df$label %in% base::c(
+        left_up,
+        left_down
+    ), ]
+    new_genes_df_l <- new_genes_df_l[base::order(
+        new_genes_df_l$coords_y,
+        decreasing = TRUE
+    ), ]
+    new_genes_df_r <- new_genes_df[new_genes_df$label %in% base::c(
+        right_up,
+        right_down
+    ), ]
+    new_genes_df_r <- new_genes_df_r[base::order(
+        new_genes_df_r$coords_y,
+        decreasing = TRUE
+    ), ]
     new_genes_df <- base::rbind(new_genes_df_l, new_genes_df_r)
 
     network2 <- igraph::add.vertices(network,
         nv = base::length(new_genes_df$name),
         attr = list(name = new_genes_df$name)
     )
-    new_labels <- base::lapply(igraph::get.vertex.attribute(network2)$name, function(x) {
+    new_labels <- base::lapply(igraph::get.vertex.attribute(
+        network2
+    )$name, function(x) {
         if (x %in% igraph::get.vertex.attribute(network)$name) {
             NA
         } else {
@@ -727,7 +875,10 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
     igraph::V(network2)$label <- new_labels
 
 
-    name_to_id <- base::data.frame(name = igraph::V(network2)$name, id = base::seq_along(igraph::V(network2)$name))
+    name_to_id <- base::data.frame(
+        name = igraph::V(network2)$name,
+        id = base::seq_along(igraph::V(network2)$name)
+    )
 
 
     nti1 <- name_to_id[name_to_id$name %in% new_genes_df[, 1], ]
@@ -738,13 +889,19 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
     base::rownames(nti2) <- nti2$name
     nti2 <- nti2[new_genes_df[, 2], ]
 
-    new_edges <- base::matrix(base::c(nti1$id, nti2$id), ncol = 2, byrow = FALSE)
+    new_edges <- base::matrix(
+        base::c(nti1$id, nti2$id),
+        ncol = 2,
+        byrow = FALSE
+    )
 
     new_edges <- base::as.vector(base::t(new_edges))
 
     network2 <- igraph::add.edges(network2, new_edges)
 
-    new_edge_color <- base::apply(igraph::get.edgelist(network2), 1, function(x) {
+    new_edge_color <- base::apply(igraph::get.edgelist(
+        network2
+    ), 1, function(x) {
         if (x[2] %in% base::as.character(new_genes_df$name)) {
             "black"
         } else {
@@ -761,7 +918,10 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
     new_edge_width <- base::rep(0.6, base::nrow(el))
     if (base::any(!is_leader_edge) &&
         base::diff(base::range(net_w, na.rm = TRUE)) > 0) {
-        new_edge_width[!is_leader_edge] <- scales::rescale(net_w, to = base::c(0.3, 2.2))
+        new_edge_width[!is_leader_edge] <- scales::rescale(
+            net_w,
+            to = base::c(0.3, 2.2)
+        )
     } else if (base::any(!is_leader_edge)) {
         new_edge_width[!is_leader_edge] <- 0.8
     }
@@ -775,22 +935,36 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
         }
     }) %>% base::unlist()
 
-    new_label_color <- base::lapply(igraph::get.vertex.attribute(network2)$name, function(x) {
-        if (x %in% new_genes_df$name) {
-            tmp_gene_n <- dplyr::filter(new_genes_df, name == x) %>%
-                dplyr::pull(., label)
-            tfs <- hcobject[["supplementary_data"]][["TF"]][, base::grep(base::colnames(hcobject[["supplementary_data"]][["TF"]]), pattern = hcobject[["global_settings"]][["organism"]], ignore.case = TRUE)]
-            if (tmp_gene_n %in% tfs) {
-                "black"
+    new_label_color <- base::lapply(
+        igraph::get.vertex.attribute(network2)$name,
+        function(x) {
+            if (x %in% new_genes_df$name) {
+                tmp_gene_n <- dplyr::filter(new_genes_df, name == x) %>%
+                    dplyr::pull(., label)
+                tfs <- hcobject[["supplementary_data"]][["TF"]][, base::grep(
+                    base::colnames(hcobject[["supplementary_data"]][["TF"]]),
+                    pattern = hcobject[["global_settings"]][["organism"]],
+                    ignore.case = TRUE
+                )]
+                if (tmp_gene_n %in% tfs) {
+                    "black"
+                } else {
+                    igraph::get.vertex.attribute(
+                        network2,
+                        name = "color",
+                        index = tmp_gene_n
+                    )
+                }
             } else {
-                igraph::get.vertex.attribute(network2, name = "color", index = tmp_gene_n)
+                NA
             }
-        } else {
-            NA
         }
-    }) %>% base::unlist()
+    ) %>% base::unlist()
 
-    name_to_size <- base::data.frame(name = igraph::V(network)$name, size = igraph::V(network)$size)
+    name_to_size <- base::data.frame(
+        name = igraph::V(network)$name,
+        size = igraph::V(network)$size
+    )
 
     vertex_size <- base::lapply(igraph::V(network2)$name, function(x) {
         if (x %in% igraph::V(network)$name) {
@@ -800,30 +974,34 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
         }
     }) %>% base::unlist()
 
-    # outline the hub nodes (the labelled genes) so they stand out from the faded
-    # background; leave the rest borderless to avoid speckling dense networks.
+    # outline the hub nodes (the labelled genes) so they stand out from the
+    # faded background; leave the rest borderless to avoid speckling dense
+    # networks.
     is_hub_node <- igraph::V(network2)$name %in% base::as.character(gene_labels)
     vertex_frame_color <- base::ifelse(is_hub_node, "black", NA)
 
-    # Normalise l2 into a centred square and plot with rescale = FALSE / asp = 1.
-    # igraph's default per-axis rescale stretches each axis to [-1, 1]
+    # Normalise l2 into a centred square and plot with rescale = FALSE / asp =
+    # 1. igraph's default per-axis rescale stretches each axis to [-1, 1]
     # independently; because the side labels widen only the x-range, that made
     # the network render roughly twice as tall as wide. Scaling both axes by the
-    # same factor preserves the network's true aspect ratio.
-    # Centre the frame on the network-node centroid (not the bounding-box midpoint)
-    # so the dense core sits in the middle and a few peripheral nodes no longer pull
-    # the composition off to one side. Scale both axes by the same factor to keep
+    # same factor preserves the network's true aspect ratio. Centre the frame on
+    # the network-node centroid (not the bounding-box midpoint) so the dense
+    # core sits in the middle and a few peripheral nodes no longer pull the
+    # composition off to one side. Scale both axes by the same factor to keep
     # the network undistorted (plotted with rescale = FALSE / asp = 1 below).
     net_rows <- base::seq_len(igraph::vcount(network))
     l2_cx <- stats::median(l2[net_rows, 1], na.rm = TRUE)
     l2_cy <- stats::median(l2[net_rows, 2], na.rm = TRUE)
-    l2_scale <- base::max(base::diff(base::range(l2[, 1])), base::diff(base::range(l2[, 2]))) / 2
+    l2_scale <- base::max(
+        base::diff(base::range(l2[, 1])),
+        base::diff(base::range(l2[, 2]))
+    ) / 2
     if (base::is.finite(l2_scale) && l2_scale > 0) {
         l2[, 1] <- (l2[, 1] - l2_cx) / l2_scale
         l2[, 2] <- (l2[, 2] - l2_cy) / l2_scale
     }
-    # window reaches the farthest label on each axis (extra horizontal room for the
-    # label text) so nothing is clipped while the core stays centred.
+    # window reaches the farthest label on each axis (extra horizontal room for
+    # the label text) so nothing is clipped while the core stays centred.
     x_reach <- base::max(base::abs(l2[, 1]), na.rm = TRUE)
     y_reach <- base::max(base::abs(l2[, 2]), na.rm = TRUE)
     plot_xlim <- base::c(-x_reach, x_reach) * 1.18
@@ -837,7 +1015,10 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
 
     if (save == TRUE) {
         .hc_export_single_page_plot(
-            file = .hc_output_file(base::paste0("Hub_genes_", title[1], "_module_network.pdf"), hcobject = hcobject),
+            file = .hc_output_file(
+                base::paste0("Hub_genes_", title[1], "_module_network.pdf"),
+                hcobject = hcobject
+            ),
             width = 20,
             height = 15,
             draw_fun = function() {
@@ -865,10 +1046,16 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
     }
     if (plot) {
         igraph::plot.igraph(network2,
-            vertex.size = vertex_size, vertex.label = new_labels, vertex.label.cex = 0.75,
-            layout = l2, main = plot_title, vertex.label.dist = 1, vertex.shape = vertex_shape,
+            vertex.size = vertex_size,
+            vertex.label = new_labels,
+            vertex.label.cex = 0.75,
+            layout = l2,
+            main = plot_title,
+            vertex.label.dist = 1,
+            vertex.shape = vertex_shape,
             rescale = FALSE, xlim = plot_xlim, ylim = plot_ylim, asp = 1,
-            vertex.frame.color = vertex_frame_color, edge.color = new_edge_color,
+            vertex.frame.color = vertex_frame_color,
+            edge.color = new_edge_color,
             edge.width = new_edge_width, edge.curved = new_edge_curved,
             vertex.label.color = new_label_color
         )

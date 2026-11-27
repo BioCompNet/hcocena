@@ -1,8 +1,10 @@
 #' Plot GFC Networks
 #'
-#' For visualization of the GFC for every gene under the different observed groups, the network can be additionally replotted once for every group,
+#' For visualization of the GFC for every gene under the different observed
+#' groups, the network can be additionally replotted once for every group,
 #'     with nodes being coloured according to their GFC value.
-#'     This provides a more detailed resolution of the information acquired from the module heatmap.
+#'     This provides a more detailed resolution of the information acquired from
+#'     the module heatmap.
 #' @noRd
 
 
@@ -30,17 +32,29 @@
     }
     colors <- base::apply(GFCs_wog, 2, function(x) {
         y <- ((base::round(x, digits = 1) + 2) * 10) + 1
-        grDevices::colorRampPalette(.hc_default_gfc_colors())(base::length(base::seq(-2, 2, by = .1)))[y]
+        grDevices::colorRampPalette(.hc_default_gfc_colors())(base::length(
+            base::seq(-2, 2, by = .1)
+        ))[y]
     }) %>% base::as.data.frame()
     colors$name <- GFCs$Gene
     colors[] <- base::lapply(colors, as.character)
 
-    gene_to_cluster <- base::do.call(rbind, base::apply(hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]], 1, function(x) {
-        tmp <- x["gene_n"] %>%
-            base::strsplit(., split = ",") %>%
-            base::unlist(.)
-        base::data.frame(name = tmp, color = base::rep(x["color"], base::length(tmp)))
-    }))
+    gene_to_cluster <- base::do.call(
+        rbind,
+        base::apply(
+            hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]],
+            1,
+            function(x) {
+                tmp <- x["gene_n"] %>%
+                    base::strsplit(., split = ",") %>%
+                    base::unlist(.)
+                base::data.frame(
+                    name = tmp,
+                    color = base::rep(x["color"], base::length(tmp))
+                )
+            }
+        )
+    )
 
     gene_to_cluster$name <- base::as.character(gene_to_cluster$name)
     gene_to_cluster$color <- base::as.character(gene_to_cluster$color)
@@ -67,7 +81,10 @@
         if (!x == "name") {
             igraph::V(network)$color <- colors %>% dplyr::pull(., var = x)
             .hc_export_single_page_plot(
-                file = .hc_output_file(base::paste0("Network_GFC_", x, ".pdf"), hcobject = hcobject),
+                file = .hc_output_file(
+                    base::paste0("Network_GFC_", x, ".pdf"),
+                    hcobject = hcobject
+                ),
                 width = 15,
                 height = 15,
                 draw_fun = function() {

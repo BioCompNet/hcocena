@@ -3,7 +3,9 @@
         return(tryCatch(heatmap_obj@matrix, error = function(e) NULL))
     }
     if (inherits(heatmap_obj, "HeatmapList")) {
-        return(tryCatch(heatmap_obj@ht_list[[1]]@matrix, error = function(e) NULL))
+        return(
+            tryCatch(heatmap_obj@ht_list[[1]]@matrix, error = function(e) NULL)
+        )
     }
     NULL
 }
@@ -34,8 +36,14 @@
 }
 
 .hc_heatmap_cache_info <- function(cluster_calc) {
-    stored_raw <- tryCatch(cluster_calc[["heatmap_cluster_raw"]], error = function(e) NULL)
-    stored_hm <- tryCatch(cluster_calc[["heatmap_cluster"]], error = function(e) NULL)
+    stored_raw <- tryCatch(
+        cluster_calc[["heatmap_cluster_raw"]],
+        error = function(e) NULL
+    )
+    stored_hm <- tryCatch(
+        cluster_calc[["heatmap_cluster"]],
+        error = function(e) NULL
+    )
     mat <- tryCatch(cluster_calc[["heatmap_matrix"]], error = function(e) NULL)
 
     if (is.data.frame(mat)) {
@@ -52,14 +60,26 @@
     row_ids <- if (!is.null(mat)) rownames(mat) else NULL
     col_ids <- if (!is.null(mat)) colnames(mat) else NULL
 
-    row_order <- tryCatch(cluster_calc[["heatmap_row_order"]], error = function(e) NULL)
-    col_order <- tryCatch(cluster_calc[["heatmap_column_order"]], error = function(e) NULL)
+    row_order <- tryCatch(
+        cluster_calc[["heatmap_row_order"]],
+        error = function(e) NULL
+    )
+    col_order <- tryCatch(
+        cluster_calc[["heatmap_column_order"]],
+        error = function(e) NULL
+    )
 
     if (is.null(row_order) && !is.null(stored_hm)) {
-        row_order <- tryCatch(ComplexHeatmap::row_order(stored_hm), error = function(e) NULL)
+        row_order <- tryCatch(
+            ComplexHeatmap::row_order(stored_hm),
+            error = function(e) NULL
+        )
     }
     if (is.null(col_order) && !is.null(stored_hm)) {
-        col_order <- tryCatch(ComplexHeatmap::column_order(stored_hm), error = function(e) NULL)
+        col_order <- tryCatch(
+            ComplexHeatmap::column_order(stored_hm),
+            error = function(e) NULL
+        )
     }
 
     list(
@@ -71,11 +91,13 @@
     )
 }
 
-.hc_select_heatmap_col_order <- function(available_cols,
-                                         plot_order = NULL,
-                                         main_order = NULL,
-                                         fallback_order = NULL,
-                                         context = "heatmap") {
+.hc_select_heatmap_col_order <- function(
+    available_cols,
+    plot_order = NULL,
+    main_order = NULL,
+    fallback_order = NULL,
+    context = "heatmap"
+) {
     available_cols <- as.character(available_cols)
     if (length(available_cols) == 0) {
         return(available_cols)
@@ -123,12 +145,14 @@
     available_cols
 }
 
-.hc_prepare_plot_heatmap_columns <- function(mat,
-                                             cluster_columns = FALSE,
-                                             plot_order = NULL,
-                                             main_order = NULL,
-                                             fallback_order = NULL,
-                                             context = "heatmap") {
+.hc_prepare_plot_heatmap_columns <- function(
+    mat,
+    cluster_columns = FALSE,
+    plot_order = NULL,
+    main_order = NULL,
+    fallback_order = NULL,
+    context = "heatmap"
+) {
     mat <- base::as.matrix(mat)
     if (base::is.null(base::colnames(mat)) || base::ncol(mat) == 0) {
         return(list(
@@ -148,7 +172,10 @@
             context = context
         )
         if (base::length(selected_col_order) > 0) {
-            mat <- .hc_subset_matrix_cols_with_duplicates(mat, selected_col_order)
+            mat <- .hc_subset_matrix_cols_with_duplicates(
+                mat,
+                selected_col_order
+            )
         }
         return(list(
             mat = mat,
@@ -164,7 +191,10 @@
 
     clustered <- tryCatch(
         {
-            hc <- stats::hclust(stats::dist(base::t(mat_num)), method = "complete")
+            hc <- stats::hclust(
+                stats::dist(base::t(mat_num)),
+                method = "complete"
+            )
             ord_idx <- hc$order
             ord <- base::colnames(mat_num)[ord_idx]
             list(
@@ -192,7 +222,9 @@
         mat <- .hc_subset_matrix_cols_with_duplicates(mat, selected_col_order)
     }
     warning(
-        "Could not cluster heatmap columns for ", context, ". Falling back to explicit/stored order.",
+        "Could not cluster heatmap columns for ",
+        context,
+        ". Falling back to explicit/stored order.",
         call. = FALSE
     )
     list(

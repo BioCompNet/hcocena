@@ -52,7 +52,8 @@ plotted instead of automatic top-term selection.}
 \item{enrichment_table}{Which enrichment table to use:
 \code{"selected"} (default), \code{"all"}, or \code{"significant"}.}
 
-\item{score_method}{One of \code{"ssgsea"} (default), \code{"zscore"}, or \code{"rank_mean"}.}
+\item{score_method}{One of \code{"ssgsea"} (default), \code{"zscore"}, or
+\code{"rank_mean"}.}
 
 \item{score_scale}{Plot-only scaling: \code{"none"} (default) or \code{"z"} to
 z-standardize scores within each module-term before plotting.}

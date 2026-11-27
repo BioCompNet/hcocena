@@ -1,7 +1,9 @@
 # Internal helpers for user-provided GMT gene sets.
 
-.hc_normalize_custom_gmt_files <- function(custom_gmt_files,
-                                           default_prefix = "CustomGMT") {
+.hc_normalize_custom_gmt_files <- function(
+    custom_gmt_files,
+    default_prefix = "CustomGMT"
+) {
     if (base::is.null(custom_gmt_files)) {
         return(stats::setNames(base::character(0), base::character(0)))
     }
@@ -60,22 +62,31 @@
         if (!base::is.na(ref_dir) && base::trimws(ref_dir) != "") {
             candidate <- base::file.path(ref_dir, path)
             if (base::file.exists(candidate)) {
-                return(base::normalizePath(candidate, winslash = "/", mustWork = TRUE))
+                return(
+                    base::normalizePath(
+                        candidate,
+                        winslash = "/",
+                        mustWork = TRUE
+                    )
+                )
             }
         }
     }
 
     stop(
         "Custom GMT file not found: ", path,
-        ". Use an absolute/relative path or place the file in `dir_reference_files`."
+        ". Use an absolute/relative path or place the file in ",
+        "`dir_reference_files`."
     )
 }
 
-.hc_load_custom_gmt_term2gene <- function(custom_gmt_files,
-                                          default_prefix = "CustomGMT",
-                                          uppercase_genes = FALSE,
-                                          add_database_prefix = FALSE,
-                                          title_case_names = FALSE, hcobject) {
+.hc_load_custom_gmt_term2gene <- function(
+    custom_gmt_files,
+    default_prefix = "CustomGMT",
+    uppercase_genes = FALSE,
+    add_database_prefix = FALSE,
+    title_case_names = FALSE, hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     files <- .hc_normalize_custom_gmt_files(
         custom_gmt_files = custom_gmt_files,
@@ -96,7 +107,10 @@
 
     out <- vector("list", base::length(files))
     base::names(out) <- db_names
-    resolved_paths <- stats::setNames(base::character(base::length(files)), db_names)
+    resolved_paths <- stats::setNames(
+        base::character(base::length(files)),
+        db_names
+    )
 
     for (i in base::seq_along(files)) {
         db_nm <- db_names[[i]]
@@ -106,7 +120,10 @@
         t2g <- clusterProfiler::read.gmt(gmt_path)
         t2g <- t2g %>% base::as.data.frame(stringsAsFactors = FALSE)
         if (!all(c("term", "gene") %in% base::colnames(t2g))) {
-            stop("Custom GMT does not contain expected `term`/`gene` columns: ", gmt_path)
+            stop(
+                "Custom GMT does not contain expected `term`/`gene` columns: ",
+                gmt_path
+            )
         }
         t2g <- t2g[, c("term", "gene"), drop = FALSE]
         t2g$term <- base::trimws(base::as.character(t2g$term))
@@ -141,7 +158,8 @@
 }
 
 .hc_load_custom_gmt_pathway_network <- function(custom_pathway_gmt,
-                                                default_prefix = "CustomPathway", hcobject) {
+    default_prefix = "CustomPathway",
+                                                hcobject) {
     on.exit(base::rm(hcobject), add = TRUE)
     t2g_list <- .hc_load_custom_gmt_term2gene(
         custom_gmt_files = custom_pathway_gmt,
@@ -157,7 +175,10 @@
             mor = base::numeric(0),
             stringsAsFactors = FALSE
         )
-        base::attr(out, "paths") <- stats::setNames(base::character(0), base::character(0))
+        base::attr(out, "paths") <- stats::setNames(
+            base::character(0),
+            base::character(0)
+        )
         base::attr(out, "databases") <- base::character(0)
         return(out)
     }
@@ -174,7 +195,11 @@
             stringsAsFactors = FALSE
         )
     })
-    rows <- rows[!base::vapply(rows, base::is.null, FUN.VALUE = base::logical(1))]
+    rows <- rows[!base::vapply(
+        rows,
+        base::is.null,
+        FUN.VALUE = base::logical(1)
+    )]
     out <- if (base::length(rows) == 0) {
         base::data.frame(
             source = base::character(0),

@@ -1,20 +1,30 @@
 #' Run And Plot PCA
 #'
 #' Plots one PCA for each dataset.
-#' @param which One of "all" (uses all genes), "topvar" (uses top most variant genes, cannot be used before running "Data processing part I" in the main markdown),
-#'     or "network" (uses the genes present in network, cannot be run before finishing "Data processing part II" in the main markdown).
-#' @param color_by `NULL` (default) auto-uses the global `variable_of_interest` (e.g. `"merged"`).
-#'  Set `"none"` to draw ungrouped points. Alternatively, set this to a vector of
-#'  column names (`c("name of col in annotation 1", "name of col in annotation 2", ...)`)
+#' @param which One of "all" (uses all genes), "topvar" (uses top most variant
+#'   genes, cannot be used before running "Data processing part I" in the main
+#'   markdown),
+#'     or "network" (uses the genes present in network, cannot be run before
+#'     finishing "Data processing part II" in the main markdown).
+#' @param color_by `NULL` (default) auto-uses the global `variable_of_interest`
+#'   (e.g. `"merged"`).
+#'  Set `"none"` to draw ungrouped points. Alternatively, set this to a vector
+#'  of
+#'  column names (`c("name of col in annotation 1", "name of col in annotation
+#'  2", ...)`)
 #'  containing the groups by which you want to color.
-#' @param ellipses A Boolean. Whether or not to add ellipses to the PCA plot. For details see documentation on factoextra::fviz_pca_ind. Default is FALSE.
+#' @param ellipses A Boolean. Whether or not to add ellipses to the PCA plot.
+#'   For details see documentation on factoextra::fviz_pca_ind. Default is
+#'   FALSE.
 #' @param cols Optional color palette passed to `factoextra::fviz_pca_ind()`.
 #' @noRd
 
 
-.hc_pca_prepare_expression <- function(x,
-                                       layer_label,
-                                       scale_features = FALSE) {
+.hc_pca_prepare_expression <- function(
+    x,
+    layer_label,
+    scale_features = FALSE
+) {
     if (base::is.null(x)) {
         stop(
             "No expression data are available for PCA in layer `",
@@ -89,14 +99,17 @@
 }
 
 
-.hc_pca_individual_plot <- function(res.pca,
-                                    groups,
-                                    palette,
-                                    ellipses,
-                                    title,
-                                    pointsize = 5) {
+.hc_pca_individual_plot <- function(
+    res.pca,
+    groups,
+    palette,
+    ellipses,
+    title,
+    pointsize = 5
+) {
     if (!requireNamespace("factoextra", quietly = TRUE)) {
-        stop("hc_pca() needs the package 'factoextra'; install it with install.packages(\"factoextra\").",
+        stop("hc_pca() needs the package 'factoextra'; install it with ",
+            "install.packages(\"factoextra\").",
             call. = FALSE
         )
     }
@@ -149,10 +162,18 @@
 }
 
 
-.hc_PCA_driver <- function(which = "all", color_by = NULL, ellipses = FALSE, cols = NULL, hcobject) {
+.hc_PCA_driver <- function(
+    which = "all",
+    color_by = NULL,
+    ellipses = FALSE,
+    cols = NULL,
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     default_color_by <- hcobject[["global_settings"]][["voi"]]
-    if (is.null(default_color_by) || length(default_color_by) == 0 || is.na(default_color_by[[1]])) {
+    if (is.null(default_color_by) ||
+        length(default_color_by) == 0 ||
+        is.na(default_color_by[[1]])) {
         default_color_by <- "none"
     } else {
         default_color_by <- as.character(default_color_by[[1]])
@@ -175,7 +196,9 @@
             )
             res.pca <- stats::prcomp(pca_input, scale. = FALSE)
         } else if (which == "network") {
-            genes <- igraph::V(hcobject[["layer_specific_outputs"]][[base::paste0("set", x)]][["part2"]][["heatmap_out"]][["filt_cutoff_graph"]])$name
+            genes <- igraph::V(
+                hcobject[["layer_specific_outputs"]][[base::paste0("set", x)]][["part2"]][["heatmap_out"]][["filt_cutoff_graph"]]
+            )$name
             dat <- hcobject[["data"]][[base::paste0("set", x, "_counts")]]
             dat <- dat[base::rownames(dat) %in% genes, , drop = FALSE]
             pca_input <- .hc_pca_prepare_expression(
@@ -195,7 +218,8 @@
 
         this_anno <- hcobject[["data"]][[base::paste0("set", x, "_anno")]]
         this_color_by <- color_by
-        if (is.null(this_color_by) || (length(this_color_by) == 1 && is.na(this_color_by[[1]]))) {
+        if (is.null(this_color_by) ||
+            (length(this_color_by) == 1 && is.na(this_color_by[[1]]))) {
             this_color_by <- default_color_by
         }
 
@@ -212,7 +236,8 @@
             } else {
                 warning(
                     "PCA: color_by column '", this_color_by,
-                    "' not found in annotation for layer ", hcobject[["layers_names"]][x],
+                    "' not found in annotation for layer ",
+                    hcobject[["layers_names"]][x],
                     ". Falling back to ungrouped points.",
                     call. = FALSE
                 )
@@ -225,7 +250,8 @@
             } else {
                 warning(
                     "PCA: color_by column '", this_color_by,
-                    "' not found in annotation for layer ", hcobject[["layers_names"]][x],
+                    "' not found in annotation for layer ",
+                    hcobject[["layers_names"]][x],
                     ". Falling back to ungrouped points.",
                     call. = FALSE
                 )
@@ -248,14 +274,28 @@
             groups = groups,
             palette = my_palette,
             ellipses = ellipses,
-            title = base::paste0("PCA ", hcobject[["layers_names"]][x], " ", which),
+            title = base::paste0(
+                "PCA ",
+                hcobject[["layers_names"]][x],
+                " ",
+                which
+            ),
             pointsize = 5
         )
 
         graphics::plot(g)
 
         .hc_export_ggplot_file(
-            file = .hc_output_file(base::paste0("PCA_", which, "_", hcobject[["layers_names"]][x], ".pdf"), hcobject = hcobject),
+            file = .hc_output_file(
+                base::paste0(
+                    "PCA_",
+                    which,
+                    "_",
+                    hcobject[["layers_names"]][x],
+                    ".pdf"
+                ),
+                hcobject = hcobject
+            ),
             plot = g,
             width = 10,
             height = 7
@@ -265,6 +305,10 @@
     })
 
 
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "pca"), out)
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("satellite_outputs", "pca"),
+        out
+    )
     .hc_legacy_out(hcobject, NULL)
 }

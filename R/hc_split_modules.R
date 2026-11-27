@@ -46,36 +46,62 @@
 #'  takes precedence.
 #' @param verbose Logical; print progress messages.
 #' @noRd
-.hc_split_modules_driver <- function(modules,
-                                     cluster_algo = "cluster_leiden",
-                                     no_of_iterations = 2,
-                                     resolution = 0.1,
-                                     resolution_grid = NULL,
-                                     resolution_test_only = FALSE,
-                                     partition_type = "RBConfigurationVertexPartition",
-                                     seed = 168575,
-                                     drop_small_submodules = TRUE,
-                                     min_submodule_size = NULL,
-                                     min_module_size = NULL,
-                                     verbose = TRUE, hcobject) {
+.hc_split_modules_driver <- function(
+    modules,
+    cluster_algo = "cluster_leiden",
+    no_of_iterations = 2,
+    resolution = 0.1,
+    resolution_grid = NULL,
+    resolution_test_only = FALSE,
+    partition_type = "RBConfigurationVertexPartition",
+    seed = 168575,
+    drop_small_submodules = TRUE,
+    min_submodule_size = NULL,
+    min_module_size = NULL,
+    verbose = TRUE, hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     if (missing(modules) || is.null(modules) || length(modules) == 0) {
         stop("`modules` must contain at least one module identifier.")
     }
-    part <- .hc_sm_check_args(cluster_algo, no_of_iterations, resolution, resolution_grid, resolution_test_only, partition_type, seed, drop_small_submodules, min_submodule_size, min_module_size, verbose, hcobject)
+    part <- .hc_sm_check_args(
+        cluster_algo,
+        no_of_iterations,
+        resolution,
+        resolution_grid,
+        resolution_test_only,
+        partition_type,
+        seed,
+        drop_small_submodules,
+        min_submodule_size,
+        min_module_size,
+        verbose,
+        hcobject
+    )
     merged_net <- part$merged_net
     if (is.null(merged_net) || !inherits(merged_net, "igraph")) {
-        stop("Integrated graph missing. Run `hc_build_integrated_network()` first.")
+        stop(
+            "Integrated graph missing. Run ",
+            "`hc_build_integrated_network()` first."
+        )
     }
 
     cluster_calc <- hcobject[["integrated_output"]][["cluster_calc"]]
     cluster_info <- cluster_calc[["cluster_information"]]
-    if (is.null(cluster_info) || !is.data.frame(cluster_info) || nrow(cluster_info) == 0) {
-        stop("No cluster information found. Run `hc_cluster_calculation()` first.")
+    if (is.null(cluster_info) ||
+        !is.data.frame(cluster_info) ||
+        nrow(cluster_info) == 0) {
+        stop(
+            "No cluster information found. Run ",
+            "`hc_cluster_calculation()` first."
+        )
     }
     required_cols <- c("color", "gene_n")
     if (!all(required_cols %in% colnames(cluster_info))) {
-        stop("`cluster_information` is missing required columns: ", paste(required_cols, collapse = ", "))
+        stop(
+            "`cluster_information` is missing required columns: ",
+            paste(required_cols, collapse = ", ")
+        )
     }
 
     cluster_info <- as.data.frame(cluster_info, stringsAsFactors = FALSE)
@@ -101,7 +127,8 @@
     }
     min_submodule_size <- as.integer(round(min_submodule_size))
 
-    module_prefix <- if (!is.null(cluster_calc[["module_prefix"]]) && length(cluster_calc[["module_prefix"]]) == 1) {
+    module_prefix <- if (!is.null(cluster_calc[["module_prefix"]]) &&
+        length(cluster_calc[["module_prefix"]]) == 1) {
         as.character(cluster_calc[["module_prefix"]])
     } else {
         "M"
@@ -133,21 +160,26 @@
         unresolved_inputs <- unique(as.character(unresolved_tbl$input))
         available_labels <- unique(as.character(module_label_map[module_order]))
         if (length(available_labels) > 0) {
-            available_preview <- paste(utils::head(available_labels, 12L), collapse = ", ")
+            available_preview <- paste(
+                utils::head(available_labels, 12L),
+                collapse = ", "
+            )
             if (length(available_labels) > 12L) {
                 available_preview <- paste0(available_preview, ", ...")
             }
             stop(
                 "Could not resolve the following module identifier(s): ",
                 paste(unresolved_inputs, collapse = ", "),
-                "\nUse exact current module labels (prefix-sensitive), module colors, or numeric indices.",
+                "\nUse exact current module labels (prefix-sensitive), ",
+                "module colors, or numeric indices.",
                 "\nAvailable module labels: ", available_preview
             )
         }
         stop(
             "Could not resolve the following module identifier(s): ",
             paste(unresolved_inputs, collapse = ", "),
-            "\nUse exact current module labels (prefix-sensitive), module colors, or numeric indices."
+            "\nUse exact current module labels (prefix-sensitive), ",
+            "module colors, or numeric indices."
         )
     }
     target_colors <- resolved$target_colors
@@ -186,7 +218,9 @@
 
     if (!is.null(resolution_grid)) {
         resolution_grid <- unique(as.numeric(resolution_grid))
-        resolution_grid <- resolution_grid[is.finite(resolution_grid) & resolution_grid > 0]
+        resolution_grid <- resolution_grid[is.finite(
+            resolution_grid
+        ) & resolution_grid > 0]
 
         preview <- .hc_preview_split_resolutions(
             merged_net = merged_net,
@@ -238,14 +272,32 @@
 
         if (isTRUE(resolution_test_only)) {
             if (isTRUE(verbose)) {
-                message("hc_split_modules(): `resolution_test_only = TRUE`; no split applied.")
+                message(
+                    "hc_split_modules(): `resolution_test_only = TRUE`; no split ",
+                    "applied."
+                )
             }
             return(.hc_legacy_out(hcobject, invisible(NULL)))
         }
     }
 
     gfc_all <- hcobject[["integrated_output"]][["GFC_all_layers"]]
-    part <- .hc_sm_split_each_module(gfc_all, cluster_info, raw_module_label_map, module_label_map, target_colors, all_graph_nodes, resolution_by_module, merged_net, cluster_algo, no_of_iterations, partition_type, seed, drop_small_submodules, min_submodule_size)
+    part <- .hc_sm_split_each_module(
+        gfc_all,
+        cluster_info,
+        raw_module_label_map,
+        module_label_map,
+        target_colors,
+        all_graph_nodes,
+        resolution_by_module,
+        merged_net,
+        cluster_algo,
+        no_of_iterations,
+        partition_type,
+        seed,
+        drop_small_submodules,
+        min_submodule_size
+    )
     before_cluster_info <- part$before_cluster_info
     before_module_label_map <- part$before_module_label_map
     new_rows <- part$new_rows
@@ -257,7 +309,29 @@
     total_removed_small_parent_modules <- part$total_removed_small_parent_modules
     module_label_map <- part$module_label_map
 
-    part <- .hc_sm_store_split(row_ptr, new_rows, module_label_map, module_prefix, hcobject, split_summary_rows, modules, cluster_algo, no_of_iterations, resolution, resolution_by_module, partition_type, seed, drop_small_submodules, min_submodule_size, min_module_size, resolution_grid, resolution_test_only, resolved, before_cluster_info, before_module_label_map)
+    part <- .hc_sm_store_split(
+        row_ptr,
+        new_rows,
+        module_label_map,
+        module_prefix,
+        hcobject,
+        split_summary_rows,
+        modules,
+        cluster_algo,
+        no_of_iterations,
+        resolution,
+        resolution_by_module,
+        partition_type,
+        seed,
+        drop_small_submodules,
+        min_submodule_size,
+        min_module_size,
+        resolution_grid,
+        resolution_test_only,
+        resolved,
+        before_cluster_info,
+        before_module_label_map
+    )
     new_cluster_info <- part$new_cluster_info
     hcobject <- part$hcobject
     split_summary <- part$split_summary
@@ -269,7 +343,9 @@
         } else {
             0L
         }
-        total_modules_after <- if ("cluster_included" %in% colnames(new_cluster_info)) {
+        total_modules_after <- if ("cluster_included" %in% colnames(
+            new_cluster_info
+        )) {
             sum(as.character(new_cluster_info$cluster_included) == "yes")
         } else {
             nrow(new_cluster_info)
@@ -278,8 +354,14 @@
             "hc_split_modules(): completed. ",
             split_ok, " parent module(s) split; ",
             total_created_submodules, " submodule(s) created; ",
-            total_removed_small_submodules, " submodule(s) removed (< ", min_submodule_size, " genes); ",
-            total_removed_small_parent_modules, " parent module(s) removed (< ", min_submodule_size, " genes); ",
+            total_removed_small_submodules,
+            " submodule(s) removed (< ",
+            min_submodule_size,
+            " genes); ",
+            total_removed_small_parent_modules,
+            " parent module(s) removed (< ",
+            min_submodule_size,
+            " genes); ",
             total_removed_small_genes, " gene(s) dropped by size filter; ",
             "resulting included modules = ", total_modules_after, "; ",
             "history depth = ", length(hist), "."
@@ -290,12 +372,30 @@
 #' Check the arguments of hc_split_modules()
 #' Part of .hc_split_modules_driver().
 #' @noRd
-.hc_sm_check_args <- function(cluster_algo, no_of_iterations, resolution, resolution_grid, resolution_test_only, partition_type, seed, drop_small_submodules, min_submodule_size, min_module_size, verbose, hcobject) {
+.hc_sm_check_args <- function(
+    cluster_algo,
+    no_of_iterations,
+    resolution,
+    resolution_grid,
+    resolution_test_only,
+    partition_type,
+    seed,
+    drop_small_submodules,
+    min_submodule_size,
+    min_module_size,
+    verbose,
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
-    if (!is.character(cluster_algo) || length(cluster_algo) != 1 || is.na(cluster_algo)) {
+    if (!is.character(cluster_algo) ||
+        length(cluster_algo) != 1 ||
+        is.na(cluster_algo)) {
         stop("`cluster_algo` must be a single character string.")
     }
-    if (!is.numeric(no_of_iterations) || length(no_of_iterations) != 1 || !is.finite(no_of_iterations) || no_of_iterations < 1) {
+    if (!is.numeric(no_of_iterations) ||
+        length(no_of_iterations) != 1 ||
+        !is.finite(no_of_iterations) ||
+        no_of_iterations < 1) {
         stop("`no_of_iterations` must be a positive numeric scalar.")
     }
     if (!is.numeric(resolution) ||
@@ -306,21 +406,33 @@
     }
     if (!is.null(resolution_grid) &&
         (!is.numeric(resolution_grid) || length(resolution_grid) == 0 || any(!is.finite(resolution_grid)) || any(resolution_grid <= 0))) {
-        stop("`resolution_grid` must be NULL or a numeric vector with positive finite values.")
+        stop(
+            "`resolution_grid` must be NULL or a numeric vector with ",
+            "positive finite values."
+        )
     }
-    if (!is.logical(resolution_test_only) || length(resolution_test_only) != 1 || is.na(resolution_test_only)) {
+    if (!is.logical(resolution_test_only) ||
+        length(resolution_test_only) != 1 ||
+        is.na(resolution_test_only)) {
         stop("`resolution_test_only` must be TRUE or FALSE.")
     }
     if (isTRUE(resolution_test_only) && is.null(resolution_grid)) {
-        stop("`resolution_test_only = TRUE` requires `resolution_grid`; no split was applied.")
+        stop(
+            "`resolution_test_only = TRUE` requires `resolution_grid`; ",
+            "no split was applied."
+        )
     }
-    if (!is.character(partition_type) || length(partition_type) != 1 || is.na(partition_type)) {
+    if (!is.character(partition_type) ||
+        length(partition_type) != 1 ||
+        is.na(partition_type)) {
         stop("`partition_type` must be a single character string.")
     }
     if (!is.numeric(seed) || length(seed) != 1 || !is.finite(seed)) {
         stop("`seed` must be a finite numeric scalar.")
     }
-    if (!is.logical(drop_small_submodules) || length(drop_small_submodules) != 1 || is.na(drop_small_submodules)) {
+    if (!is.logical(drop_small_submodules) ||
+        length(drop_small_submodules) != 1 ||
+        is.na(drop_small_submodules)) {
         stop("`drop_small_submodules` must be TRUE or FALSE.")
     }
     if (!is.null(min_submodule_size) &&
@@ -344,8 +456,25 @@
 #' Split each selected module by sub-clustering its genes
 #' Part of .hc_split_modules_driver().
 #' @noRd
-.hc_sm_split_each_module <- function(gfc_all, cluster_info, raw_module_label_map, module_label_map, target_colors, all_graph_nodes, resolution_by_module, merged_net, cluster_algo, no_of_iterations, partition_type, seed, drop_small_submodules, min_submodule_size) {
-    if (is.null(gfc_all) || !is.data.frame(gfc_all) || !("Gene" %in% colnames(gfc_all))) {
+.hc_sm_split_each_module <- function(
+    gfc_all,
+    cluster_info,
+    raw_module_label_map,
+    module_label_map,
+    target_colors,
+    all_graph_nodes,
+    resolution_by_module,
+    merged_net,
+    cluster_algo,
+    no_of_iterations,
+    partition_type,
+    seed,
+    drop_small_submodules,
+    min_submodule_size
+) {
+    if (is.null(gfc_all) ||
+        !is.data.frame(gfc_all) ||
+        !("Gene" %in% colnames(gfc_all))) {
         stop("`integrated_output$GFC_all_layers` is missing or malformed.")
     }
 
@@ -449,10 +578,15 @@
             }
         }
         if (length(kept_idx) < 2) {
-            if (isTRUE(drop_small_submodules) && length(genes) < min_submodule_size) {
+            if (isTRUE(drop_small_submodules) &&
+                length(genes) < min_submodule_size) {
                 total_removed_small_parent_modules <- total_removed_small_parent_modules + 1L
-                total_removed_small_genes <- total_removed_small_genes + length(genes)
-                split_summary_rows[[length(split_summary_rows) + 1L]] <- data.frame(
+                total_removed_small_genes <- total_removed_small_genes + length(
+                    genes
+                )
+                split_summary_rows[[length(
+                    split_summary_rows
+                ) + 1L]] <- data.frame(
                     parent_color = this_color,
                     parent_label = parent_label,
                     resolution = this_resolution,
@@ -515,7 +649,10 @@
         }
         total_created_submodules <- total_created_submodules + n_sub
 
-        module_label_map <- module_label_map[setdiff(names(module_label_map), this_color)]
+        module_label_map <- module_label_map[setdiff(
+            names(module_label_map),
+            this_color
+        )]
         module_label_map <- c(module_label_map, child_labels)
 
         split_summary_rows[[length(split_summary_rows) + 1L]] <- data.frame(
@@ -548,17 +685,46 @@
 #' Store the split modules, their labels and the split history
 #' Part of .hc_split_modules_driver().
 #' @noRd
-.hc_sm_store_split <- function(row_ptr, new_rows, module_label_map, module_prefix, hcobject, split_summary_rows, modules, cluster_algo, no_of_iterations, resolution, resolution_by_module, partition_type, seed, drop_small_submodules, min_submodule_size, min_module_size, resolution_grid, resolution_test_only, resolved, before_cluster_info, before_module_label_map) {
+.hc_sm_store_split <- function(
+    row_ptr,
+    new_rows,
+    module_label_map,
+    module_prefix,
+    hcobject,
+    split_summary_rows,
+    modules,
+    cluster_algo,
+    no_of_iterations,
+    resolution,
+    resolution_by_module,
+    partition_type,
+    seed,
+    drop_small_submodules,
+    min_submodule_size,
+    min_module_size,
+    resolution_grid,
+    resolution_test_only,
+    resolved,
+    before_cluster_info,
+    before_module_label_map
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     if (row_ptr == 0L) {
-        stop("No module rows were retained after split; this should never happen.")
+        stop(
+            "No module rows were retained after split; this should never ",
+            "happen."
+        )
     }
 
     new_cluster_info <- do.call(rbind, new_rows[seq_len(row_ptr)])
     rownames(new_cluster_info) <- NULL
 
     included_new <- if ("cluster_included" %in% colnames(new_cluster_info)) {
-        as.character(new_cluster_info$color[as.character(new_cluster_info$cluster_included) == "yes"])
+        as.character(
+            new_cluster_info$color[as.character(
+                new_cluster_info$cluster_included
+            ) == "yes"]
+        )
     } else {
         as.character(new_cluster_info$color)
     }
@@ -573,18 +739,35 @@
         module_label_map <- c(
             module_label_map,
             stats::setNames(
-                paste0(module_prefix, seq.int(map_start, length.out = length(missing_map))),
+                paste0(
+                    module_prefix,
+                    seq.int(map_start, length.out = length(missing_map))
+                ),
                 missing_map
             )
         )
     }
     module_label_map <- module_label_map[included_new]
 
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "cluster_information"), new_cluster_info)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_map"), module_label_map)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "cluster_information"),
+        new_cluster_info
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "module_label_map"),
+        module_label_map
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "heatmap_cluster"),
+        NULL
+    )
 
-    hcobject <- .hc_clear_outputs_after_module_change(hcobject = hcobject)$hcobject
+    hcobject <- .hc_clear_outputs_after_module_change(
+        hcobject = hcobject
+    )$hcobject
 
     split_summary <- if (length(split_summary_rows) > 0) {
         do.call(rbind, split_summary_rows)
@@ -665,18 +848,20 @@
 }
 
 
-.hc_preview_split_resolutions <- function(merged_net,
-                                          cluster_info,
-                                          target_colors,
-                                          module_label_map,
-                                          cluster_algo,
-                                          no_of_iterations,
-                                          partition_type,
-                                          seed,
-                                          resolution_grid,
-                                          drop_small_submodules,
-                                          min_submodule_size,
-                                          all_graph_nodes) {
+.hc_preview_split_resolutions <- function(
+    merged_net,
+    cluster_info,
+    target_colors,
+    module_label_map,
+    cluster_algo,
+    no_of_iterations,
+    partition_type,
+    seed,
+    resolution_grid,
+    drop_small_submodules,
+    min_submodule_size,
+    all_graph_nodes
+) {
     if (length(target_colors) == 0 || length(resolution_grid) == 0) {
         return(list(
             by_module = data.frame(),
@@ -728,7 +913,9 @@
                 )
 
                 if (!is.null(mem) && length(mem) > 0) {
-                    member_sizes <- as.integer(sort(table(mem), decreasing = TRUE))
+                    member_sizes <- as.integer(
+                        sort(table(mem), decreasing = TRUE)
+                    )
                     n_sub_raw <- length(member_sizes)
                     n_sub_kept <- n_sub_raw
                     if (isTRUE(drop_small_submodules)) {
@@ -778,7 +965,9 @@
         sub <- by_module[by_module$resolution == res, , drop = FALSE]
         n_modules_tested <- nrow(sub)
         n_modules_would_split <- sum(sub$would_split)
-        total_created_submodules <- sum(ifelse(sub$would_split, sub$n_submodules_kept, 0L))
+        total_created_submodules <- sum(
+            ifelse(sub$would_split, sub$n_submodules_kept, 0L)
+        )
         total_removed_small_submodules <- sum(sub$removed_small_submodules)
         total_removed_small_genes <- sum(sub$removed_small_genes)
         resulting_included_modules <- base_included_modules - n_modules_would_split + total_created_submodules
@@ -788,7 +977,9 @@
             n_modules_tested = as.integer(n_modules_tested),
             n_modules_would_split = as.integer(n_modules_would_split),
             total_created_submodules = as.integer(total_created_submodules),
-            total_removed_small_submodules = as.integer(total_removed_small_submodules),
+            total_removed_small_submodules = as.integer(
+                total_removed_small_submodules
+            ),
             total_removed_small_genes = as.integer(total_removed_small_genes),
             resulting_included_modules = as.integer(resulting_included_modules),
             stringsAsFactors = FALSE
@@ -812,12 +1003,18 @@
 #'  original pre-split cluster state).
 #' @param verbose Logical; print progress messages.
 #' @noRd
-.hc_unsplit_modules_driver <- function(which = c("last", "all"), verbose = TRUE, hcobject) {
+.hc_unsplit_modules_driver <- function(
+    which = c("last", "all"),
+    verbose = TRUE,
+    hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     which <- base::match.arg(which)
 
     sat <- hcobject[["satellite_outputs"]]
-    if (is.null(sat) || !is.list(sat) || !("module_split_history" %in% names(sat))) {
+    if (is.null(sat) ||
+        !is.list(sat) ||
+        !("module_split_history" %in% names(sat))) {
         stop("No module split history found.")
     }
     hist <- sat[["module_split_history"]]
@@ -838,19 +1035,42 @@
     }
 
     before <- entry[["before"]]
-    if (is.null(before) || !is.list(before) || is.null(before[["cluster_information"]])) {
-        stop("Split history entry is malformed: missing `before$cluster_information`.")
+    if (is.null(before) ||
+        !is.list(before) ||
+        is.null(before[["cluster_information"]])) {
+        stop(
+            "Split history entry is malformed: missing ",
+            "`before$cluster_information`."
+        )
     }
 
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "cluster_information"), before[["cluster_information"]])
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "cluster_information"),
+        before[["cluster_information"]]
+    )
     if (!is.null(before[["module_label_map"]])) {
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_map"), before[["module_label_map"]])
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
+            c("integrated_output", "cluster_calc", "module_label_map"),
+            before[["module_label_map"]]
+        )
     } else {
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "module_label_map"), NULL)
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
+            c("integrated_output", "cluster_calc", "module_label_map"),
+            NULL
+        )
     }
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "heatmap_cluster"),
+        NULL
+    )
 
-    hcobject <- .hc_clear_outputs_after_module_change(hcobject = hcobject)$hcobject
+    hcobject <- .hc_clear_outputs_after_module_change(
+        hcobject = hcobject
+    )$hcobject
 
     sat[["module_split_history"]] <- hist
     sat[["module_split_last_restore"]] <- list(
@@ -874,9 +1094,11 @@
 }
 
 
-.hc_normalize_module_label_map_for_split <- function(module_label_map,
-                                                     available_colors,
-                                                     module_prefix = "M") {
+.hc_normalize_module_label_map_for_split <- function(
+    module_label_map,
+    available_colors,
+    module_prefix = "M"
+) {
     available_colors <- unique(as.character(available_colors))
     if (length(available_colors) == 0) {
         return(character())
@@ -897,20 +1119,28 @@
 
     missing_before <- setdiff(available_colors, names(module_label_map))
     if (length(missing_before) > 0 && !is.null(names(module_label_map))) {
-        inverse_map <- stats::setNames(names(module_label_map), as.character(module_label_map))
+        inverse_map <- stats::setNames(
+            names(module_label_map),
+            as.character(module_label_map)
+        )
         if (all(available_colors %in% names(inverse_map))) {
             module_label_map <- inverse_map
         }
     }
 
-    module_label_map <- module_label_map[names(module_label_map) %in% available_colors]
+    module_label_map <- module_label_map[names(
+        module_label_map
+    ) %in% available_colors]
     missing_map <- setdiff(available_colors, names(module_label_map))
     if (length(missing_map) > 0) {
         start_idx <- length(module_label_map) + 1L
         module_label_map <- c(
             module_label_map,
             stats::setNames(
-                paste0(module_prefix, seq.int(start_idx, length.out = length(missing_map))),
+                paste0(
+                    module_prefix,
+                    seq.int(start_idx, length.out = length(missing_map))
+                ),
                 missing_map
             )
         )
@@ -925,11 +1155,17 @@
         return(character())
     }
 
-    row_order <- tryCatch(cluster_calc[["heatmap_row_order"]], error = function(e) NULL)
+    row_order <- tryCatch(
+        cluster_calc[["heatmap_row_order"]],
+        error = function(e) NULL
+    )
     row_order <- as.character(unlist(row_order, use.names = FALSE))
     row_order <- row_order[!is.na(row_order) & nzchar(row_order) & row_order %in% available_colors]
     if (length(row_order) == 0) {
-        heatmap_info <- tryCatch(.hc_heatmap_cache_info(cluster_calc), error = function(e) NULL)
+        heatmap_info <- tryCatch(
+            .hc_heatmap_cache_info(cluster_calc),
+            error = function(e) NULL
+        )
         row_order <- if (!is.null(heatmap_info)) {
             as.character(heatmap_info$row_order)
         } else {
@@ -944,10 +1180,12 @@
     unique(c(row_order, setdiff(available_colors, row_order)))
 }
 
-.hc_resolve_modules_for_split <- function(modules,
-                                          available_colors,
-                                          module_label_map,
-                                          module_order = NULL) {
+.hc_resolve_modules_for_split <- function(
+    modules,
+    available_colors,
+    module_label_map,
+    module_order = NULL
+) {
     available_colors <- unique(as.character(available_colors))
     module_order <- unique(as.character(module_order))
     module_order <- module_order[!is.na(module_order) & nzchar(module_order) & module_order %in% available_colors]
@@ -956,7 +1194,10 @@
     } else {
         module_order <- c(module_order, setdiff(available_colors, module_order))
     }
-    label_to_color <- stats::setNames(names(module_label_map), as.character(module_label_map))
+    label_to_color <- stats::setNames(
+        names(module_label_map),
+        as.character(module_label_map)
+    )
 
     resolved_colors <- character(0)
     resolution_rows <- list()
@@ -976,7 +1217,13 @@
         resolved <- NA_character_
 
         if (is.numeric(x) && is.finite(x)) {
-            idx <- if (abs(x - round(x)) < 1e-8) as.integer(round(x)) else NA_integer_
+            idx <- if (abs(
+                x - round(x)
+            ) < 1e-8) {
+                as.integer(round(x))
+            } else {
+                NA_integer_
+            }
             if (!is.na(idx) && idx >= 1 && idx <= length(module_order)) {
                 resolved <- module_order[[idx]]
             } else {
@@ -1009,7 +1256,9 @@
             resolved_colors <- c(resolved_colors, resolved)
         }
 
-        resolved_label <- if (!is.na(resolved) && resolved %in% names(module_label_map)) {
+        resolved_label <- if (!is.na(resolved) && resolved %in% names(
+            module_label_map
+        )) {
             as.character(module_label_map[[resolved]])
         } else {
             NA_character_
@@ -1047,10 +1296,12 @@
     )
 }
 
-.hc_split_resolution_by_module <- function(resolution,
-                                           target_colors,
-                                           resolved_labels,
-                                           resolution_table = NULL) {
+.hc_split_resolution_by_module <- function(
+    resolution,
+    target_colors,
+    resolved_labels,
+    resolution_table = NULL
+) {
     if (!is.numeric(resolution) ||
         length(resolution) == 0 ||
         any(!is.finite(resolution)) ||
@@ -1069,7 +1320,8 @@
 
     resolution_names <- names(resolution)
     resolution <- as.numeric(resolution)
-    if (!is.null(resolution_names) && length(resolution_names) == length(resolution)) {
+    if (!is.null(resolution_names) &&
+        length(resolution_names) == length(resolution)) {
         names(resolution) <- as.character(resolution_names)
     }
 
@@ -1079,14 +1331,22 @@
     } else {
         trimws(as.character(resolution_names))
     }
-    has_any_names <- any(!is.na(resolution_names_trimmed) & nzchar(resolution_names_trimmed))
+    has_any_names <- any(
+        !is.na(resolution_names_trimmed) & nzchar(resolution_names_trimmed)
+    )
     if (!has_any_names) {
         if (length(resolution) == 1) {
-            return(stats::setNames(rep(as.numeric(resolution[[1]]), length(target_colors)), target_colors))
+            return(
+                stats::setNames(
+                    rep(as.numeric(resolution[[1]]), length(target_colors)),
+                    target_colors
+                )
+            )
         }
         if (length(resolution) != length(target_colors)) {
             stop(
-                "`resolution` must be length 1 or have one value per resolved module (",
+                "`resolution` must be length 1 or have one value per ",
+                "resolved module (",
                 length(target_colors), "); got ", length(resolution), "."
             )
         }
@@ -1096,7 +1356,10 @@
     resolution_names <- resolution_names_trimmed
     if (length(resolution_names) != length(resolution) ||
         any(is.na(resolution_names) | !nzchar(resolution_names))) {
-        stop("All values in a named `resolution` vector must have non-empty names.")
+        stop(
+            "All values in a named `resolution` vector must have ",
+            "non-empty names."
+        )
     }
 
     input_to_color <- character(0)
@@ -1139,7 +1402,8 @@
         }
 
         color <- matched_color[[1]]
-        if (!is.na(out[[color]]) && !isTRUE(all.equal(out[[color]], as.numeric(resolution[[i]])))) {
+        if (!is.na(out[[color]]) &&
+            !isTRUE(all.equal(out[[color]], as.numeric(resolution[[i]])))) {
             duplicated_targets <- c(duplicated_targets, nm)
             next
         }
@@ -1148,22 +1412,30 @@
 
     if (length(unmatched) > 0) {
         stop(
-            "`resolution` names must match requested module labels, module colors, or input module identifiers. ",
+            "`resolution` names must match requested module labels, ",
+            "module colors, or input module identifiers. ",
             "Unmatched: ", paste(unique(unmatched), collapse = ", "), "."
         )
     }
     if (length(duplicated_targets) > 0) {
         stop(
-            "`resolution` names must map to one unique requested module. Ambiguous or conflicting names: ",
+            "`resolution` names must map to one unique requested module. ",
+            "Ambiguous or conflicting names: ",
             paste(unique(duplicated_targets), collapse = ", "), "."
         )
     }
 
     missing_idx <- which(is.na(out))
     if (length(missing_idx) > 0) {
-        missing_desc <- paste0(resolved_labels[missing_idx], " (", target_colors[missing_idx], ")")
+        missing_desc <- paste0(
+            resolved_labels[missing_idx],
+            " (",
+            target_colors[missing_idx],
+            ")"
+        )
         stop(
-            "`resolution` must provide one value for each resolved module. Missing: ",
+            "`resolution` must provide one value for each resolved ",
+            "module. Missing: ",
             paste(missing_desc, collapse = ", "), "."
         )
     }
@@ -1171,12 +1443,14 @@
     out
 }
 
-.hc_split_membership <- function(graph_obj,
-                                 cluster_algo = "cluster_leiden",
-                                 no_of_iterations = 2L,
-                                 resolution = 0.1,
-                                 partition_type = "RBConfigurationVertexPartition",
-                                 seed = 168575L) {
+.hc_split_membership <- function(
+    graph_obj,
+    cluster_algo = "cluster_leiden",
+    no_of_iterations = 2L,
+    resolution = 0.1,
+    partition_type = "RBConfigurationVertexPartition",
+    seed = 168575L
+) {
     if (igraph::vcount(graph_obj) <= 1) {
         out <- rep(1L, igraph::vcount(graph_obj))
         names(out) <- as.character(igraph::V(graph_obj)$name)
@@ -1215,7 +1489,8 @@
         }
 
         if (is.list(mem) && !is.numeric(mem)) {
-            # Older/newer igraph variants can expose a list-of-members representation.
+            # Older/newer igraph variants can expose a list-of-members
+            # representation.
             vec <- rep(NA_integer_, igraph::vcount(graph_obj))
             for (ii in seq_along(mem)) {
                 idx <- .hc_as_integer_safely(mem[[ii]])
@@ -1247,11 +1522,17 @@
         best_mem <- NULL
         best_mod <- -Inf
         for (algo in algos) {
-            mem <- tryCatch(get_membership_single(algo), error = function(e) NULL)
+            mem <- tryCatch(
+                get_membership_single(algo),
+                error = function(e) NULL
+            )
             if (is.null(mem) || length(mem) != igraph::vcount(graph_obj)) {
                 next
             }
-            mod <- tryCatch(igraph::modularity(graph_obj, mem), error = function(e) NA_real_)
+            mod <- tryCatch(
+                igraph::modularity(graph_obj, mem),
+                error = function(e) NA_real_
+            )
             if (is.finite(mod) && mod > best_mod) {
                 best_mod <- mod
                 best_mem <- mem
@@ -1278,11 +1559,16 @@
     out
 }
 
-.hc_order_split_member_levels <- function(membership,
-                                          member_levels,
-                                          gfc_all) {
+.hc_order_split_member_levels <- function(
+    membership,
+    member_levels,
+    gfc_all
+) {
     member_levels <- as.character(member_levels)
-    if (length(member_levels) <= 1 || is.null(gfc_all) || !is.data.frame(gfc_all) || !("Gene" %in% colnames(gfc_all))) {
+    if (length(member_levels) <= 1 ||
+        is.null(gfc_all) ||
+        !is.data.frame(gfc_all) ||
+        !("Gene" %in% colnames(gfc_all))) {
         return(member_levels)
     }
 
@@ -1314,7 +1600,10 @@
     }
     ordered <- tryCatch(
         {
-            rownames(profile_mat)[stats::hclust(stats::dist(profile_mat), method = "complete")$order]
+            rownames(profile_mat)[stats::hclust(
+                stats::dist(profile_mat),
+                method = "complete"
+            )$order]
         },
         error = function(e) NULL
     )
@@ -1324,12 +1613,14 @@
     unique(c(as.character(ordered), setdiff(member_levels, ordered)))
 }
 
-.hc_build_child_cluster_rows <- function(template_row,
-                                         membership,
-                                         member_levels,
-                                         child_colors,
-                                         child_labels,
-                                         gfc_all) {
+.hc_build_child_cluster_rows <- function(
+    template_row,
+    membership,
+    member_levels,
+    child_colors,
+    child_labels,
+    gfc_all
+) {
     out <- template_row[rep(1, length(member_levels)), , drop = FALSE]
 
     for (k in seq_along(member_levels)) {
@@ -1370,10 +1661,15 @@
 }
 
 .hc_parse_genes_from_gene_n <- function(gene_n_value) {
-    if (is.null(gene_n_value) || length(gene_n_value) == 0 || is.na(gene_n_value)) {
+    if (is.null(gene_n_value) ||
+        length(gene_n_value) == 0 ||
+        is.na(gene_n_value)) {
         return(character(0))
     }
-    genes <- unlist(strsplit(as.character(gene_n_value), ",", fixed = TRUE), use.names = FALSE)
+    genes <- unlist(
+        strsplit(as.character(gene_n_value), ",", fixed = TRUE),
+        use.names = FALSE
+    )
     genes <- trimws(as.character(genes))
     genes[genes != ""]
 }
@@ -1427,15 +1723,51 @@
 
 .hc_clear_outputs_after_module_change <- function(hcobject) {
     on.exit(base::rm(hcobject), add = TRUE)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "enrichments"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "upstream_inference"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "knowledge_network"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "labelled_network"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "network_col_by_module"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_cluster_raw"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_matrix"), NULL)
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "heatmap_row_order"), NULL)
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "enrichments"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "upstream_inference"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "knowledge_network"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "labelled_network"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "network_col_by_module"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "heatmap_cluster"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "heatmap_cluster_raw"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "heatmap_matrix"),
+        NULL
+    )
+    hcobject <- .hc_set_hcobject_slot(
+        hcobject,
+        c("integrated_output", "cluster_calc", "heatmap_row_order"),
+        NULL
+    )
 
     sat <- hcobject[["satellite_outputs"]]
     if (is.null(sat) || !is.list(sat)) {
@@ -1448,9 +1780,9 @@
     sat[["labelled_network"]] <- NULL
     sat[["network_col_by_module"]] <- NULL
     # Mean GFC per module is derived from the heatmap matrix, which the module
-    # change just invalidated. Unlike `module_gene_list` it cannot be rebuilt from
-    # `cluster_information` alone, so drop it rather than leave stale rows behind
-    # (they would still name modules that no longer exist). Re-running
+    # change just invalidated. Unlike `module_gene_list` it cannot be rebuilt
+    # from `cluster_information` alone, so drop it rather than leave stale rows
+    # behind (they would still name modules that no longer exist). Re-running
     # `hc_plot_cluster_heatmap()` recreates it.
     sat[["module_gfc_means"]] <- NULL
 
@@ -1468,12 +1800,16 @@
     .hc_legacy_out(hcobject, NULL)
 }
 
-.hc_module_gene_list_from_cluster_info <- function(cluster_info,
-                                                   module_label_map) {
+.hc_module_gene_list_from_cluster_info <- function(
+    cluster_info,
+    module_label_map
+) {
     if (base::is.null(cluster_info) ||
         !base::is.data.frame(cluster_info) ||
         base::nrow(cluster_info) == 0 ||
-        !base::all(base::c("color", "gene_n") %in% base::colnames(cluster_info))) {
+        !base::all(
+            base::c("color", "gene_n") %in% base::colnames(cluster_info)
+        )) {
         return(base::data.frame(
             genes = base::character(0),
             module = base::character(0),
@@ -1508,7 +1844,11 @@
             stringsAsFactors = FALSE
         )
     })
-    rows <- rows[!base::vapply(rows, base::is.null, FUN.VALUE = base::logical(1))]
+    rows <- rows[!base::vapply(
+        rows,
+        base::is.null,
+        FUN.VALUE = base::logical(1)
+    )]
     if (base::length(rows) == 0) {
         return(base::data.frame(
             genes = base::character(0),

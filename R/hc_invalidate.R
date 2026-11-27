@@ -30,7 +30,12 @@
 #' @return The object with the obsolete results removed.
 #' @noRd
 .hc_invalidate_from <- function(hc,
-                                from = c("data", "cutoff", "integration", "clustering"),
+    from = c(
+                                    "data",
+                                    "cutoff",
+                                    "integration",
+                                    "clustering"
+                                ),
                                 quiet = FALSE) {
     if (!methods::is(hc, "HCoCenaExperiment")) {
         return(hc)
@@ -81,11 +86,20 @@
     # Everything in `satellite` is derived from the modules, with one exception:
     # `cutoff_selection` records how the cutoff was arrived at and is what
     # `hc_set_cutoff(auto = TRUE)` reads, so a cutoff change must not erase it.
-    keep <- if (base::identical(from, "data")) base::character(0) else "cutoff_selection"
+    keep <- if (base::identical(
+        from,
+        "data"
+    )) {
+        base::character(0)
+    } else {
+        "cutoff_selection"
+    }
     sat <- base::as.list(hc@satellite)
     drop_names <- base::setdiff(base::names(sat), keep)
     if (base::length(drop_names) > 0) {
-        hc@satellite <- S4Vectors::SimpleList(sat[base::intersect(base::names(sat), keep)])
+        hc@satellite <- S4Vectors::SimpleList(
+            sat[base::intersect(base::names(sat), keep)]
+        )
         dropped <- c(dropped, "downstream results")
     }
 
@@ -113,7 +127,10 @@
 #' values is exactly the case that used to leave a stale network in place.
 #' @noRd
 .hc_assay_fingerprint <- function(hc) {
-    exps <- tryCatch(MultiAssayExperiment::experiments(hc@mae), error = function(e) NULL)
+    exps <- tryCatch(
+        MultiAssayExperiment::experiments(hc@mae),
+        error = function(e) NULL
+    )
     if (base::is.null(exps) || base::length(exps) == 0) {
         return(NULL)
     }
@@ -124,7 +141,14 @@
             layer = nm,
             genes = base::rownames(se),
             samples = base::colnames(se),
-            values = if (base::is.null(m)) NULL else base::sum(base::as.numeric(m), na.rm = TRUE),
+            values = if (base::is.null(m)) {
+                NULL
+            } else {
+                base::sum(
+                    base::as.numeric(m),
+                    na.rm = TRUE
+                )
+            },
             colData = tryCatch(
                 base::as.data.frame(SummarizedExperiment::colData(se)),
                 error = function(e) NULL

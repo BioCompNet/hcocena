@@ -58,7 +58,8 @@ range for \code{value_mode = "scaled_mean_vst"}. Defaults to \code{c(-2, 2)}. Us
 A list with one ggplot object (\code{meta_module_waves}).
 }
 \description{
-Creates module-wise wave plots after meta-clustering: faint donor trajectories
+Creates module-wise wave plots after meta-clustering: faint donor
+trajectories
 plus bold meta-cluster mean trajectories.
 }
 \examples{

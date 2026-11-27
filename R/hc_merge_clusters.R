@@ -16,18 +16,25 @@
 #' @param verbose Boolean. Print selected `k` and selection diagnostics.
 #' @noRd
 
-.hc_merge_clusters_driver <- function(k = 1,
-                                      save = FALSE,
-                                      method = "complete",
-                                      k_min = 2,
-                                      k_max = NULL,
-                                      auto_parsimony_penalty = 1e-04,
-                                      verbose = TRUE, hcobject) {
+.hc_merge_clusters_driver <- function(
+    k = 1,
+    save = FALSE,
+    method = "complete",
+    k_min = 2,
+    k_max = NULL,
+    auto_parsimony_penalty = 1e-04,
+    verbose = TRUE, hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
-    heatmap_info <- .hc_heatmap_cache_info(hcobject[["integrated_output"]][["cluster_calc"]])
+    heatmap_info <- .hc_heatmap_cache_info(
+        hcobject[["integrated_output"]][["cluster_calc"]]
+    )
     m <- heatmap_info$matrix
     if (is.null(m)) {
-        stop("No module heatmap cache found. Run `hc_plot_cluster_heatmap()` first.")
+        stop(
+            "No module heatmap cache found. Run ",
+            "`hc_plot_cluster_heatmap()` first."
+        )
     }
     m <- as.matrix(m)
     if (nrow(m) < 2) {
@@ -63,7 +70,11 @@
         }
         selected_k <- as.integer(round(k))
         if (selected_k < 1 || selected_k > nrow(m)) {
-            stop("`k` must be between 1 and the number of modules (", nrow(m), ").")
+            stop(
+                "`k` must be between 1 and the number of modules (",
+                nrow(m),
+                ")."
+            )
         }
     }
 
@@ -83,7 +94,10 @@
 
     .hc_legacy_out(hcobject, if (isTRUE(save)) {
         cut <- stats::cutree(p$tree_row, k = selected_k)
-        new_group <- base::data.frame(old_cluster = base::names(cut), group = cut)
+        new_group <- base::data.frame(
+            old_cluster = base::names(cut),
+            group = cut
+        )
         new_group$new_cluster <- base::lapply(new_group$group, function(x) {
             get_cluster_colours()[x]
         }) %>% base::unlist()
@@ -91,7 +105,10 @@
         gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
         base::colnames(gtc) <- base::c("gene", "old_color")
         gtc$color <- base::lapply(gtc$old_color, function(x) {
-            nc <- dplyr::filter(new_group, as.character(old_cluster) == x) %>% dplyr::pull(., "new_cluster")
+            nc <- dplyr::filter(
+                new_group,
+                as.character(old_cluster) == x
+            ) %>% dplyr::pull(., "new_cluster")
 
             return(nc)
         }) %>% base::unlist()
@@ -112,7 +129,9 @@
 
             color <- c
             conditions <- base::paste0(
-                .hc_gfc_condition_names(hcobject[["integrated_output"]][["GFC_all_layers"]]),
+                .hc_gfc_condition_names(
+                    hcobject[["integrated_output"]][["GFC_all_layers"]]
+                ),
                 collapse = "#"
             )
             gfc_means <- .hc_gfc_colmeans_for_genes(
@@ -137,15 +156,24 @@
                 )
             )
         }
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "cluster_calc", "cluster_information"), new_cluster_info)
-        hcobject <- .hc_plot_cluster_heatmap_driver(hcobject = hcobject)$hcobject
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
+            c("integrated_output", "cluster_calc", "cluster_information"),
+            new_cluster_info
+        )
+        hcobject <- .hc_plot_cluster_heatmap_driver(
+            hcobject = hcobject
+        )$hcobject
 
         return(.hc_legacy_out(hcobject, invisible(list(
             selected_k = selected_k,
             auto_summary = if (isTRUE(auto_mode)) auto_report$summary else NULL
         ))))
     } else {
-        message("This is only a preview. To save these new clusters, set `save = TRUE`.")
+        message(
+            "This is only a preview. To save these new clusters, set ",
+            "`save = TRUE`."
+        )
         return(.hc_legacy_out(hcobject, invisible(list(
             selected_k = selected_k,
             auto_summary = if (isTRUE(auto_mode)) auto_report$summary else NULL,
@@ -155,11 +183,13 @@
 }
 
 
-.hc_select_merge_k_auto <- function(m,
-                                    method = "complete",
-                                    k_min = 2,
-                                    k_max = NULL,
-                                    parsimony_penalty = 1e-04) {
+.hc_select_merge_k_auto <- function(
+    m,
+    method = "complete",
+    k_min = 2,
+    k_max = NULL,
+    parsimony_penalty = 1e-04
+) {
     n <- nrow(m)
     if (n < 3) {
         return(list(
@@ -177,10 +207,14 @@
     if (!is.numeric(k_min) || length(k_min) != 1 || !is.finite(k_min)) {
         stop("`k_min` must be a finite numeric scalar.")
     }
-    if (!is.null(k_max) && (!is.numeric(k_max) || length(k_max) != 1 || !is.finite(k_max))) {
+    if (!is.null(k_max) &&
+        (!is.numeric(k_max) || length(k_max) != 1 || !is.finite(k_max))) {
         stop("`k_max` must be NULL or a finite numeric scalar.")
     }
-    if (!is.numeric(parsimony_penalty) || length(parsimony_penalty) != 1 || !is.finite(parsimony_penalty) || parsimony_penalty < 0) {
+    if (!is.numeric(parsimony_penalty) ||
+        length(parsimony_penalty) != 1 ||
+        !is.finite(parsimony_penalty) ||
+        parsimony_penalty < 0) {
         stop("`auto_parsimony_penalty` must be a finite numeric scalar >= 0.")
     }
 

@@ -26,8 +26,9 @@
 
     # Emit a raw text/html representation only for front-ends that consume HTML
     # written to stdout (e.g. some Jupyter/IRkernel setups). This is strictly
-    # opt-in: RStudio notebooks and the console must NOT take this path, otherwise
-    # the widget is dumped as raw HTML text below the chunk instead of rendering.
+    # opt-in: RStudio notebooks and the console must NOT take this path,
+    # otherwise the widget is dumped as raw HTML text below the chunk instead of
+    # rendering.
     emit_html <- identical(display_mode, "inline") ||
         isTRUE(getOption("hcocena.htmlwidget_emit_html", FALSE))
 
@@ -55,10 +56,10 @@
     # Default path. Dispatch through the `print` generic exactly like a bare
     # `print(widget)` in a chunk would. RStudio's notebook execution renders
     # widgets inline only when they go through the generic dispatch (this works
-    # even from inside a function); calling `print.htmlwidget` directly (e.g. via
-    # getFromNamespace) bypasses that hook, so the widget ends up in the Viewer
-    # pane instead of inline below the chunk. View defaults to interactive(), the
-    # same as a top-level `print(widget)`.
+    # even from inside a function); calling `print.htmlwidget` directly (e.g.
+    # via getFromNamespace) bypasses that hook, so the widget ends up in the
+    # Viewer pane instead of inline below the chunk. View defaults to
+    # interactive(), the same as a top-level `print(widget)`.
     print(x)
     invisible(x)
 }
@@ -90,7 +91,9 @@
         return(base::invisible(x))
     }
 
-    if (base::is.list(x) && !base::is.null(x$gtable) && inherits(x$gtable, "gtable")) {
+    if (base::is.list(x) &&
+        !base::is.null(x$gtable) &&
+        inherits(x$gtable, "gtable")) {
         grid::grid.newpage()
         grid::grid.draw(x$gtable)
         return(base::invisible(x))

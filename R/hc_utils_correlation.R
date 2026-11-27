@@ -1,28 +1,43 @@
 #' Internal Implementation Of run_expression_analysis_1()
 #'
 #' @param x An Integer. Gives the dataset that is currently processed.
-#' @param padj A String. Defines the method to be used for p-value adjustment. Valid values are "none" (default) or values for "method" in stats::p.adjust.
-#' @param export A Boolean. If TRUE, correlation values and p-values will be exported.
-#'  This can save time if you plan on re-running the analysis since computing pari-wise correlations is a bottleneck of the analysis. Default is FALSE.
-#' @param import A list. Each slot represents a dataset and contains a vector of two file names, the first is the name of the correlation file of that dataset exported in previous runs.
-#'  The second is the name of the p-value file exported in a previous run. For details, see the information file found in the repository. Default is NULL.
-#' @param bayes Sanchez-Taltavull et al. (2016) suggest superiority of Bayesian correlation analysis to Pearson correlation in some cases.
-#'  Therefore, the Pearson correlation values can be weighted with Bayesian correlation values. To do so, set the "bayes"-parameter to TRUE. Default is FALSE, using only Pearson correlations.
-#' @param alpha A numeric value in `[0,1]`. Allows to adjust the strength of the Bayes weighting: For alpha = 0 the Pearson correlation values remain unaltered, for alpha = 1 the Pearson correlation value and the Bayesian correlation value contribute equally to the final correlation.
-#' @param prior An integer, either 2 or 3, using prior 2 or 3 for the Bayes weighting as described in "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016).
+#' @param padj A String. Defines the method to be used for p-value adjustment.
+#'   Valid values are "none" (default) or values for "method" in
+#'   stats::p.adjust.
+#' @param export A Boolean. If TRUE, correlation values and p-values will be
+#'   exported.
+#'  This can save time if you plan on re-running the analysis since computing
+#'  pari-wise correlations is a bottleneck of the analysis. Default is FALSE.
+#' @param import A list. Each slot represents a dataset and contains a vector of
+#'   two file names, the first is the name of the correlation file of that
+#'   dataset exported in previous runs.
+#'  The second is the name of the p-value file exported in a previous run. For
+#'  details, see the information file found in the repository. Default is NULL.
+#' @param bayes Sanchez-Taltavull et al. (2016) suggest superiority of Bayesian
+#'   correlation analysis to Pearson correlation in some cases.
+#'  Therefore, the Pearson correlation values can be weighted with Bayesian
+#'  correlation values. To do so, set the "bayes"-parameter to TRUE. Default is
+#'  FALSE, using only Pearson correlations.
+#' @param alpha A numeric value in `[0,1]`. Allows to adjust the strength of the
+#'   Bayes weighting: For alpha = 0 the Pearson correlation values remain
+#'   unaltered, for alpha = 1 the Pearson correlation value and the Bayesian
+#'   correlation value contribute equally to the final correlation.
+#' @param prior An integer, either 2 or 3, using prior 2 or 3 for the Bayes
+#'   weighting as described in "Bayesian correlation analysis for sequence count
+#'   data" by Sanchez-Taltavull et al. (2016).
 #' @param corr_method Method for the correlation calculation if bayes is FALSE.
 #'   Supported values are 'pearson' and 'spearman'.
 #' @noRd
 run_expression_analysis_1_body <- function(
-  x,
-  bayes,
-  prior,
-  alpha,
-  padj,
-  export,
-  import,
-  corr_method,
-  corr_backend = "auto", hcobject
+    x,
+    bayes,
+    prior,
+    alpha,
+    padj,
+    export,
+    import,
+    corr_method,
+    corr_backend = "auto", hcobject
 ) {
     on.exit(base::rm(hcobject), add = TRUE)
     message("Currently processed dataset: ", hcobject[["layers_names"]][x])
@@ -36,19 +51,28 @@ run_expression_analysis_1_body <- function(
 
     # filter for top most variant genes if required:
 
-    top_var <- hcobject[["layer_settings"]][[base::paste0("set", x)]][["top_var"]]
+    top_var <- hcobject[["layer_settings"]][[base::paste0(
+        "set",
+        x
+    )]][["top_var"]]
     if (!top_var == "all") {
         message("...extracting ", top_var, " top variant genes...")
     }
 
     # sort the count data based on the genes' decreasing variance:
-    ds <- count_table[base::order(base::apply(count_table, 1, stats::var), decreasing = TRUE), ]
+    ds <- count_table[base::order(
+        base::apply(count_table, 1, stats::var),
+        decreasing = TRUE
+    ), ]
 
     output[["ds"]] <- ds
 
     # filter:
     if (!hcobject[["layer_settings"]][[base::paste0("set", x)]][["top_var"]] == "all") {
-        dd2 <- utils::head(ds, hcobject[["layer_settings"]][[base::paste0("set", x)]][["top_var"]])
+        dd2 <- utils::head(
+            ds,
+            hcobject[["layer_settings"]][[base::paste0("set", x)]][["top_var"]]
+        )
     } else {
         dd2 <- ds
     }
@@ -81,7 +105,8 @@ run_expression_analysis_1_body <- function(
         range_cutoff = corr_calc_out[["range_cutoff"]],
         print.all.plots = hcobject[["layer_settings"]][[base::paste0("set", x)]][["print_distribution_plots"]],
         x = x,
-        min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], hcobject = hcobject
+        min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]],
+        hcobject = hcobject
     )
 
 
@@ -139,20 +164,30 @@ calc_pval <- function(x, mu, sigma, n) {
     x <- base::as.matrix(x)
     backend <- base::match.arg(backend, c("auto", "rcorr"))
     if (!type %in% c("pearson", "spearman")) {
-        stop("Parameter 'type' must be either 'pearson' or 'spearman'.", call. = FALSE)
+        stop(
+            "Parameter 'type' must be either 'pearson' or 'spearman'.",
+            call. = FALSE
+        )
     }
 
     has_na <- base::anyNA(x)
     if (backend == "rcorr" || has_na) {
         if (has_na && backend == "auto") {
-            message("...NAs detected in expression matrix; using Hmisc::rcorr for exact pairwise-complete p-values...")
+            message(
+                "...NAs detected in expression matrix; using Hmisc::rcorr ",
+                "for exact pairwise-complete p-values..."
+            )
         }
         return(Hmisc::rcorr(x, type = type))
     }
 
     n <- base::nrow(x)
     if (n < 3L) {
-        stop("Need at least 3 observations (samples) to compute correlation p-values.", call. = FALSE)
+        stop(
+            "Need at least 3 observations (samples) to compute ",
+            "correlation p-values.",
+            call. = FALSE
+        )
     }
 
     # Spearman: rank each column, then treat as Pearson (matches Hmisc::rcorr).
@@ -212,34 +247,64 @@ calc_pval <- function(x, mu, sigma, n) {
 #' @noRd
 .hc_read_correlation_import <- function(paths, layer) {
     where <- base::paste0("`import` entry for layer ", layer)
-    if (base::length(paths) != 2L || base::anyNA(paths) || !base::all(base::nzchar(paths))) {
+    if (base::length(paths) != 2L ||
+        base::anyNA(paths) ||
+        !base::all(base::nzchar(paths))) {
         stop(
-            where, " must be either NA or exactly two file paths: the correlation ",
+            where,
+            " must be either NA or exactly two file paths: the ",
+            "correlation ",
             "matrix and the matching p-value matrix.",
             call. = FALSE
         )
     }
     missing_files <- paths[!base::file.exists(paths)]
     if (base::length(missing_files) > 0) {
-        stop(where, ": file not found: ", base::paste(missing_files, collapse = ", "), call. = FALSE)
+        stop(
+            where,
+            ": file not found: ",
+            base::paste(missing_files, collapse = ", "),
+            call. = FALSE
+        )
     }
 
     read_one <- function(path, what) {
-        m <- base::as.matrix(utils::read.table(path, header = TRUE, check.names = FALSE))
+        m <- base::as.matrix(
+            utils::read.table(path, header = TRUE, check.names = FALSE)
+        )
         if (base::nrow(m) != base::ncol(m)) {
             stop(
-                where, ": the ", what, " matrix in `", path, "` is ", base::nrow(m),
+                where,
+                ": the ",
+                what,
+                " matrix in `",
+                path,
+                "` is ",
+                base::nrow(m),
                 " x ", base::ncol(m), " and must be square.",
                 call. = FALSE
             )
         }
         if (!base::is.numeric(m)) {
-            stop(where, ": the ", what, " matrix in `", path, "` is not numeric.", call. = FALSE)
+            stop(
+                where,
+                ": the ",
+                what,
+                " matrix in `",
+                path,
+                "` is not numeric.",
+                call. = FALSE
+            )
         }
         genes <- base::colnames(m)
-        if (base::is.null(genes) || base::anyNA(genes) || !base::all(base::nzchar(genes))) {
+        if (base::is.null(genes) ||
+            base::anyNA(genes) ||
+            !base::all(base::nzchar(genes))) {
             stop(
-                where, ": the first line of `", path, "` must hold the gene names, ",
+                where,
+                ": the first line of `",
+                path,
+                "` must hold the gene names, ",
                 "which are used as both column and row names.",
                 call. = FALSE
             )
@@ -247,7 +312,10 @@ calc_pval <- function(x, mu, sigma, n) {
         if (base::anyDuplicated(genes) > 0) {
             stop(
                 where, ": `", path, "` repeats gene name(s): ",
-                base::paste(base::unique(genes[base::duplicated(genes)]), collapse = ", "), ".",
+                base::paste(
+                    base::unique(genes[base::duplicated(genes)]),
+                    collapse = ", "
+                ), ".",
                 call. = FALSE
             )
         }
@@ -262,7 +330,9 @@ calc_pval <- function(x, mu, sigma, n) {
         only_r <- base::setdiff(base::colnames(r), base::colnames(pv))
         only_p <- base::setdiff(base::colnames(pv), base::colnames(r))
         stop(
-            where, ": the correlation and p-value matrices describe different genes",
+            where,
+            ": the correlation and p-value matrices describe different ",
+            "genes",
             if (base::length(only_r)) {
                 base::paste0(
                     "; only in the correlation matrix: ",
@@ -287,11 +357,13 @@ calc_pval <- function(x, mu, sigma, n) {
     pv <- pv[base::colnames(r), base::colnames(r), drop = FALSE]
 
     finite_r <- r[base::is.finite(r)]
-    if (base::length(finite_r) > 0 && (base::min(finite_r) < -1 || base::max(finite_r) > 1)) {
+    if (base::length(finite_r) > 0 &&
+        (base::min(finite_r) < -1 || base::max(finite_r) > 1)) {
         stop(where, ": correlation values must lie in [-1, 1].", call. = FALSE)
     }
     finite_p <- pv[base::is.finite(pv)]
-    if (base::length(finite_p) > 0 && (base::min(finite_p) < 0 || base::max(finite_p) > 1)) {
+    if (base::length(finite_p) > 0 &&
+        (base::min(finite_p) < 0 || base::max(finite_p) > 1)) {
         stop(where, ": p-values must lie in [0, 1].", call. = FALSE)
     }
 
@@ -300,19 +372,37 @@ calc_pval <- function(x, mu, sigma, n) {
 
 #' Calculate Pair-Wise Correlations
 #'
-#' The function calculates the pair-wise correlations for all genes in each dataset and performs multiple-testing correction.
-#'  Alternatively, previously calculated correlations and p-values can be imported. Pearson correlation coefficient may be weighted with Bayesian correlations.
+#' The function calculates the pair-wise correlations for all genes in each
+#' dataset and performs multiple-testing correction.
+#'  Alternatively, previously calculated correlations and p-values can be
+#'  imported. Pearson correlation coefficient may be weighted with Bayesian
+#'  correlations.
 #'  Correlations and p-values may be exported.
 #' @param dd2 Transposed gene expression matrix.
-#' @param padj A String. Defines the method to be used for p-value adjustment. Valid values are "none" (default) or values for "method" in stats::p.adjust.
-#' @param export A Boolean. If TRUE, correlation values and p-values will be exported.
-#'  This can save time if you plan on re-running the analysis since computing pari-wise correlations is a bottleneck of the analysis. Default is FALSE.
-#' @param import A list. Each slot represents a dataset and contains a vector of two file names, the first is the name of the correlation file of that dataset exported in previous runs.
-#'  The second is the name of the p-value file exported in a previous run. For details, see the information file found in the repository. Default is NULL.
-#' @param bayes Sanchez-Taltavull et al. (2016) suggest superiority of Bayesian correlation analysis to Pearson correlation in some cases.
-#'  Therefore, the Pearson correlation values can be weighted with Bayesian correlation values. To do so, set the "bayes"-parameter to TRUE. Default is FALSE, using only Pearson correlations.
-#' @param alpha A numeric value in `[0,1]`. Allows to adjust the strength of the Bayes weighting: For alpha = 0 the Pearson correlation values remain unaltered, for alpha = 1 the Pearson correlation value and the Bayesian correlation value contribute equally to the final correlation.
-#' @param prior An integer, either 2 or 3, using prior 2 or 3 for the Bayes weighting as described in "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016).
+#' @param padj A String. Defines the method to be used for p-value adjustment.
+#'   Valid values are "none" (default) or values for "method" in
+#'   stats::p.adjust.
+#' @param export A Boolean. If TRUE, correlation values and p-values will be
+#'   exported.
+#'  This can save time if you plan on re-running the analysis since computing
+#'  pari-wise correlations is a bottleneck of the analysis. Default is FALSE.
+#' @param import A list. Each slot represents a dataset and contains a vector of
+#'   two file names, the first is the name of the correlation file of that
+#'   dataset exported in previous runs.
+#'  The second is the name of the p-value file exported in a previous run. For
+#'  details, see the information file found in the repository. Default is NULL.
+#' @param bayes Sanchez-Taltavull et al. (2016) suggest superiority of Bayesian
+#'   correlation analysis to Pearson correlation in some cases.
+#'  Therefore, the Pearson correlation values can be weighted with Bayesian
+#'  correlation values. To do so, set the "bayes"-parameter to TRUE. Default is
+#'  FALSE, using only Pearson correlations.
+#' @param alpha A numeric value in `[0,1]`. Allows to adjust the strength of the
+#'   Bayes weighting: For alpha = 0 the Pearson correlation values remain
+#'   unaltered, for alpha = 1 the Pearson correlation value and the Bayesian
+#'   correlation value contribute equally to the final correlation.
+#' @param prior An integer, either 2 or 3, using prior 2 or 3 for the Bayes
+#'   weighting as described in "Bayesian correlation analysis for sequence count
+#'   data" by Sanchez-Taltavull et al. (2016).
 #' @param layer_set The layer specific settings for this layer.
 #' @param layer An Integer indicating the currently processed dataset.
 #' @param corr_backend Correlation backend: "auto" (fast cross-product path via
@@ -320,36 +410,44 @@ calc_pval <- function(x, mu, sigma, n) {
 #'   "rcorr" (always use `Hmisc::rcorr`). Default "auto".
 #' @noRd
 pwcorr <- function(
-  dd2,
-  layer_set,
-  bayes,
-  prior,
-  alpha,
-  padj,
-  export,
-  layer,
-  import,
-  corr_method,
-  corr_backend = "auto", hcobject
+    dd2,
+    layer_set,
+    bayes,
+    prior,
+    alpha,
+    padj,
+    export,
+    layer,
+    import,
+    corr_method,
+    corr_backend = "auto", hcobject
 ) {
     on.exit(base::rm(hcobject), add = TRUE)
     message("...calculating pairwise correlations...")
 
     if (!base::is.character(corr_method) || base::length(corr_method) != 1L ||
-        base::is.na(corr_method) || !corr_method %in% c("pearson", "spearman")) {
-        stop("Parameter 'corr_method' must be either 'pearson' or 'spearman'.", call. = FALSE)
+        base::is.na(corr_method) || !corr_method %in% c(
+        "pearson",
+        "spearman"
+    )) {
+        stop(
+            "Parameter 'corr_method' must be either 'pearson' or 'spearman'.",
+            call. = FALSE
+        )
     }
 
     output <- list()
 
-    # Import of pre-calculated correlation values and their p-values. One layer is
-    # treated exactly like several: the entry for this layer is either NA, which
-    # the documentation defines as "do not import", or the two file paths.
+    # Import of pre-calculated correlation values and their p-values. One layer
+    # is treated exactly like several: the entry for this layer is either NA,
+    # which the documentation defines as "do not import", or the two file paths.
     import_spec <- NULL
     if (!base::is.null(import) && base::length(import) > 0) {
         if (layer > base::length(import)) {
             stop(
-                "`import` has ", base::length(import), " entries but layer ", layer,
+                "`import` has ", base::length(
+                    import
+                ), " entries but layer ", layer,
                 " was requested. Provide one entry per layer.",
                 call. = FALSE
             )
@@ -362,28 +460,51 @@ pwcorr <- function(
 
     if (!base::is.null(import_spec)) {
         message("...importing correlation matrix from file...")
-        correlation_matrix <- .hc_read_correlation_import(import_spec, layer = layer)
+        correlation_matrix <- .hc_read_correlation_import(
+            import_spec,
+            layer = layer
+        )
     } else {
-        correlation_matrix <- .hc_fast_rcorr(base::as.matrix(dd2), type = corr_method, backend = corr_backend)
+        correlation_matrix <- .hc_fast_rcorr(
+            base::as.matrix(dd2),
+            type = corr_method,
+            backend = corr_backend
+        )
     }
 
-    # export correlations and p-values for future re-runs to avoid the bottleneck:
+    # export correlations and p-values for future re-runs to avoid the
+    # bottleneck:
     if (export) {
         utils::write.table(
             x = correlation_matrix[["r"]],
-            file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/correlation_matrix_", hcobject[["layers_names"]][layer], "_correlations.txt"),
+            file = base::paste0(
+                hcobject[["working_directory"]][["dir_output"]],
+                hcobject[["global_settings"]][["save_folder"]],
+                "/correlation_matrix_",
+                hcobject[["layers_names"]][layer],
+                "_correlations.txt"
+            ),
             quote = FALSE, row.names = FALSE, col.names = TRUE, dec = "."
         )
         utils::write.table(
             x = correlation_matrix[["P"]],
-            file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/correlation_matrix_", hcobject[["layers_names"]][layer], "_pvalues.txt"),
+            file = base::paste0(
+                hcobject[["working_directory"]][["dir_output"]],
+                hcobject[["global_settings"]][["save_folder"]],
+                "/correlation_matrix_",
+                hcobject[["layers_names"]][layer],
+                "_pvalues.txt"
+            ),
             quote = FALSE, row.names = FALSE, col.names = TRUE, dec = "."
         )
     }
 
     # Reshape the upper triangle without materialising a second full
     # `upper.tri()` matrix for the p-values.
-    ind <- base::which(base::upper.tri(correlation_matrix[["r"]], diag = FALSE), arr.ind = TRUE)
+    ind <- base::which(
+        base::upper.tri(correlation_matrix[["r"]], diag = FALSE),
+        arr.ind = TRUE
+    )
     gene_names <- base::colnames(correlation_matrix[["r"]])
     correlation_df <- base::data.frame(
         V1 = gene_names[ind[, 1L]],
@@ -395,18 +516,31 @@ pwcorr <- function(
 
     # Bayes weighting:
     if (bayes) {
-        correlation_df[["rval"]] <- bayes_weighting(dd2 = dd2, alpha = alpha, prior = prior, pearson_rval = correlation_df[["rval"]])
+        correlation_df[["rval"]] <- bayes_weighting(
+            dd2 = dd2,
+            alpha = alpha,
+            prior = prior,
+            pearson_rval = correlation_df[["rval"]]
+        )
     }
 
     # multiple testing correction:
     if (!padj == "none") {
-        message("...conducting multiple testing correction using method ", padj, "...")
-        correlation_df[["pval"]] <- stats::p.adjust(correlation_df[["pval"]], method = padj)
+        message(
+            "...conducting multiple testing correction using method ",
+            padj,
+            "..."
+        )
+        correlation_df[["pval"]] <- stats::p.adjust(
+            correlation_df[["pval"]],
+            method = padj
+        )
     }
 
 
-    # Retain finite, significant positive correlations. Undefined pairs can occur
-    # for constant genes and must not turn into all-NA rows during subsetting.
+    # Retain finite, significant positive correlations. Undefined pairs can
+    # occur for constant genes and must not turn into all-NA rows during
+    # subsetting.
     finite_pairs <- base::is.finite(correlation_df[["pval"]]) &
         base::is.finite(correlation_df[["rval"]])
     correlation_df_filt <- correlation_df[
@@ -416,11 +550,14 @@ pwcorr <- function(
 
 
     # range of cutoff min to max (correlation)
-    finite_correlations <- correlation_df[["rval"]][base::is.finite(correlation_df[["rval"]])]
+    finite_correlations <- correlation_df[["rval"]][base::is.finite(
+        correlation_df[["rval"]]
+    )]
     if (base::length(finite_correlations) == 0L) {
         stop(
             "No finite pairwise correlations could be calculated. ",
-            "Check whether at least two genes have non-constant expression profiles.",
+            "Check whether at least two genes have non-constant ",
+            "expression profiles.",
             call. = FALSE
         )
     }
@@ -430,7 +567,9 @@ pwcorr <- function(
     )
     range_cutoff <- base::round(range_cutoff, 3)
     if (base::length(range_cutoff) > layer_set[["range_cutoff_length"]]) {
-        range_cutoff <- range_cutoff[base::seq_len(layer_set[["range_cutoff_length"]])]
+        range_cutoff <- range_cutoff[base::seq_len(
+            layer_set[["range_cutoff_length"]]
+        )]
     } else {
         range_cutoff <- range_cutoff
     }
@@ -444,23 +583,34 @@ pwcorr <- function(
     return(output)
 }
 
-#' Function That Weights Given Pearson Correlation Coefficients With Bayes Correlation Values
+#' Function That Weights Given Pearson Correlation Coefficients With Bayes
+#' Correlation Values
 #'
 #' @param dd2 Transposed gene expression matrix.
-#' @param alpha A numeric value in `[0,1]`. Allows to adjust the strength of the Bayes weighting: For alpha = 0 the Pearson correlation values remain unaltered, for alpha = 1 the Pearson correlation value and the Bayesian correlation value contribute equally to the final correlation.
-#' @param prior An integer, either 2 or 3, using prior 2 or 3 for the Bayes weighting as described in "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016).
-#' @param pearson_rval A vector of Pearson Correlation Coefficients that are to be weighted.
+#' @param alpha A numeric value in `[0,1]`. Allows to adjust the strength of the
+#'   Bayes weighting: For alpha = 0 the Pearson correlation values remain
+#'   unaltered, for alpha = 1 the Pearson correlation value and the Bayesian
+#'   correlation value contribute equally to the final correlation.
+#' @param prior An integer, either 2 or 3, using prior 2 or 3 for the Bayes
+#'   weighting as described in "Bayesian correlation analysis for sequence count
+#'   data" by Sanchez-Taltavull et al. (2016).
+#' @param pearson_rval A vector of Pearson Correlation Coefficients that are to
+#'   be weighted.
 #' @noRd
-bayes_weighting <- function(dd2,
-                            alpha,
-                            prior,
-                            pearson_rval) {
-    # use prior 2 as described in "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016).
+bayes_weighting <- function(
+    dd2,
+    alpha,
+    prior,
+    pearson_rval
+) {
+    # use prior 2 as described in "Bayesian correlation analysis for sequence
+    # count data" by Sanchez-Taltavull et al. (2016).
     if (prior == 2) {
         message("---weighting pearson with bayes using prior: 2---")
         # bayes:
         corr_b <- Bayes_Corr_Prior2(X = base::t(dd2))
-        # use prior 3 as described in "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016).
+        # use prior 3 as described in "Bayesian correlation analysis for
+        # sequence count data" by Sanchez-Taltavull et al. (2016).
     } else {
         message("---weighting pearson with bayes using prior: 3---")
         # bayes:
@@ -478,9 +628,12 @@ bayes_weighting <- function(dd2,
     return(weighted_pearson)
 }
 
-#' Computing The Bayesian Correlations Assuming Second (Dirichlet-marginalized) Prior
+#' Computing The Bayesian Correlations Assuming Second (Dirichlet-marginalized)
+#' Prior
 #'
-#' This function has been taken from  "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016), https://doi.org/10.1371/journal.pone.0163595.s001
+#' This function has been taken from  "Bayesian correlation analysis for
+#' sequence count data" by Sanchez-Taltavull et al. (2016),
+#' https://doi.org/10.1371/journal.pone.0163595.s001
 #' @noRd
 Bayes_Corr_Prior2 <- function(X) {
     d <- base::dim(X)
@@ -490,9 +643,12 @@ Bayes_Corr_Prior2 <- function(X) {
     return(Bcorrvals)
 }
 
-#' Computing The Bayesian Correlations Assuming Third (zero count-motivated) Prior
+#' Computing The Bayesian Correlations Assuming Third (zero count-motivated)
+#' Prior
 #'
-#' This function has been taken from  "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016), https://doi.org/10.1371/journal.pone.0163595.s001
+#' This function has been taken from  "Bayesian correlation analysis for
+#' sequence count data" by Sanchez-Taltavull et al. (2016),
+#' https://doi.org/10.1371/journal.pone.0163595.s001
 #' @noRd
 Bayes_Corr_Prior3 <- function(X) {
     d <- base::dim(X)
@@ -505,24 +661,38 @@ Bayes_Corr_Prior3 <- function(X) {
 
 #' Function To Compute Bayesian Correlation Coefficients
 #'
-#' This function has been taken from  "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016), https://doi.org/10.1371/journal.pone.0163595.s001
+#' This function has been taken from  "Bayesian correlation analysis for
+#' sequence count data" by Sanchez-Taltavull et al. (2016),
+#' https://doi.org/10.1371/journal.pone.0163595.s001
 #' @noRd
 Bayes_Corr <- function(alpha0, beta0, X) {
     nrowsX <- base::nrow(X)
     k <- base::ncol(X)
     cs <- base::colSums(X)
-    alphas <- base::matrix(base::rep(alpha0, nrowsX), nrow = nrowsX, byrow = TRUE) + X
+    alphas <- base::matrix(
+        base::rep(alpha0, nrowsX),
+        nrow = nrowsX,
+        byrow = TRUE
+    ) + X
     betas <- base::matrix(base::rep(beta0, nrowsX), nrow = nrowsX, byrow = TRUE) + base::matrix(base::rep(cs, nrowsX), nrow = nrowsX, byrow = TRUE) - X
     alphasPLUSbetas <- alphas + betas
 
     # First BIG product term for covariance formula
-    Psi <- alphas / alphasPLUSbetas - base::matrix(base::rep(base::rowSums(alphas / alphasPLUSbetas) / k, k), ncol = k, byrow = FALSE)
+    Psi <- alphas / alphasPLUSbetas - base::matrix(
+        base::rep(base::rowSums(alphas / alphasPLUSbetas) / k, k),
+        ncol = k,
+        byrow = FALSE
+    )
 
     # Covariance matrix
     cov_mtrx <- Psi %*% base::t(Psi) / k
 
     # Variances (this is a column vector of length = nrowsX)
-    var_vec <- base::as.matrix((base::rowSums((alphas * betas) / ((alphasPLUSbetas^2) * (alphasPLUSbetas + 1))) + base::rowSums(Psi^2)) / k)
+    var_vec <- base::as.matrix(
+        (base::rowSums(
+            (alphas * betas) / ((alphasPLUSbetas^2) * (alphasPLUSbetas + 1))
+        ) + base::rowSums(Psi^2)) / k
+    )
 
     Bcorrvals <- cov_mtrx / base::sqrt(var_vec %*% base::t(var_vec))
     base::diag(Bcorrvals) <- 1

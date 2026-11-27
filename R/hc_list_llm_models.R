@@ -31,17 +31,20 @@
 #' }
 #' }
 #' @export
-hc_list_llm_models <- function(provider = "all",
-                               api_key = NULL,
-                               base_url = NULL,
-                               timeout_sec = 30) {
+hc_list_llm_models <- function(
+    provider = "all",
+    api_key = NULL,
+    base_url = NULL,
+    timeout_sec = 30
+) {
     providers <- base::tolower(base::as.character(provider))
     providers[providers == "chatgpt"] <- "openai"
     providers[providers == "anthropic"] <- "claude"
     providers[providers == "local"] <- "vllm"
     if (base::any(providers == "all")) {
         providers <- base::c("gemini", "claude", "openai")
-        if (!base::is.null(base_url) && base::nzchar(base::as.character(base_url[[1]]))) {
+        if (!base::is.null(base_url) &&
+            base::nzchar(base::as.character(base_url[[1]]))) {
             providers <- base::c(providers, "vllm")
         }
     }
@@ -62,10 +65,19 @@ hc_list_llm_models <- function(provider = "all",
         key_arg <- if (single) api_key else NULL
         df <- tryCatch(
             .hc_llm_fetch_models(
-                provider = p, api_key = key_arg, base_url = base_url, timeout_sec = timeout_sec
+                provider = p,
+                api_key = key_arg,
+                base_url = base_url,
+                timeout_sec = timeout_sec
             ),
             error = function(e) {
-                warning("Skipping `", p, "`: ", base::conditionMessage(e), call. = FALSE)
+                warning(
+                    "Skipping `",
+                    p,
+                    "`: ",
+                    base::conditionMessage(e),
+                    call. = FALSE
+                )
                 NULL
             }
         )
@@ -84,10 +96,17 @@ hc_list_llm_models <- function(provider = "all",
     }
 
     out <- base::do.call(base::rbind, results)
-    out <- out[base::order(out$provider, base::tolower(out$model)), , drop = FALSE]
+    out <- out[base::order(
+        out$provider,
+        base::tolower(out$model)
+    ), , drop = FALSE]
     base::rownames(out) <- NULL
     base::message(
-        "Found ", base::nrow(out), " model(s) across ", base::length(results), " provider(s)."
+        "Found ",
+        base::nrow(out),
+        " model(s) across ",
+        base::length(results),
+        " provider(s)."
     )
     out
 }
@@ -117,7 +136,11 @@ hc_list_llm_models <- function(provider = "all",
 
 #' GET a URL and parse the JSON body, raising informative errors on failure.
 #' @noRd
-.hc_llm_http_get_json <- function(url, headers = base::character(0), timeout_sec = 30) {
+.hc_llm_http_get_json <- function(
+    url,
+    headers = base::character(0),
+    timeout_sec = 30
+) {
     if (!base::requireNamespace("httr", quietly = TRUE)) {
         stop("Package `httr` is required to list models.")
     }
@@ -128,7 +151,11 @@ hc_list_llm_models <- function(provider = "all",
     )
     txt <- httr::content(resp, as = "text", encoding = "UTF-8")
     if (httr::http_error(resp)) {
-        detail <- base::substr(base::gsub("\\s+", " ", base::as.character(txt)), 1, 300)
+        detail <- base::substr(
+            base::gsub("\\s+", " ", base::as.character(txt)),
+            1,
+            300
+        )
         stop(
             "HTTP ", httr::status_code(resp),
             if (base::nzchar(detail)) " - " else "", detail
@@ -159,8 +186,22 @@ hc_list_llm_models <- function(provider = "all",
         }
         return(.hc_llm_models_df(
             provider = "gemini",
-            model = base::vapply(models, function(m) base::sub("^models/", "", .hc_llm_models_default(m$name)), base::character(1)),
-            info = base::vapply(models, function(m) .hc_llm_models_default(m$displayName), base::character(1))
+            model = base::vapply(
+                models,
+                function(m) {
+                    base::sub(
+                        "^models/",
+                        "",
+                        .hc_llm_models_default(m$name)
+                    )
+                },
+                base::character(1)
+            ),
+            info = base::vapply(
+                models,
+                function(m) .hc_llm_models_default(m$displayName),
+                base::character(1)
+            )
         ))
     }
 
@@ -177,8 +218,16 @@ hc_list_llm_models <- function(provider = "all",
         }
         return(.hc_llm_models_df(
             provider = "openai",
-            model = base::vapply(data, function(m) .hc_llm_models_default(m$id), base::character(1)),
-            info = base::vapply(data, function(m) .hc_llm_models_default(m$owned_by), base::character(1))
+            model = base::vapply(
+                data,
+                function(m) .hc_llm_models_default(m$id),
+                base::character(1)
+            ),
+            info = base::vapply(
+                data,
+                function(m) .hc_llm_models_default(m$owned_by),
+                base::character(1)
+            )
         ))
     }
 
@@ -186,7 +235,10 @@ hc_list_llm_models <- function(provider = "all",
         key <- .hc_llm_resolve_api_key(api_key = api_key, llm = "claude")
         js <- .hc_llm_http_get_json(
             url = "https://api.anthropic.com/v1/models?limit=100",
-            headers = base::c(`x-api-key` = key, `anthropic-version` = "2023-06-01"),
+            headers = base::c(
+                `x-api-key` = key,
+                `anthropic-version` = "2023-06-01"
+            ),
             timeout_sec = timeout_sec
         )
         data <- if (base::is.null(js$data)) base::list() else js$data
@@ -195,13 +247,24 @@ hc_list_llm_models <- function(provider = "all",
         }
         return(.hc_llm_models_df(
             provider = "claude",
-            model = base::vapply(data, function(m) .hc_llm_models_default(m$id), base::character(1)),
-            info = base::vapply(data, function(m) .hc_llm_models_default(m$display_name), base::character(1))
+            model = base::vapply(
+                data,
+                function(m) .hc_llm_models_default(m$id),
+                base::character(1)
+            ),
+            info = base::vapply(
+                data,
+                function(m) .hc_llm_models_default(m$display_name),
+                base::character(1)
+            )
         ))
     }
 
     if (provider == "vllm") {
-        burl <- .hc_llm_resolve_vllm_base_url(vllm_base_url = base_url, llm = "vllm")
+        burl <- .hc_llm_resolve_vllm_base_url(
+            vllm_base_url = base_url,
+            llm = "vllm"
+        )
         key <- .hc_llm_resolve_api_key(api_key = api_key, llm = "vllm")
         js <- .hc_llm_http_get_json(
             url = base::paste0(burl, "/models"),
@@ -214,8 +277,16 @@ hc_list_llm_models <- function(provider = "all",
         }
         return(.hc_llm_models_df(
             provider = "vllm",
-            model = base::vapply(data, function(m) .hc_llm_models_default(m$id), base::character(1)),
-            info = base::vapply(data, function(m) .hc_llm_models_default(m$owned_by), base::character(1))
+            model = base::vapply(
+                data,
+                function(m) .hc_llm_models_default(m$id),
+                base::character(1)
+            ),
+            info = base::vapply(
+                data,
+                function(m) .hc_llm_models_default(m$owned_by),
+                base::character(1)
+            )
         ))
     }
 

@@ -52,7 +52,10 @@
 
     unmatched <- base::is.na(map)
     if (base::any(unmatched)) {
-        map[unmatched] <- base::paste0("unmatched_", base::names(map)[unmatched])
+        map[unmatched] <- base::paste0(
+            "unmatched_",
+            base::names(map)[unmatched]
+        )
     }
 
     base::unname(map[x])
@@ -64,8 +67,10 @@
 #' a 1-based `membership` vector named by vertex, so it can be used the same way
 #' as the return value of the `igraph::cluster_*` functions.
 #' @noRd
-.hc_leiden_membership <- function(g, num_it, resolution, partition_type,
-                                  seed = 168575L) {
+.hc_leiden_membership <- function(
+    g, num_it, resolution, partition_type,
+    seed = 168575L
+) {
     tmp.partition <- leidenbase::leiden_find_partition(
         igraph = g,
         partition_type = partition_type,
@@ -113,10 +118,10 @@ leiden_clustering <- function(g, num_it, resolution, partition_type, hcobject) {
         partition_type = partition_type
     )
 
-    # extract found clusters and the genes belonging to them.
-    # NB: `.hc_leiden_membership()` returns gapless 1-based ids. The previous code
-    # added 1 on top of the already 1-based factor codes, so module ids started at
-    # 2 and the first palette colour (coral) was never used.
+    # extract found clusters and the genes belonging to them. NB:
+    # `.hc_leiden_membership()` returns gapless 1-based ids. The previous code
+    # added 1 on top of the already 1-based factor codes, so module ids started
+    # at 2 and the first palette colour (coral) was never used.
     clusters_df <- base::data.frame(
         cluster = base::as.integer(partition$membership),
         gene = partition$names,
@@ -124,22 +129,32 @@ leiden_clustering <- function(g, num_it, resolution, partition_type, hcobject) {
     )
 
     # get gene counts per cluster:
-    cluster_frequencies <- base::table(clusters_df$cluster) %>% base::as.data.frame()
+    cluster_frequencies <- base::table(
+        clusters_df$cluster
+    ) %>% base::as.data.frame()
 
     # detect clusters large enough to be kept:
-    clusters_to_keep <- dplyr::filter(cluster_frequencies, Freq >= hcobject[["global_settings"]][["min_nodes_number_for_cluster"]]) %>%
+    clusters_to_keep <- dplyr::filter(
+        cluster_frequencies,
+        Freq >= hcobject[["global_settings"]][["min_nodes_number_for_cluster"]]
+    ) %>%
         dplyr::pull(., "Var1")
 
     # define white clusters (those that are too small to be kept):
-    clusters_df_white <- dplyr::filter(clusters_df, !cluster %in% clusters_to_keep)
+    clusters_df_white <- dplyr::filter(
+        clusters_df,
+        !cluster %in% clusters_to_keep
+    )
 
     # remove white clusters:
     clusters_df <- dplyr::filter(clusters_df, cluster %in% clusters_to_keep)
 
-    # inform how many clusters and accordingly how many genes were lost due to insufficient cluster size:
+    # inform how many clusters and accordingly how many genes were lost due to
+    # insufficient cluster size:
     message(
         base::length(base::unique(clusters_df_white$cluster)),
-        " cluster/s was/were smaller than the set minimum cluster size and therefore discarded.",
+        " cluster/s was/were smaller than the set minimum cluster ",
+        "size and therefore discarded.",
         " This removes ",
         base::nrow(clusters_df_white),
         " genes."
@@ -163,7 +178,9 @@ leiden_clustering <- function(g, num_it, resolution, partition_type, hcobject) {
         # cluster color:
         col_color <- color.cluster[x]
         # order of conditions for following GFC values:
-        col_conditions <- .hc_gfc_condition_names(hcobject[["integrated_output"]][["GFC_all_layers"]]) %>%
+        col_conditions <- .hc_gfc_condition_names(
+            hcobject[["integrated_output"]][["GFC_all_layers"]]
+        ) %>%
             base::paste0(., collapse = "#")
         # mean GFCs of the cluster genes per sample group:
         col_grp_means <- .hc_gfc_colmeans_for_genes(
@@ -190,27 +207,29 @@ leiden_clustering <- function(g, num_it, resolution, partition_type, hcobject) {
 
 #' Internal Function Used In cluster_calculation()
 #' @noRd
-cluster_calculation_internal <- function(graph_obj,
-                                         algo,
-                                         case,
-                                         resolution,
-                                         partition_type = "RBConfigurationVertexPartition",
-                                         it = 2L,
-                                         seed_offset = 0L) {
-    # `it` used to default to the free variable `no_of_iterations`, which does not
-    # exist in the package namespace. The default is only forced in the Leiden
-    # branch, so `cluster_algo = "auto"` ran five algorithms and then died with
-    # "object 'no_of_iterations' not found" on cluster_leiden.
+cluster_calculation_internal <- function(
+    graph_obj,
+    algo,
+    case,
+    resolution,
+    partition_type = "RBConfigurationVertexPartition",
+    it = 2L,
+    seed_offset = 0L
+) {
+    # `it` used to default to the free variable `no_of_iterations`, which does
+    # not exist in the package namespace. The default is only forced in the
+    # Leiden branch, so `cluster_algo = "auto"` ran five algorithms and then
+    # died with "object 'no_of_iterations' not found" on cluster_leiden.
     if (algo == "cluster_leiden") {
         # leiden_clustering() returns the finished module *table*, which has no
         # $membership -- modularity() and case = "best" both need a membership
         # vector, so derive one here instead.
         #
         # `seed_offset` makes replicate runs differ. The caller used to vary the
-        # *number of Leiden iterations* per replicate instead, which produced runs
-        # under systematically different algorithm settings rather than repeats of
-        # the same one. Varying the seed keeps replicates comparable and the whole
-        # thing reproducible.
+        # *number of Leiden iterations* per replicate instead, which produced
+        # runs under systematically different algorithm settings rather than
+        # repeats of the same one. Varying the seed keeps replicates comparable
+        # and the whole thing reproducible.
         cfg <- .hc_leiden_membership(
             g = graph_obj, num_it = it, resolution = resolution,
             partition_type = partition_type,
@@ -228,7 +247,8 @@ cluster_calculation_internal <- function(graph_obj,
         stringsAsFactors = FALSE
     )
 
-    # making switch so that in the end when only the best algorithm is to be used then the same function can be used
+    # making switch so that in the end when only the best algorithm is to be
+    # used then the same function can be used
     output <- base::switch(case,
         best = cfg$membership,
         test = mod_df,
@@ -264,12 +284,23 @@ run_all_cluster_algos <- function(hcobject) {
 
     current_algo <- NULL
 
-    for (c in base::unique(hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]]$color)) {
-        genes <- dplyr::filter(hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]], color == c) %>%
+    for (c in base::unique(
+        hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]]$color
+    )) {
+        genes <- dplyr::filter(
+            hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]],
+            color == c
+        ) %>%
             dplyr::pull(., "gene_n") %>%
             base::strsplit(., split = ",") %>%
             base::unlist(.)
-        current_algo <- base::rbind(current_algo, base::data.frame(gene = genes, cluster = base::rep(c, base::length(genes))))
+        current_algo <- base::rbind(
+            current_algo,
+            base::data.frame(
+                gene = genes,
+                cluster = base::rep(c, base::length(genes))
+            )
+        )
     }
 
     current_algo$cluster <- base::as.factor(current_algo$cluster)
@@ -281,11 +312,17 @@ run_all_cluster_algos <- function(hcobject) {
             {
                 if (a == "cluster_leiden") {
                     partition <- leidenAlg::leiden.community(graph = network)
-                    partition_df <- base::data.frame(gene = partition$names, cluster = base::as.numeric(partition$membership))
+                    partition_df <- base::data.frame(
+                        gene = partition$names,
+                        cluster = base::as.numeric(partition$membership)
+                    )
                     partition_df$cluster <- partition_df$cluster + 1
                 } else {
                     cfg <- base::getExportedValue("igraph", a)(network)
-                    partition_df <- base::data.frame(gene = igraph::get.vertex.attribute(network)$name, cluster = cfg$membership)
+                    partition_df <- base::data.frame(
+                        gene = igraph::get.vertex.attribute(network)$name,
+                        cluster = cfg$membership
+                    )
                 }
                 partition_df
             },
@@ -319,7 +356,11 @@ run_all_cluster_algos <- function(hcobject) {
         output[[a]] <- partition_df
     }
     if (base::length(output) <= 1) {
-        warning("No alternative clustering algorithm completed in `run_all_cluster_algos()`.", call. = FALSE)
+        warning(
+            "No alternative clustering algorithm completed in ",
+            "`run_all_cluster_algos()`.",
+            call. = FALSE
+        )
     }
     return(output)
 }

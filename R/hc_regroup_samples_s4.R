@@ -2,13 +2,15 @@
 #'
 #' Builds a module-by-sample fold-change matrix for one or more layers, clusters
 #' samples hierarchically, and cuts each dendrogram into `k` groups. By default,
-#' this is a non-destructive preview: the input object, its variable of interest,
+#' this is a non-destructive preview: the input object, its variable of
+#' interest,
 #' module assignments, and annotation files are not changed.
 #'
 #' Fold changes are calculated for every gene in every sample relative to either
 #' that gene's mean across the layer or its mean in the configured control
 #' samples. Gene-level values are then averaged within the current modules. This
-#' follows the signed-ratio convention used by hCoCena: two-fold down is `-2`, no
+#' follows the signed-ratio convention used by hCoCena: two-fold down is `-2`,
+#' no
 #' change is `1`, and two-fold up is `2`.
 #'
 #' @param hc A `HCoCenaExperiment` with clustered modules.
@@ -60,18 +62,20 @@
 #' hc <- applied$hc
 #'
 #' @export
-hc_regroup_samples <- function(hc,
-                               layer = "all",
-                               modules = "all",
-                               k = 2,
-                               reference = c("mean", "control"),
-                               method = "complete",
-                               distance = "euclidean",
-                               group_col = "hc_regroup",
-                               apply = FALSE,
-                               overwrite = FALSE,
-                               show_values = FALSE,
-                               silent = !base::interactive()) {
+hc_regroup_samples <- function(
+    hc,
+    layer = "all",
+    modules = "all",
+    k = 2,
+    reference = c("mean", "control"),
+    method = "complete",
+    distance = "euclidean",
+    group_col = "hc_regroup",
+    apply = FALSE,
+    overwrite = FALSE,
+    show_values = FALSE,
+    silent = !base::interactive()
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -92,7 +96,11 @@ hc_regroup_samples <- function(hc,
         "median", "centroid"
     )
     if (!(method %in% valid_methods)) {
-        stop("Unknown `method`: ", method, ". See `stats::hclust()` for supported methods.")
+        stop(
+            "Unknown `method`: ",
+            method,
+            ". See `stats::hclust()` for supported methods."
+        )
     }
     valid_distances <- c(
         "euclidean", "maximum", "manhattan", "canberra", "binary", "minkowski",
@@ -100,12 +108,21 @@ hc_regroup_samples <- function(hc,
     )
     if (!(distance %in% valid_distances)) {
         stop(
-            "Unknown `distance`: ", distance, ". Use a `stats::dist()` method or `correlation`."
+            "Unknown `distance`: ",
+            distance,
+            ". Use a `stats::dist()` method or `correlation`."
         )
     }
 
-    target_layers <- .hc_longitudinal_step1_target_layers(hc = hc, layer = layer)
-    k_by_layer <- .hc_regroup_k_by_layer(hc = hc, k = k, layer_ids = target_layers)
+    target_layers <- .hc_longitudinal_step1_target_layers(
+        hc = hc,
+        layer = layer
+    )
+    k_by_layer <- .hc_regroup_k_by_layer(
+        hc = hc,
+        k = k,
+        layer_ids = target_layers
+    )
     cluster_calc <- .hc_heatmap_view_cluster_calc(hc)
     module_info <- .hc_regroup_resolve_modules(
         modules = modules,
@@ -126,13 +143,17 @@ hc_regroup_samples <- function(hc,
         conflicts <- base::vapply(
             target_layers,
             function(layer_id) {
-                group_col %in% base::colnames(SummarizedExperiment::colData(exps[[layer_id]]))
+                group_col %in% base::colnames(
+                    SummarizedExperiment::colData(exps[[layer_id]])
+                )
             },
             FUN.VALUE = base::logical(1)
         )
         if (base::any(conflicts)) {
             stop(
-                "Annotation column `", group_col, "` already exists in layer(s): ",
+                "Annotation column `",
+                group_col,
+                "` already exists in layer(s): ",
                 base::paste(target_layers[conflicts], collapse = ", "),
                 ". Use another `group_col` or set `overwrite = TRUE`."
             )
@@ -174,7 +195,12 @@ hc_regroup_samples <- function(hc,
             assignments <- results[[layer_id]]$clusters
             idx <- base::match(base::rownames(anno), assignments$sample)
             if (base::any(base::is.na(idx))) {
-                stop("Internal sample alignment failed while applying regrouping to layer `", layer_id, "`.")
+                stop(
+                    "Internal sample alignment failed while applying regrouping ",
+                    "to layer `",
+                    layer_id,
+                    "`."
+                )
             }
             anno[[group_col]] <- base::as.character(assignments$group[idx])
             SummarizedExperiment::colData(se) <- anno
@@ -255,14 +281,22 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
     }
 
     use_all <- base::is.character(layer) && base::length(layer) == 1 &&
-        !base::is.na(layer) && identical(base::tolower(base::trimws(layer)), "all")
+        !base::is.na(layer) && identical(
+        base::tolower(base::trimws(layer)),
+        "all"
+    )
     if (use_all) {
         selected <- plot_names
     } else if (base::is.numeric(layer)) {
         if (base::any(!base::is.finite(layer)) ||
             base::any(base::abs(layer - base::round(layer)) > 1e-8) ||
-            base::any(layer < 1) || base::any(layer > base::length(plot_names))) {
-            stop("Numeric `layer` indices are outside the available regrouping plots.")
+            base::any(layer < 1) || base::any(
+            layer > base::length(plot_names)
+        )) {
+            stop(
+                "Numeric `layer` indices are outside the available ",
+                "regrouping plots."
+            )
         }
         selected <- plot_names[base::as.integer(base::round(layer))]
     } else {
@@ -270,8 +304,14 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
         unknown <- base::setdiff(selected, plot_names)
         if (base::length(unknown) > 0) {
             stop(
-                "Unknown regrouping plot layer(s): ", base::paste(unknown, collapse = ", "),
-                ". Available layers: ", base::paste(plot_names, collapse = ", "), "."
+                "Unknown regrouping plot layer(s): ", base::paste(
+                    unknown,
+                    collapse = ", "
+                ),
+                ". Available layers: ", base::paste(
+                    plot_names,
+                    collapse = ", "
+                ), "."
             )
         }
     }
@@ -308,7 +348,9 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
 }
 
 .hc_regroup_k_by_layer <- function(hc, k, layer_ids) {
-    if (!base::is.numeric(k) || base::length(k) == 0 || base::any(!base::is.finite(k)) ||
+    if (!base::is.numeric(k) ||
+        base::length(k) == 0 ||
+        base::any(!base::is.finite(k)) ||
         base::any(base::abs(k - base::round(k)) > 1e-8) || base::any(k < 1)) {
         stop("`k` must contain positive finite integers.")
     }
@@ -320,17 +362,26 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
         base::names(out) <- layer_ids
         return(out)
     }
-    if (!base::is.null(original_names) && base::all(base::nzchar(original_names))) {
+    if (!base::is.null(original_names) &&
+        base::all(base::nzchar(original_names))) {
         layer_labels <- base::vapply(
             layer_ids,
-            function(layer_id) .hc_longitudinal_layer_label(hc = hc, layer_id = layer_id),
+            function(layer_id) {
+                .hc_longitudinal_layer_label(
+                    hc = hc,
+                    layer_id = layer_id
+                )
+            },
             FUN.VALUE = base::character(1)
         )
         idx <- base::match(layer_ids, original_names)
         missing <- base::is.na(idx)
         idx[missing] <- base::match(layer_labels[missing], original_names)
         if (base::any(base::is.na(idx))) {
-            stop("Named `k` values must cover every selected layer id or layer name.")
+            stop(
+                "Named `k` values must cover every selected layer id or ",
+                "layer name."
+            )
         }
         out <- k[idx]
         base::names(out) <- layer_ids
@@ -344,12 +395,16 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
 }
 
 .hc_regroup_resolve_modules <- function(modules, cluster_calc) {
-    cluster_info <- tryCatch(cluster_calc[["cluster_information"]], error = function(e) NULL)
+    cluster_info <- tryCatch(
+        cluster_calc[["cluster_information"]],
+        error = function(e) NULL
+    )
     if (base::is.null(cluster_info) || !base::is.data.frame(cluster_info) ||
         base::nrow(cluster_info) == 0 ||
         !base::all(c("color", "gene_n") %in% base::colnames(cluster_info))) {
         stop(
-            "Current module information is missing. Run `hc_cluster_calculation()` before sample regrouping."
+            "Current module information is missing. Run ",
+            "`hc_cluster_calculation()` before sample regrouping."
         )
     }
     cluster_info <- base::as.data.frame(cluster_info, stringsAsFactors = FALSE)
@@ -367,12 +422,20 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
         stop("No included modules are available for sample regrouping.")
     }
 
-    module_prefix <- tryCatch(base::as.character(cluster_calc[["module_prefix"]]), error = function(e) "M")
-    if (base::length(module_prefix) != 1 || base::is.na(module_prefix) || !base::nzchar(module_prefix)) {
+    module_prefix <- tryCatch(
+        base::as.character(cluster_calc[["module_prefix"]]),
+        error = function(e) "M"
+    )
+    if (base::length(module_prefix) != 1 ||
+        base::is.na(module_prefix) ||
+        !base::nzchar(module_prefix)) {
         module_prefix <- "M"
     }
     label_map <- .hc_normalize_module_label_map_for_split(
-        module_label_map = tryCatch(cluster_calc[["module_label_map"]], error = function(e) NULL),
+        module_label_map = tryCatch(
+            cluster_calc[["module_label_map"]],
+            error = function(e) NULL
+        ),
         available_colors = available_colors,
         module_prefix = module_prefix
     )
@@ -382,7 +445,10 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
     )
 
     use_all <- base::is.character(modules) && base::length(modules) == 1 &&
-        !base::is.na(modules) && identical(base::tolower(base::trimws(modules)), "all")
+        !base::is.na(modules) && identical(
+        base::tolower(base::trimws(modules)),
+        "all"
+    )
     if (use_all) {
         target_colors <- module_order
         target_labels <- base::as.character(label_map[target_colors])
@@ -405,18 +471,20 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
     )
 }
 
-.hc_regroup_one_layer <- function(hc,
-                                  layer_id,
-                                  se,
-                                  module_info,
-                                  k,
-                                  reference,
-                                  method,
-                                  distance,
-                                  group_col,
-                                  gfc_colors,
-                                  gfc_limits,
-                                  show_values) {
+.hc_regroup_one_layer <- function(
+    hc,
+    layer_id,
+    se,
+    module_info,
+    k,
+    reference,
+    method,
+    distance,
+    group_col,
+    gfc_colors,
+    gfc_limits,
+    show_values
+) {
     assay_names <- SummarizedExperiment::assayNames(se)
     if (base::length(assay_names) == 0) {
         stop("Layer `", layer_id, "` contains no expression assay.")
@@ -425,14 +493,27 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
     expression <- SummarizedExperiment::assay(se, assay_name)
     expression <- base::as.matrix(expression)
     base::storage.mode(expression) <- "double"
-    if (base::is.null(base::rownames(expression)) || base::is.null(base::colnames(expression))) {
-        stop("Layer `", layer_id, "` expression data must have gene and sample names.")
+    if (base::is.null(base::rownames(expression)) ||
+        base::is.null(base::colnames(expression))) {
+        stop(
+            "Layer `",
+            layer_id,
+            "` expression data must have gene and sample names."
+        )
     }
     if (base::ncol(expression) < 2) {
-        stop("Layer `", layer_id, "` needs at least two samples for hierarchical clustering.")
+        stop(
+            "Layer `",
+            layer_id,
+            "` needs at least two samples for hierarchical clustering."
+        )
     }
     if (k > base::ncol(expression)) {
-        stop("`k` for layer `", layer_id, "` cannot exceed its number of samples.")
+        stop(
+            "`k` for layer `",
+            layer_id,
+            "` cannot exceed its number of samples."
+        )
     }
     if (base::any(!base::is.finite(expression))) {
         stop("Layer `", layer_id, "` contains non-finite expression values.")
@@ -440,17 +521,24 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
 
     data_in_log <- .hc_regroup_global_value(hc, "data_in_log", FALSE)
     data_in_log <- base::isTRUE(data_in_log) ||
-        base::tolower(base::as.character(data_in_log[[1]])) %in% c("true", "t", "1", "yes")
+        base::tolower(
+            base::as.character(data_in_log[[1]])
+        ) %in% c("true", "t", "1", "yes")
     if (base::isTRUE(data_in_log)) {
         expression <- 2^expression
     }
     if (base::any(!base::is.finite(expression))) {
-        stop("Layer `", layer_id, "` could not be converted from log2 expression safely.")
+        stop(
+            "Layer `",
+            layer_id,
+            "` could not be converted from log2 expression safely."
+        )
     }
     if (base::any(expression < 0)) {
         stop(
             "Layer `", layer_id, "` contains negative expression values. ",
-            "Set `data_in_log = TRUE` for log2 expression before calculating fold changes."
+            "Set `data_in_log = TRUE` for log2 expression before ",
+            "calculating fold changes."
         )
     }
 
@@ -473,7 +561,11 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
     )
     sample_gfc <- aggregated$matrix
     if (base::any(!base::is.finite(sample_gfc))) {
-        stop("Non-finite module fold changes remained in layer `", layer_id, "`.")
+        stop(
+            "Non-finite module fold changes remained in layer `",
+            layer_id,
+            "`."
+        )
     }
 
     sample_distance <- .hc_regroup_sample_distance(
@@ -484,8 +576,13 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
     tree <- stats::hclust(sample_distance, method = method)
     raw_clusters <- stats::cutree(tree, k = k)
     cluster_levels <- base::unique(base::as.character(raw_clusters[tree$order]))
-    cluster_map <- stats::setNames(base::seq_along(cluster_levels), cluster_levels)
-    cluster_number <- base::as.integer(cluster_map[base::as.character(raw_clusters)])
+    cluster_map <- stats::setNames(
+        base::seq_along(cluster_levels),
+        cluster_levels
+    )
+    cluster_number <- base::as.integer(
+        cluster_map[base::as.character(raw_clusters)]
+    )
     base::names(cluster_number) <- base::names(raw_clusters)
 
     layer_label <- .hc_longitudinal_layer_label(hc = hc, layer_id = layer_id)
@@ -499,17 +596,31 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
         row.names = NULL
     )
 
-    anno <- base::as.data.frame(SummarizedExperiment::colData(se), stringsAsFactors = FALSE)
+    anno <- base::as.data.frame(
+        SummarizedExperiment::colData(se),
+        stringsAsFactors = FALSE
+    )
     anno <- anno[base::colnames(sample_gfc), , drop = FALSE]
-    voi <- base::as.character(.hc_regroup_global_value(hc, "voi", NA_character_))
+    voi <- base::as.character(
+        .hc_regroup_global_value(hc, "voi", NA_character_)
+    )
     annotation_col <- base::data.frame(row.names = base::colnames(sample_gfc))
-    if (base::length(voi) == 1 && !base::is.na(voi) && base::nzchar(voi) && voi %in% base::colnames(anno)) {
+    if (base::length(voi) == 1 &&
+        !base::is.na(voi) &&
+        base::nzchar(voi) &&
+        voi %in% base::colnames(anno)) {
         annotation_col[[voi]] <- base::as.character(anno[[voi]])
     }
-    annotation_col[[group_col]] <- groups[base::match(base::rownames(annotation_col), clusters$sample)]
+    annotation_col[[group_col]] <- groups[base::match(
+        base::rownames(annotation_col),
+        clusters$sample
+    )]
 
     module_table <- aggregated$module_table
-    module_factor <- base::factor(module_table$label, levels = module_table$label)
+    module_factor <- base::factor(
+        module_table$label,
+        levels = module_table$label
+    )
     annotation_row <- base::data.frame(
         Module = module_factor,
         row.names = base::rownames(sample_gfc),
@@ -519,8 +630,19 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
         Module = stats::setNames(module_table$color, module_table$label)
     )
     palette <- grDevices::colorRampPalette(gfc_colors)(100)
-    breaks <- base::seq(gfc_limits[[1]], gfc_limits[[2]], length.out = base::length(palette) + 1L)
-    display_numbers <- if (base::isTRUE(show_values)) base::round(sample_gfc, 2) else FALSE
+    breaks <- base::seq(
+        gfc_limits[[1]],
+        gfc_limits[[2]],
+        length.out = base::length(palette) + 1L
+    )
+    display_numbers <- if (base::isTRUE(show_values)) {
+        base::round(
+            sample_gfc,
+            2
+        )
+    } else {
+        FALSE
+    }
 
     heatmap <- pheatmap::pheatmap(
         mat = sample_gfc,
@@ -560,28 +682,46 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
         return(default)
     }
     value <- global[[name]][[1]]
-    if (base::is.null(value) || base::length(value) == 0 || base::is.na(value)) {
+    if (base::is.null(value) ||
+        base::length(value) == 0 ||
+        base::is.na(value)) {
         return(default)
     }
     value
 }
 
-.hc_regroup_reference_values <- function(hc, se, expression, reference, layer_id) {
+.hc_regroup_reference_values <- function(
+    hc,
+    se,
+    expression,
+    reference,
+    layer_id
+) {
     if (identical(reference, "mean")) {
         return(base::rowMeans(expression))
     }
 
-    control <- base::as.character(.hc_regroup_global_value(hc, "control", NA_character_))
-    voi <- base::as.character(.hc_regroup_global_value(hc, "voi", NA_character_))
-    if (base::length(control) != 1 || base::is.na(control) || !base::nzchar(control) ||
+    control <- base::as.character(
+        .hc_regroup_global_value(hc, "control", NA_character_)
+    )
+    voi <- base::as.character(
+        .hc_regroup_global_value(hc, "voi", NA_character_)
+    )
+    if (base::length(control) != 1 ||
+        base::is.na(control) ||
+        !base::nzchar(control) ||
         identical(base::tolower(control), "none")) {
         stop("`reference = \"control\"` requires a configured control label.")
     }
-    anno <- base::as.data.frame(SummarizedExperiment::colData(se), stringsAsFactors = FALSE)
+    anno <- base::as.data.frame(
+        SummarizedExperiment::colData(se),
+        stringsAsFactors = FALSE
+    )
     if (base::length(voi) != 1 || base::is.na(voi) || !base::nzchar(voi) ||
         !(voi %in% base::colnames(anno))) {
         stop(
-            "`reference = \"control\"` requires the configured VOI column in layer `",
+            "`reference = \"control\"` requires the configured VOI ",
+            "column in layer `",
             layer_id, "`."
         )
     }
@@ -594,14 +734,20 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
     control_samples[base::is.na(control_samples)] <- FALSE
     if (!base::any(control_samples)) {
         stop(
-            "No samples matching control label `", control, "` were found in layer `",
+            "No samples matching control label `",
+            control,
+            "` were found in layer `",
             layer_id, "`."
         )
     }
     base::rowMeans(expression[, control_samples, drop = FALSE])
 }
 
-.hc_regroup_signed_fold_change <- function(expression, reference_values, limits) {
+.hc_regroup_signed_fold_change <- function(
+    expression,
+    reference_values,
+    limits
+) {
     ratios <- base::sweep(expression, 1, reference_values, "/")
     out <- ratios
     down <- base::is.finite(ratios) & ratios < 1
@@ -622,7 +768,10 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
     for (i in base::seq_along(module_info$colors)) {
         color <- module_info$colors[[i]]
         label <- module_info$labels[[i]]
-        genes <- base::intersect(base::as.character(module_info$genes[[color]]), base::rownames(gene_fc))
+        genes <- base::intersect(
+            base::as.character(module_info$genes[[color]]),
+            base::rownames(gene_fc)
+        )
         if (base::length(genes) == 0) {
             warning(
                 "Skipping module `", label, "` in layer `", layer_id,
@@ -631,7 +780,9 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
             )
             next
         }
-        rows[[base::length(rows) + 1L]] <- base::colMeans(gene_fc[genes, , drop = FALSE])
+        rows[[base::length(rows) + 1L]] <- base::colMeans(
+            gene_fc[genes, , drop = FALSE]
+        )
         table_rows[[base::length(table_rows) + 1L]] <- base::data.frame(
             label = label,
             color = color,
@@ -640,11 +791,17 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
         )
     }
     if (base::length(rows) == 0) {
-        stop("No module genes overlap the expression matrix in layer `", layer_id, "`.")
+        stop(
+            "No module genes overlap the expression matrix in layer `",
+            layer_id,
+            "`."
+        )
     }
     mat <- base::do.call(base::rbind, rows)
     module_table <- base::do.call(base::rbind, table_rows)
-    base::rownames(mat) <- base::make.unique(base::as.character(module_table$label))
+    base::rownames(mat) <- base::make.unique(
+        base::as.character(module_table$label)
+    )
     base::colnames(mat) <- base::colnames(gene_fc)
     base::rownames(module_table) <- base::rownames(mat)
     list(matrix = mat, module_table = module_table)
@@ -654,11 +811,18 @@ plot.hc_sample_regrouping <- function(x, layer = "all", ...) {
     if (!identical(method, "correlation")) {
         return(stats::dist(base::t(sample_gfc), method = method))
     }
-    correlations <- stats::cor(sample_gfc, use = "pairwise.complete.obs", method = "pearson")
+    correlations <- stats::cor(
+        sample_gfc,
+        use = "pairwise.complete.obs",
+        method = "pearson"
+    )
     if (base::any(!base::is.finite(correlations))) {
         stop(
-            "Correlation distance is undefined for at least one sample in layer `",
-            layer_id, "`; use `distance = \"euclidean\"` or select more variable modules."
+            "Correlation distance is undefined for at least one sample ",
+            "in layer `",
+            layer_id,
+            "`; use `distance = \"euclidean\"` or select more variable ",
+            "modules."
         )
     }
     stats::as.dist(1 - correlations)

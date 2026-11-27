@@ -34,18 +34,24 @@
 #' hc <- hc_example_data("after_part1")
 #' hc <- hc_auto_tune(hc, apply = FALSE)
 #' @export
-hc_auto_tune <- function(hc,
-                         tune_cutoff = TRUE,
-                         tune_clustering = TRUE,
-                         apply = TRUE,
-                         cluster_algorithms = c("auto", "cluster_leiden", "cluster_louvain"),
-                         resolution_grid = base::seq(0.05, 0.5, by = 0.05),
-                         no_of_iterations = 2,
-                         partition_type = "RBConfigurationVertexPartition",
-                         max_cluster_count_per_gene = 1,
-                         module_count_bounds = c(3, 60),
-                         prefer_resolution = 0.1,
-                         verbose = TRUE) {
+hc_auto_tune <- function(
+    hc,
+    tune_cutoff = TRUE,
+    tune_clustering = TRUE,
+    apply = TRUE,
+    cluster_algorithms = c(
+        "auto",
+        "cluster_leiden",
+        "cluster_louvain"
+    ),
+    resolution_grid = base::seq(0.05, 0.5, by = 0.05),
+    no_of_iterations = 2,
+    partition_type = "RBConfigurationVertexPartition",
+    max_cluster_count_per_gene = 1,
+    module_count_bounds = c(3, 60),
+    prefer_resolution = 0.1,
+    verbose = TRUE
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -63,8 +69,15 @@ hc_auto_tune <- function(hc,
     if (isTRUE(tune_cutoff)) {
         cutoff_vec <- .hc_auto_collect_cutoffs(hc)
         if (base::length(cutoff_vec) == 0) {
-            warning("No optimal cutoffs found in `hc@layer_results`; skipping cutoff tuning.", call. = FALSE)
-            report$cutoff <- list(status = "skipped", reason = "no_cutoff_stats")
+            warning(
+                "No optimal cutoffs found in `hc@layer_results`; skipping ",
+                "cutoff tuning.",
+                call. = FALSE
+            )
+            report$cutoff <- list(
+                status = "skipped",
+                reason = "no_cutoff_stats"
+            )
         } else {
             report$cutoff <- list(
                 status = if (isTRUE(apply)) "applied" else "recommended",
@@ -76,7 +89,10 @@ hc_auto_tune <- function(hc,
             if (isTRUE(verbose)) {
                 message(
                     "hc_auto_tune(): cutoff recommendation = ",
-                    base::paste0(base::format(cutoff_vec, digits = 4), collapse = ", ")
+                    base::paste0(
+                        base::format(cutoff_vec, digits = 4),
+                        collapse = ", "
+                    )
                 )
             }
         }
@@ -96,10 +112,16 @@ hc_auto_tune <- function(hc,
             }
             if (isTRUE(verbose)) {
                 message(
-                    "hc_auto_tune(): `partition_type = \"ModularityVertexPartition\"` ",
-                    "usually yields resolution-invariant Leiden results; using a single ",
-                    "resolution value (", format(resolution_single, digits = 4), "). ",
-                    "Use `CPMVertexPartition` or `RBConfigurationVertexPartition` if you ",
+                    "hc_auto_tune(): `partition_type = ",
+                    "\"ModularityVertexPartition\"` ",
+                    "usually yields resolution-invariant Leiden results; using a ",
+                    "single ",
+                    "resolution value (", format(
+                        resolution_single,
+                        digits = 4
+                    ), "). ",
+                    "Use `CPMVertexPartition` or ",
+                    "`RBConfigurationVertexPartition` if you ",
                     "want resolution-driven module-count tuning."
                 )
             }
@@ -107,12 +129,23 @@ hc_auto_tune <- function(hc,
         }
 
         graph <- hc@integration@graph
-        if (is.null(graph) || !igraph::is_igraph(graph) || igraph::ecount(graph) == 0) {
-            warning("No integrated graph found; skipping clustering tuning.", call. = FALSE)
-            report$clustering <- list(status = "skipped", reason = "missing_integrated_graph")
+        if (is.null(graph) ||
+            !igraph::is_igraph(graph) ||
+            igraph::ecount(graph) == 0) {
+            warning(
+                "No integrated graph found; skipping clustering tuning.",
+                call. = FALSE
+            )
+            report$clustering <- list(
+                status = "skipped",
+                reason = "missing_integrated_graph"
+            )
         } else {
             bounds <- .hc_auto_parse_module_bounds(module_count_bounds)
-            candidates <- .hc_auto_cluster_candidates(cluster_algorithms, resolution_grid)
+            candidates <- .hc_auto_cluster_candidates(
+                cluster_algorithms,
+                resolution_grid
+            )
             run_tbl <- vector("list", base::nrow(candidates))
             best <- list(score = -Inf, n_genes = -Inf, hc = NULL, row = NULL)
 
@@ -153,7 +186,13 @@ hc_auto_tune <- function(hc,
                 score <- .hc_auto_cluster_score(
                     modularity = metrics$modularity,
                     n_modules = metrics$n_modules,
-                    resolution = if (base::is.na(res)) prefer_resolution else res,
+                    resolution = if (base::is.na(
+                        res
+                    )) {
+                        prefer_resolution
+                    } else {
+                        res
+                    },
                     lower_modules = bounds$lower,
                     upper_modules = bounds$upper,
                     prefer_resolution = prefer_resolution
@@ -191,9 +230,21 @@ hc_auto_tune <- function(hc,
             }
             if (base::nrow(run_tbl_df) > 0) {
                 ord <- base::order(
-                    -ifelse(base::is.finite(run_tbl_df$score), run_tbl_df$score, -Inf),
-                    -ifelse(base::is.finite(run_tbl_df$n_genes_in_modules), run_tbl_df$n_genes_in_modules, -Inf),
-                    ifelse(base::is.finite(run_tbl_df$n_modules), run_tbl_df$n_modules, Inf)
+                    -ifelse(
+                        base::is.finite(run_tbl_df$score),
+                        run_tbl_df$score,
+                        -Inf
+                    ),
+                    -ifelse(
+                        base::is.finite(run_tbl_df$n_genes_in_modules),
+                        run_tbl_df$n_genes_in_modules,
+                        -Inf
+                    ),
+                    ifelse(
+                        base::is.finite(run_tbl_df$n_modules),
+                        run_tbl_df$n_modules,
+                        Inf
+                    )
                 )
                 run_tbl_df <- run_tbl_df[ord, , drop = FALSE]
             }
@@ -214,7 +265,8 @@ hc_auto_tune <- function(hc,
                 )
                 if (isTRUE(verbose)) {
                     msg <- paste0(
-                        "hc_auto_tune(): clustering recommendation = ", best$row$algorithm,
+                        "hc_auto_tune(): clustering recommendation = ",
+                        best$row$algorithm,
                         if (!is.na(best$row$resolution)) paste0(" (resolution ", best$row$resolution, ")") else "",
                         ", modularity=", base::round(best$row$modularity, 4),
                         ", modules=", best$row$n_modules
@@ -245,7 +297,8 @@ hc_auto_tune <- function(hc,
 
 .hc_auto_collect_cutoffs <- function(hc) {
     layer_ids <- character(0)
-    if (base::nrow(hc@config@layer) > 0 && "layer_id" %in% base::colnames(hc@config@layer)) {
+    if (base::nrow(hc@config@layer) > 0 &&
+        "layer_id" %in% base::colnames(hc@config@layer)) {
         layer_ids <- as.character(hc@config@layer$layer_id)
     } else if (base::length(hc@layer_results) > 0) {
         layer_ids <- base::names(hc@layer_results)
@@ -265,7 +318,9 @@ hc_auto_tune <- function(hc,
     if ("cutoff" %in% base::colnames(hc@config@layer)) {
         existing <- .hc_as_numeric_safely(hc@config@layer$cutoff)
         n <- base::min(base::length(existing), base::length(out))
-        repl <- !base::is.finite(out[base::seq_len(n)]) & base::is.finite(existing[base::seq_len(n)])
+        repl <- !base::is.finite(out[base::seq_len(n)]) & base::is.finite(
+            existing[base::seq_len(n)]
+        )
         out[base::seq_len(n)][repl] <- existing[base::seq_len(n)][repl]
     }
 
@@ -283,7 +338,8 @@ hc_auto_tune <- function(hc,
     part1 <- NULL
     if (inherits(layer_result, "HCoCenaLayerResult")) {
         part1 <- as.list(layer_result@part1)
-    } else if (base::is.list(layer_result) && "part1" %in% base::names(layer_result)) {
+    } else if (base::is.list(layer_result) &&
+        "part1" %in% base::names(layer_result)) {
         part1 <- layer_result[["part1"]]
     }
     if (is.null(part1) || !base::is.list(part1)) {
@@ -317,8 +373,12 @@ hc_auto_tune <- function(hc,
     if (is.null(module_count_bounds)) {
         return(list(lower = -Inf, upper = Inf))
     }
-    if (!is.numeric(module_count_bounds) || base::length(module_count_bounds) != 2) {
-        stop("`module_count_bounds` must be NULL or a numeric vector of length 2.")
+    if (!is.numeric(module_count_bounds) ||
+        base::length(module_count_bounds) != 2) {
+        stop(
+            "`module_count_bounds` must be NULL or a numeric vector of ",
+            "length 2."
+        )
     }
     lower <- base::min(module_count_bounds)
     upper <- base::max(module_count_bounds)
@@ -338,13 +398,17 @@ hc_auto_tune <- function(hc,
         "cluster_infomap",
         "cluster_label_prop"
     )
-    if (!is.character(cluster_algorithms) || base::length(cluster_algorithms) == 0) {
+    if (!is.character(cluster_algorithms) ||
+        base::length(cluster_algorithms) == 0) {
         stop("`cluster_algorithms` must be a non-empty character vector.")
     }
     cluster_algorithms <- unique(cluster_algorithms)
     invalid <- base::setdiff(cluster_algorithms, supported)
     if (base::length(invalid) > 0) {
-        stop("Unsupported algorithm(s): ", base::paste0(invalid, collapse = ", "))
+        stop(
+            "Unsupported algorithm(s): ",
+            base::paste0(invalid, collapse = ", ")
+        )
     }
 
     if (!is.numeric(resolution_grid) || base::length(resolution_grid) == 0) {
@@ -378,8 +442,12 @@ hc_auto_tune <- function(hc,
 
 .hc_auto_cluster_metrics <- function(hc) {
     graph <- hc@integration@graph
-    if (is.null(graph) || !igraph::is_igraph(graph) || igraph::vcount(graph) == 0) {
-        return(list(modularity = NA_real_, n_modules = 0L, n_genes_in_modules = 0L))
+    if (is.null(graph) ||
+        !igraph::is_igraph(graph) ||
+        igraph::vcount(graph) == 0) {
+        return(
+            list(modularity = NA_real_, n_modules = 0L, n_genes_in_modules = 0L)
+        )
     }
 
     cluster_info <- NULL
@@ -392,10 +460,15 @@ hc_auto_tune <- function(hc,
     }
 
     if (inherits(cluster_info, "DataFrame")) {
-        cluster_info <- base::as.data.frame(cluster_info, stringsAsFactors = FALSE)
+        cluster_info <- base::as.data.frame(
+            cluster_info,
+            stringsAsFactors = FALSE
+        )
     }
     if (!base::is.data.frame(cluster_info) || base::nrow(cluster_info) == 0) {
-        return(list(modularity = NA_real_, n_modules = 0L, n_genes_in_modules = 0L))
+        return(
+            list(modularity = NA_real_, n_modules = 0L, n_genes_in_modules = 0L)
+        )
     }
 
     membership <- .hc_auto_membership_from_cluster_info(cluster_info, graph)
@@ -407,10 +480,15 @@ hc_auto_tune <- function(hc,
 
     keep <- base::rep(TRUE, base::nrow(cluster_info))
     if ("cluster_included" %in% base::colnames(cluster_info)) {
-        keep <- keep & base::tolower(as.character(cluster_info$cluster_included)) == "yes"
+        keep <- keep & base::tolower(
+            as.character(cluster_info$cluster_included)
+        ) == "yes"
     }
     if ("clusters" %in% base::colnames(cluster_info)) {
-        keep <- keep & !base::grepl("cluster\\s*0$", base::tolower(as.character(cluster_info$clusters)))
+        keep <- keep & !base::grepl(
+            "cluster\\s*0$",
+            base::tolower(as.character(cluster_info$clusters))
+        )
     }
 
     n_modules <- base::sum(keep, na.rm = TRUE)
@@ -451,7 +529,12 @@ hc_auto_tune <- function(hc,
     cluster_id <- base::seq_len(base::nrow(cluster_info))
     if ("clusters" %in% base::colnames(cluster_info)) {
         parsed <- .hc_as_integer_safely(
-            base::sub(".*?(\\d+)$", "\\1", as.character(cluster_info$clusters), perl = TRUE)
+            base::sub(
+                ".*?(\\d+)$",
+                "\\1",
+                as.character(cluster_info$clusters),
+                perl = TRUE
+            )
         )
         ok <- base::is.finite(parsed)
         cluster_id[ok] <- parsed[ok]
@@ -474,12 +557,14 @@ hc_auto_tune <- function(hc,
     membership
 }
 
-.hc_auto_cluster_score <- function(modularity,
-                                   n_modules,
-                                   resolution,
-                                   lower_modules,
-                                   upper_modules,
-                                   prefer_resolution) {
+.hc_auto_cluster_score <- function(
+    modularity,
+    n_modules,
+    resolution,
+    lower_modules,
+    upper_modules,
+    prefer_resolution
+) {
     if (!base::is.finite(modularity)) {
         return(-Inf)
     }
@@ -490,6 +575,12 @@ hc_auto_tune <- function(hc,
     if (base::is.finite(upper_modules) && n_modules > upper_modules) {
         penalty_modules <- penalty_modules + (n_modules - upper_modules)
     }
-    penalty_resolution <- if (base::is.finite(resolution)) base::abs(resolution - prefer_resolution) else 0
+    penalty_resolution <- if (base::is.finite(resolution)) {
+        base::abs(
+            resolution - prefer_resolution
+        )
+    } else {
+        0
+    }
     modularity - 0.03 * penalty_modules - 0.002 * penalty_resolution
 }

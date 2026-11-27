@@ -39,25 +39,32 @@
 #'
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_plot_cluster_heatmap_view <- function(hc,
-                                         modules,
-                                         file_name = "Heatmap_modules_view.pdf",
-                                         col_order = NULL,
-                                         cluster_columns = FALSE,
-                                         cluster_rows = FALSE,
-                                         gfc_colors = NULL,
-                                         gfc_scale_limits = NULL,
-                                         preserve_full_heatmap = TRUE,
-                                         store_view = TRUE,
-                                         view_name = NULL,
-                                         ...) {
+hc_plot_cluster_heatmap_view <- function(
+    hc,
+    modules,
+    file_name = "Heatmap_modules_view.pdf",
+    col_order = NULL,
+    cluster_columns = FALSE,
+    cluster_rows = FALSE,
+    gfc_colors = NULL,
+    gfc_scale_limits = NULL,
+    preserve_full_heatmap = TRUE,
+    store_view = TRUE,
+    view_name = NULL,
+    ...
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
-    if (missing(modules) || base::is.null(modules) || base::length(modules) == 0) {
-        stop("`modules` must contain at least one module label, color, or index.")
+    if (missing(modules) ||
+        base::is.null(modules) ||
+        base::length(modules) == 0) {
+        stop(
+            "`modules` must contain at least one module label, color, or index."
+        )
     }
-    if (!base::is.logical(cluster_columns) || base::length(cluster_columns) != 1 ||
+    if (!base::is.logical(cluster_columns) ||
+        base::length(cluster_columns) != 1 ||
         base::is.na(cluster_columns)) {
         stop("`cluster_columns` must be TRUE or FALSE.")
     }
@@ -78,10 +85,15 @@ hc_plot_cluster_heatmap_view <- function(hc,
 
     dot_args <- list(...)
     if ("row_order" %in% base::names(dot_args)) {
-        stop("Do not pass `row_order`; use `modules` to control the view order.")
+        stop(
+            "Do not pass `row_order`; use `modules` to control the view order."
+        )
     }
     if ("write_module_tables" %in% base::names(dot_args)) {
-        stop("`write_module_tables` is managed by `hc_plot_cluster_heatmap_view()`.")
+        stop(
+            "`write_module_tables` is managed by ",
+            "`hc_plot_cluster_heatmap_view()`."
+        )
     }
 
     cluster_calc <- .hc_heatmap_view_cluster_calc(hc)
@@ -90,7 +102,10 @@ hc_plot_cluster_heatmap_view <- function(hc,
         cluster_calc = cluster_calc
     )
     if (base::is.null(col_order)) {
-        heatmap_info <- tryCatch(.hc_heatmap_cache_info(cluster_calc), error = function(e) NULL)
+        heatmap_info <- tryCatch(
+            .hc_heatmap_cache_info(cluster_calc),
+            error = function(e) NULL
+        )
         if (!base::is.null(heatmap_info) &&
             !base::is.null(heatmap_info$col_order) &&
             base::length(heatmap_info$col_order) > 0) {
@@ -164,13 +179,18 @@ hc_plot_cluster_heatmap_view <- function(hc,
 }
 
 .hc_heatmap_view_available_modules <- function(cluster_calc) {
-    cluster_info <- tryCatch(cluster_calc[["cluster_information"]], error = function(e) NULL)
+    cluster_info <- tryCatch(
+        cluster_calc[["cluster_information"]],
+        error = function(e) NULL
+    )
     if (base::is.data.frame(cluster_info) &&
         "color" %in% base::colnames(cluster_info) &&
         base::nrow(cluster_info) > 0) {
         included <- base::rep(TRUE, base::nrow(cluster_info))
         if ("cluster_included" %in% base::colnames(cluster_info)) {
-            included <- base::as.character(cluster_info$cluster_included) == "yes"
+            included <- base::as.character(
+                cluster_info$cluster_included
+            ) == "yes"
             included[base::is.na(included)] <- FALSE
         }
         colors <- base::as.character(cluster_info$color[included])
@@ -180,7 +200,10 @@ hc_plot_cluster_heatmap_view <- function(hc,
         }
     }
 
-    heatmap_info <- tryCatch(.hc_heatmap_cache_info(cluster_calc), error = function(e) NULL)
+    heatmap_info <- tryCatch(
+        .hc_heatmap_cache_info(cluster_calc),
+        error = function(e) NULL
+    )
     if (!base::is.null(heatmap_info) &&
         !base::is.null(heatmap_info$matrix) &&
         !base::is.null(base::rownames(heatmap_info$matrix))) {
@@ -191,10 +214,15 @@ hc_plot_cluster_heatmap_view <- function(hc,
         }
     }
 
-    module_label_map <- tryCatch(cluster_calc[["module_label_map"]], error = function(e) NULL)
+    module_label_map <- tryCatch(
+        cluster_calc[["module_label_map"]],
+        error = function(e) NULL
+    )
     module_names <- base::names(module_label_map)
     module_names <- base::as.character(module_names)
-    module_names <- module_names[!base::is.na(module_names) & base::nzchar(module_names)]
+    module_names <- module_names[!base::is.na(
+        module_names
+    ) & base::nzchar(module_names)]
     base::unique(module_names)
 }
 
@@ -202,12 +230,17 @@ hc_plot_cluster_heatmap_view <- function(hc,
     available_colors <- .hc_heatmap_view_available_modules(cluster_calc)
     if (base::length(available_colors) == 0) {
         stop(
-            "No module identifiers are available. Run `hc_plot_cluster_heatmap()` ",
-            "or check that `hc@integration@cluster` contains module information."
+            "No module identifiers are available. Run ",
+            "`hc_plot_cluster_heatmap()` ",
+            "or check that `hc@integration@cluster` contains module ",
+            "information."
         )
     }
 
-    module_prefix <- tryCatch(cluster_calc[["module_prefix"]], error = function(e) NULL)
+    module_prefix <- tryCatch(
+        cluster_calc[["module_prefix"]],
+        error = function(e) NULL
+    )
     module_prefix <- base::as.character(module_prefix)
     if (base::length(module_prefix) != 1 ||
         base::is.na(module_prefix) ||
@@ -215,7 +248,10 @@ hc_plot_cluster_heatmap_view <- function(hc,
         module_prefix <- "M"
     }
     module_label_map <- .hc_normalize_module_label_map_for_split(
-        module_label_map = tryCatch(cluster_calc[["module_label_map"]], error = function(e) NULL),
+        module_label_map = tryCatch(
+            cluster_calc[["module_label_map"]],
+            error = function(e) NULL
+        ),
         available_colors = available_colors,
         module_prefix = module_prefix
     )
@@ -235,25 +271,34 @@ hc_plot_cluster_heatmap_view <- function(hc,
         drop = FALSE
     ]
     if (base::nrow(unresolved_tbl) > 0) {
-        unresolved_inputs <- base::unique(base::as.character(unresolved_tbl$input))
-        available_labels <- base::unique(base::as.character(module_label_map[module_order]))
+        unresolved_inputs <- base::unique(
+            base::as.character(unresolved_tbl$input)
+        )
+        available_labels <- base::unique(
+            base::as.character(module_label_map[module_order])
+        )
         available_labels <- available_labels[!base::is.na(available_labels) & base::nzchar(available_labels)]
         if (base::length(available_labels) > 0) {
-            available_preview <- base::paste(utils::head(available_labels, 12L), collapse = ", ")
+            available_preview <- base::paste(
+                utils::head(available_labels, 12L),
+                collapse = ", "
+            )
             if (base::length(available_labels) > 12L) {
                 available_preview <- base::paste0(available_preview, ", ...")
             }
             stop(
                 "Could not resolve the following module identifier(s): ",
                 base::paste(unresolved_inputs, collapse = ", "),
-                "\nUse exact current module labels, module colors, or numeric indices.",
+                "\nUse exact current module labels, module colors, or ",
+                "numeric indices.",
                 "\nAvailable module labels: ", available_preview
             )
         }
         stop(
             "Could not resolve the following module identifier(s): ",
             base::paste(unresolved_inputs, collapse = ", "),
-            "\nUse exact current module labels, module colors, or numeric indices."
+            "\nUse exact current module labels, module colors, or ",
+            "numeric indices."
         )
     }
     if (base::length(resolved$target_colors) == 0) {
@@ -278,7 +323,10 @@ hc_plot_cluster_heatmap_view <- function(hc,
         return(c(-base::abs(x), base::abs(x)))
     }
     if (base::length(x) != 2 || base::any(!base::is.finite(x))) {
-        stop("`gfc_scale_limits` must be NULL, one positive number, or a numeric vector of length 2.")
+        stop(
+            "`gfc_scale_limits` must be NULL, one positive number, or a ",
+            "numeric vector of length 2."
+        )
     }
     x <- base::sort(x)
     if (x[[1]] == x[[2]]) {
@@ -287,23 +335,30 @@ hc_plot_cluster_heatmap_view <- function(hc,
     x
 }
 
-.hc_heatmap_view_resolve_gfc_scale_limits <- function(hc,
-                                                      cluster_calc,
-                                                      gfc_scale_limits = NULL) {
+.hc_heatmap_view_resolve_gfc_scale_limits <- function(
+    hc,
+    cluster_calc,
+    gfc_scale_limits = NULL
+) {
     resolved <- .hc_heatmap_view_normalize_gfc_scale_limits(gfc_scale_limits)
     if (!base::is.null(resolved)) {
         return(resolved)
     }
 
     stored <- tryCatch(
-        .hc_heatmap_view_normalize_gfc_scale_limits(cluster_calc[["gfc_scale_limits"]]),
+        .hc_heatmap_view_normalize_gfc_scale_limits(
+            cluster_calc[["gfc_scale_limits"]]
+        ),
         error = function(e) NULL
     )
     if (!base::is.null(stored)) {
         return(stored)
     }
 
-    heatmap_info <- tryCatch(.hc_heatmap_cache_info(cluster_calc), error = function(e) NULL)
+    heatmap_info <- tryCatch(
+        .hc_heatmap_cache_info(cluster_calc),
+        error = function(e) NULL
+    )
     mat <- if (!base::is.null(heatmap_info)) heatmap_info$matrix else NULL
     if (!base::is.null(mat)) {
         mat_num <- .hc_as_numeric_safely(base::as.vector(mat))
@@ -316,7 +371,10 @@ hc_plot_cluster_heatmap_view <- function(hc,
         }
     }
 
-    bridge <- tryCatch(.hc_as_bridge_object_for_cluster_plot(hc), error = function(e) NULL)
+    bridge <- tryCatch(
+        .hc_as_bridge_object_for_cluster_plot(hc),
+        error = function(e) NULL
+    )
     fallback_lim <- tryCatch(
         .hc_first_numeric_value(bridge[["global_settings"]][["range_GFC"]]),
         error = function(e) NA_real_
@@ -329,10 +387,16 @@ hc_plot_cluster_heatmap_view <- function(hc,
     c(-base::abs(fallback_lim), base::abs(fallback_lim))
 }
 
-.hc_heatmap_view_resolve_gfc_colors <- function(cluster_calc, gfc_colors = NULL) {
+.hc_heatmap_view_resolve_gfc_colors <- function(
+    cluster_calc,
+    gfc_colors = NULL
+) {
     colors <- gfc_colors
     if (base::is.null(colors)) {
-        colors <- tryCatch(base::as.character(cluster_calc[["gfc_colors"]]), error = function(e) NULL)
+        colors <- tryCatch(
+            base::as.character(cluster_calc[["gfc_colors"]]),
+            error = function(e) NULL
+        )
     }
     if (base::is.null(colors) ||
         base::length(colors) < 2 ||
@@ -344,12 +408,14 @@ hc_plot_cluster_heatmap_view <- function(hc,
     base::as.character(colors)
 }
 
-.hc_heatmap_view_capture_state <- function(hc,
-                                           requested_modules,
-                                           resolved_modules,
-                                           file_name,
-                                           gfc_colors,
-                                           gfc_scale_limits) {
+.hc_heatmap_view_capture_state <- function(
+    hc,
+    requested_modules,
+    resolved_modules,
+    file_name,
+    gfc_colors,
+    gfc_scale_limits
+) {
     cluster_calc <- .hc_heatmap_view_cluster_calc(hc)
     keep_names <- c(
         "heatmap_output_files",
@@ -366,7 +432,10 @@ hc_plot_cluster_heatmap_view <- function(hc,
         "gfc_scale_limits",
         "overall_plot_scale"
     )
-    view_state <- cluster_calc[base::intersect(keep_names, base::names(cluster_calc))]
+    view_state <- cluster_calc[base::intersect(
+        keep_names,
+        base::names(cluster_calc)
+    )]
     view_state[["requested_modules"]] <- requested_modules
     view_state[["resolved_modules"]] <- resolved_modules$target_colors
     view_state[["resolved_labels"]] <- resolved_modules$resolved_labels
@@ -386,7 +455,10 @@ hc_plot_cluster_heatmap_view <- function(hc,
 
 .hc_heatmap_view_store_state <- function(hc, view_name = NULL, view_state) {
     if (base::is.null(view_name)) {
-        view_name <- base::paste0("view_", base::format(base::Sys.time(), "%Y%m%d_%H%M%S"))
+        view_name <- base::paste0(
+            "view_",
+            base::format(base::Sys.time(), "%Y%m%d_%H%M%S")
+        )
     }
     if (!base::is.character(view_name) ||
         base::length(view_name) != 1 ||

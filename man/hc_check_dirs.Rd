@@ -9,13 +9,15 @@ hc_check_dirs(hc, create_output_dir = TRUE)
 \arguments{
 \item{hc}{A \code{HCoCenaExperiment}.}
 
-\item{create_output_dir}{Boolean. If TRUE and \code{dir_output} is missing, create it.}
+\item{create_output_dir}{Boolean. If TRUE and \code{dir_output} is missing, create
+it.}
 }
 \value{
 Updated \code{HCoCenaExperiment}.
 }
 \description{
-Iteratively calls fix_dir() on the provided working directory paths to fix them if necessary or throw an error if they are invalid.
+Iteratively calls fix_dir() on the provided working directory paths to fix
+them if necessary or throw an error if they are invalid.
 }
 \examples{
 hc <- hc_example_data("prepared")

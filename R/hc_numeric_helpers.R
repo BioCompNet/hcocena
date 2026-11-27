@@ -19,8 +19,16 @@
         x_chr <- base::trimws(base::as.character(x))
         out <- base::rep(NA_real_, base::length(x_chr))
         numeric_like <- !base::is.na(x_chr) &
-            base::grepl("^[-+]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][-+]?[0-9]+)?$", x_chr)
-        special_like <- !base::is.na(x_chr) & x_chr %in% base::c("Inf", "+Inf", "-Inf", "NaN")
+            base::grepl(
+                "^[-+]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][-+]?[0-9]+)?$",
+                x_chr
+            )
+        special_like <- !base::is.na(x_chr) & x_chr %in% base::c(
+            "Inf",
+            "+Inf",
+            "-Inf",
+            "NaN"
+        )
         if (base::any(numeric_like)) {
             out[numeric_like] <- base::as.numeric(x_chr[numeric_like])
         }

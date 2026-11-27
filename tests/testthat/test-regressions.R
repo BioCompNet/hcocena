@@ -225,16 +225,10 @@ test_that("regression: additional heatmap paths reuse layer gap and layer-title 
         skip("Source files are not available in the installed-package test context.")
     }
 
-    fun_enrich_src <- paste(
-        readLines(fun_enrich_path, warn = FALSE),
-        collapse = "\n"
-    )
+    fun_enrich_src <- hc_read_flat_source(fun_enrich_path)
     llm_src <- paste(deparse(get(".hc_llm_capture_combined_heatmap_grob", asNamespace("hcocena"))), collapse = "\n")
     upstream_src <- paste(deparse(get(".hc_ui_build_upstream_combined_heatmap", asNamespace("hcocena"))), collapse = "\n")
-    knowledge_src <- paste(
-        readLines(knowledge_path, warn = FALSE),
-        collapse = "\n"
-    )
+    knowledge_src <- hc_read_flat_source(knowledge_path)
 
     expect_true(grepl(".hc_heatmap_column_gap_spec", fun_enrich_src, fixed = TRUE))
     expect_true(grepl(".hc_heatmap_add_column_gap_args", fun_enrich_src, fixed = TRUE))
@@ -1882,10 +1876,7 @@ test_that("regression: enrichment plot body borders use the same thin line style
         skip("Source files are not available in the installed-package test context.")
     }
 
-    fun_enrich_src <- paste(
-        readLines(fun_enrich_path, warn = FALSE),
-        collapse = "\n"
-    )
+    fun_enrich_src <- hc_read_flat_source(fun_enrich_path)
 
     expect_true(grepl("shared_heatmap_line_lwd <- 0\\.5", fun_enrich_src))
     expect_true(grepl('rect_gp = grid::gpar\\(col = "black",\\s*lwd = shared_heatmap_line_lwd\\)', fun_enrich_src))
@@ -1906,10 +1897,7 @@ test_that("regression: enrichment module labels and all-db headers avoid visual 
         skip("Source files are not available in the installed-package test context.")
     }
 
-    fun_enrich_src <- paste(
-        readLines(fun_enrich_path, warn = FALSE),
-        collapse = "\n"
-    )
+    fun_enrich_src <- hc_read_flat_source(fun_enrich_path)
 
     expect_true(grepl("module_label_fit <- .hc_module_label_fit_pt", fun_enrich_src, fixed = TRUE))
     expect_true(grepl("module_box_anno <- .hc_module_label_box_annotation", fun_enrich_src, fixed = TRUE))
@@ -1927,9 +1915,9 @@ test_that("regression: auxiliary heatmap module labels use the shared box-fit gu
         skip("Source files are not available in the installed-package test context.")
     }
 
-    llm_src <- paste(readLines(llm_path, warn = FALSE), collapse = "\n")
-    upstream_src <- paste(readLines(upstream_path, warn = FALSE), collapse = "\n")
-    api_src <- paste(readLines(api_path, warn = FALSE), collapse = "\n")
+    llm_src <- hc_read_flat_source(llm_path)
+    upstream_src <- hc_read_flat_source(upstream_path)
+    api_src <- hc_read_flat_source(api_path)
 
     expect_true(grepl("module_label_fit <- .hc_module_label_fit_pt", llm_src, fixed = TRUE))
     expect_true(grepl("module_box_anno <- .hc_module_label_box_annotation", llm_src, fixed = TRUE))
@@ -3001,7 +2989,7 @@ test_that("regression: htmlwidgets dispatch through the print generic for RStudi
     if (!file.exists(display_src_path)) {
         skip("Source file is not available in the installed-package test context.")
     }
-    display_src <- paste(readLines(display_src_path, warn = FALSE), collapse = "\n")
+    display_src <- hc_read_flat_source(display_src_path)
 
     # RStudio's notebook renders htmlwidgets inline only when they go through the
     # `print` generic (this works even from inside a function). Calling

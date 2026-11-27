@@ -8,16 +8,21 @@
     }
 }
 
-.hc_longitudinal_impute_time_data <- function(time_data,
-                                              donor_col = "donor",
-                                              method = "rfcont",
-                                              ntree = 10,
-                                              m = 50,
-                                              maxit = 50,
-                                              seed = 42) {
+.hc_longitudinal_impute_time_data <- function(
+    time_data,
+    donor_col = "donor",
+    method = "rfcont",
+    ntree = 10,
+    m = 50,
+    maxit = 50,
+    seed = 42
+) {
     .hc_require_namespace("mice", "longitudinal imputation")
     if (identical(method, "rfcont")) {
-        .hc_require_namespace("CALIBERrfimpute", "`rfcont` longitudinal imputation")
+        .hc_require_namespace(
+            "CALIBERrfimpute",
+            "`rfcont` longitudinal imputation"
+        )
         rf_pkg_search <- "package:CALIBERrfimpute"
         attached_here <- FALSE
         if (!(rf_pkg_search %in% search())) {
@@ -34,7 +39,10 @@
     }
 
     donor_ids <- time_data[[donor_col]]
-    data_use <- time_data[, base::setdiff(base::colnames(time_data), donor_col), drop = FALSE]
+    data_use <- time_data[, base::setdiff(
+        base::colnames(time_data),
+        donor_col
+    ), drop = FALSE]
     base::colnames(data_use) <- base::paste0("t", base::colnames(data_use))
 
     mids <- mice::mice(
@@ -54,7 +62,10 @@
     data_comp <- do.call(base::rbind, data_comp_list)
 
     agg <- stats::aggregate(
-        data_comp[, base::setdiff(base::colnames(data_comp), "..row_id"), drop = FALSE],
+        data_comp[, base::setdiff(
+            base::colnames(data_comp),
+            "..row_id"
+        ), drop = FALSE],
         by = list(..row_id = data_comp$..row_id),
         FUN = stats::median,
         na.rm = TRUE
@@ -63,14 +74,19 @@
     agg$..row_id <- NULL
     base::colnames(agg) <- gsub("^t", "", base::colnames(agg))
     agg[[donor_col]] <- donor_ids
-    agg <- agg[, c(donor_col, base::setdiff(base::colnames(agg), donor_col)), drop = FALSE]
+    agg <- agg[, c(
+        donor_col,
+        base::setdiff(base::colnames(agg), donor_col)
+    ), drop = FALSE]
     agg
 }
 
-.hc_longitudinal_group_singletons <- function(ids,
-                                              snn,
-                                              group.singletons = TRUE,
-                                              verbose = TRUE) {
+.hc_longitudinal_group_singletons <- function(
+    ids,
+    snn,
+    group.singletons = TRUE,
+    verbose = TRUE
+) {
     singletons <- base::names(base::which(base::table(ids) == 1))
     singletons <- base::intersect(base::unique(ids), singletons)
     if (!group.singletons) {
@@ -88,7 +104,8 @@
         if (base::length(singletons) > 0 && isTRUE(verbose)) {
             message(
                 base::length(singletons),
-                " singletons identified but no multi-member cluster to join; left unchanged."
+                " singletons identified but no multi-member cluster to join; ",
+                "left unchanged."
             )
         }
         return(ids)
@@ -126,18 +143,24 @@
     ids
 }
 
-.hc_longitudinal_build_knn_graph <- function(knn_data,
-                                             dimensions = 4,
-                                             graph_method = c("knn", "snn"),
-                                             knn_method = c("annoy", "rann"),
-                                             graph_k = 7) {
+.hc_longitudinal_build_knn_graph <- function(
+    knn_data,
+    dimensions = 4,
+    graph_method = c("knn", "snn"),
+    knn_method = c("annoy", "rann"),
+    graph_k = 7
+) {
     graph_method <- base::match.arg(graph_method)
     knn_method <- base::match.arg(knn_method)
 
     dims_use <- seq_len(min(as.integer(dimensions), base::ncol(knn_data)))
     x <- knn_data[, dims_use, drop = FALSE]
     if (is.null(graph_k) || !is.finite(graph_k) || graph_k <= 0) {
-        graph_k <- ifelse(base::sqrt(base::nrow(x)) < 10, 10, base::floor(base::sqrt(base::nrow(x))))
+        graph_k <- ifelse(
+            base::sqrt(base::nrow(x)) < 10,
+            10,
+            base::floor(base::sqrt(base::nrow(x)))
+        )
     }
     graph_k <- as.integer(graph_k)
 
@@ -146,7 +169,10 @@
         nn_result <- RANN::nn2(x, k = graph_k)
         neighbor_indices <- nn_result$nn.idx
     } else {
-        .hc_require_namespace("RcppAnnoy", "longitudinal Annoy KNN graph construction")
+        .hc_require_namespace(
+            "RcppAnnoy",
+            "longitudinal Annoy KNN graph construction"
+        )
         ann_index <- RcppAnnoy::AnnoyAngular$new(base::ncol(x))
         for (i in seq_len(base::nrow(x))) {
             ann_index$addItem(i - 1L, x[i, ])
@@ -155,9 +181,18 @@
         idx <- base::matrix(nrow = base::nrow(x), ncol = graph_k)
         search_k <- 100L * graph_k
         for (i in seq_len(base::nrow(x))) {
-            annoy_res <- ann_index$getNNsByVectorList(x[i, ], graph_k, search_k, TRUE)
+            annoy_res <- ann_index$getNNsByVectorList(
+                x[i, ],
+                graph_k,
+                search_k,
+                TRUE
+            )
             if (base::length(annoy_res$item) != graph_k) {
-                stop("Annoy search failed to find the requested number of neighbors.", call. = FALSE)
+                stop(
+                    "Annoy search failed to find the requested number of ",
+                    "neighbors.",
+                    call. = FALSE
+                )
             }
             idx[i, ] <- annoy_res$item
         }
@@ -199,12 +234,14 @@
     base::as.matrix(Matrix::drop0(snn_matrix))
 }
 
-.hc_longitudinal_compute_umap <- function(x,
-                                          donor_ids,
-                                          labels,
-                                          seed = 42,
-                                          umap_neighbors = 15,
-                                          umap_min_dist = 0.3) {
+.hc_longitudinal_compute_umap <- function(
+    x,
+    donor_ids,
+    labels,
+    seed = 42,
+    umap_neighbors = 15,
+    umap_min_dist = 0.3
+) {
     meta_umap <- NULL
     if (requireNamespace("uwot", quietly = TRUE)) {
         um <- .hc_with_seed(seed, uwot::umap(
@@ -236,19 +273,21 @@
     meta_umap
 }
 
-.hc_run_longitudinal_step2_graph <- function(hc,
-                                             slot_name = "longitudinal_endotypes",
-                                             dimensions = 4,
-                                             graph_method = c("knn", "snn"),
-                                             knn_method = c("annoy", "rann"),
-                                             graph_k = 7,
-                                             resolution = 0.4,
-                                             leiden_method = "RBConfigurationVertexPartition",
-                                             cluster_prefix = "MC",
-                                             seed = 42,
-                                             compute_umap = TRUE,
-                                             umap_neighbors = 15,
-                                             umap_min_dist = 0.3) {
+.hc_run_longitudinal_step2_graph <- function(
+    hc,
+    slot_name = "longitudinal_endotypes",
+    dimensions = 4,
+    graph_method = c("knn", "snn"),
+    knn_method = c("annoy", "rann"),
+    graph_k = 7,
+    resolution = 0.4,
+    leiden_method = "RBConfigurationVertexPartition",
+    cluster_prefix = "MC",
+    seed = 42,
+    compute_umap = TRUE,
+    umap_neighbors = 15,
+    umap_min_dist = 0.3
+) {
     .hc_require_namespace("igraph", "longitudinal step 2 graph clustering")
     .hc_require_namespace("leidenbase", "graph Leiden clustering")
 
@@ -264,7 +303,10 @@
     cap_matrix <- base::as.matrix(obj$cap_matrix)
     donor_ids <- base::rownames(cap_matrix)
     if (base::is.null(donor_ids) || base::length(donor_ids) < 3) {
-        stop("Need at least 3 donors in the CAP matrix for meta-clustering.", call. = FALSE)
+        stop(
+            "Need at least 3 donors in the CAP matrix for meta-clustering.",
+            call. = FALSE
+        )
     }
 
     pca_fit <- stats::prcomp(cap_matrix)
@@ -278,7 +320,12 @@
         graph_k = graph_k
     )
 
-    igraph_obj <- igraph::graph.adjacency(graph, mode = "undirected", weighted = TRUE, diag = FALSE)
+    igraph_obj <- igraph::graph.adjacency(
+        graph,
+        mode = "undirected",
+        weighted = TRUE,
+        diag = FALSE
+    )
     leiden_clusters <- leidenbase::leiden_find_partition(
         igraph_obj,
         leiden_method,
@@ -306,7 +353,14 @@
     meta_pca <- base::data.frame(
         donor = donor_ids,
         PC1 = pca_fit$x[, 1],
-        PC2 = if (base::ncol(pca_fit$x) >= 2) pca_fit$x[, 2] else base::rep(0, base::nrow(pca_fit$x)),
+        PC2 = if (base::ncol(pca_fit$x) >= 2) {
+            pca_fit$x[, 2]
+        } else {
+            base::rep(
+                0,
+                base::nrow(pca_fit$x)
+            )
+        },
         meta_cluster = meta_labels,
         stringsAsFactors = FALSE
     )

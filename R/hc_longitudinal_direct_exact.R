@@ -1,13 +1,15 @@
 #' Prepare one module matrix for direct trajectory clustering
 #' @noRd
-.hc_direct_prepare_module_input <- function(time_data,
-                                            donor_col = "donor",
-                                            impute = TRUE,
-                                            impute_method = "rfcont",
-                                            ntree = 10,
-                                            na_impute = c("median", "zero"),
-                                            scale_features = TRUE,
-                                            seed = 42) {
+.hc_direct_prepare_module_input <- function(
+    time_data,
+    donor_col = "donor",
+    impute = TRUE,
+    impute_method = "rfcont",
+    ntree = 10,
+    na_impute = c("median", "zero"),
+    scale_features = TRUE,
+    seed = 42
+) {
     na_impute <- base::match.arg(na_impute)
 
     donor_ids_all <- base::as.character(time_data[[donor_col]])
@@ -23,8 +25,16 @@
         )
     }
 
-    time_data_use <- time_data_use[base::match(donor_ids_all, base::as.character(time_data_use[[donor_col]])), , drop = FALSE]
-    mat_raw <- base::as.matrix(time_data_use[, base::setdiff(base::colnames(time_data_use), donor_col), drop = FALSE])
+    time_data_use <- time_data_use[base::match(
+        donor_ids_all,
+        base::as.character(time_data_use[[donor_col]])
+    ), , drop = FALSE]
+    mat_raw <- base::as.matrix(
+        time_data_use[, base::setdiff(
+            base::colnames(time_data_use),
+            donor_col
+        ), drop = FALSE]
+    )
     storage.mode(mat_raw) <- "numeric"
     base::rownames(mat_raw) <- donor_ids_all
 
@@ -67,11 +77,13 @@
 
 #' Run one fixed-k direct clustering
 #' @noRd
-.hc_direct_cluster_fixed_k <- function(x,
-                                       k,
-                                       method = c("kmeans", "hclust"),
-                                       nstart = 50,
-                                       seed = 42) {
+.hc_direct_cluster_fixed_k <- function(
+    x,
+    k,
+    method = c("kmeans", "hclust"),
+    nstart = 50,
+    seed = 42
+) {
     method <- base::match.arg(method)
     x <- base::as.matrix(x)
 
@@ -85,7 +97,12 @@
 
     if (identical(method, "kmeans")) {
         fit <- .hc_with_seed(seed, tryCatch(
-            stats::kmeans(x, centers = base::as.integer(k), nstart = base::as.integer(nstart), iter.max = 100),
+            stats::kmeans(
+                x,
+                centers = base::as.integer(k),
+                nstart = base::as.integer(nstart),
+                iter.max = 100
+            ),
             error = function(e) NULL
         ))
         if (!base::is.null(fit) && !base::is.null(fit$cluster)) {
@@ -99,7 +116,9 @@
 
     h_tree <- stats::hclust(stats::dist(x), method = "ward.D2")
     list(
-        labels = base::as.integer(stats::cutree(h_tree, k = base::as.integer(k))),
+        labels = base::as.integer(
+            stats::cutree(h_tree, k = base::as.integer(k))
+        ),
         tot_withinss = NA_real_,
         fit = h_tree
     )
@@ -107,13 +126,18 @@
 
 #' Select best k for one module using direct trajectory clustering
 #' @noRd
-.hc_direct_select_k <- function(feature_matrix,
-                                k = 2:6,
-                                method = c("kmeans", "hclust"),
-                                nstart = 50,
-                                min_cluster_fraction = 0.1,
-                                score_method = c("calinski_harabasz", "tot_withinss"),
-                                seed = 42) {
+.hc_direct_select_k <- function(
+    feature_matrix,
+    k = 2:6,
+    method = c("kmeans", "hclust"),
+    nstart = 50,
+    min_cluster_fraction = 0.1,
+    score_method = c(
+        "calinski_harabasz",
+        "tot_withinss"
+    ),
+    seed = 42
+) {
     method <- base::match.arg(method)
     score_method <- base::match.arg(score_method)
     feature_matrix <- base::as.matrix(feature_matrix)
@@ -124,15 +148,31 @@
     valid_k <- valid_k[valid_k >= 2L & valid_k < donors_n]
 
     zero_var <- if (base::ncol(feature_matrix) > 0) {
-        base::all(base::apply(feature_matrix, 2, function(v) stats::sd(v, na.rm = TRUE) == 0))
+        base::all(
+            base::apply(
+                feature_matrix,
+                2,
+                function(v) stats::sd(v, na.rm = TRUE) == 0
+            )
+        )
     } else {
         TRUE
     }
 
-    if (donors_n <= 2L || base::ncol(feature_matrix) == 0L || zero_var || base::length(valid_k) == 0L) {
+    if (donors_n <= 2L ||
+        base::ncol(feature_matrix) == 0L ||
+        zero_var ||
+        base::length(valid_k) == 0L) {
         return(list(
             best_k = 1L,
-            best_labels = if (donors_n > 0) base::rep(1L, donors_n) else integer(0),
+            best_labels = if (donors_n > 0) {
+                base::rep(
+                    1L,
+                    donors_n
+                )
+            } else {
+                integer(0)
+            },
             score_table = base::data.frame(
                 k = 1L,
                 ch_index = NA_real_,
@@ -193,7 +233,9 @@
         score_vec <- score_tbl$ch_index
     }
 
-    eligible_finite_rows <- base::which(score_tbl$eligible & base::is.finite(score_vec))
+    eligible_finite_rows <- base::which(
+        score_tbl$eligible & base::is.finite(score_vec)
+    )
     any_finite_rows <- base::which(base::is.finite(score_vec))
 
     if (base::length(eligible_finite_rows) > 0L) {
@@ -210,8 +252,15 @@
     if (base::length(choose_rows) > 0L) {
         sub_tbl <- score_tbl[choose_rows, , drop = FALSE]
         sub_score <- score_vec[choose_rows]
-        sub_tbl$.score <- base::replace(sub_score, !base::is.finite(sub_score), -Inf)
-        sub_tbl <- sub_tbl[base::order(-sub_tbl$.score, sub_tbl$k), , drop = FALSE]
+        sub_tbl$.score <- base::replace(
+            sub_score,
+            !base::is.finite(sub_score),
+            -Inf
+        )
+        sub_tbl <- sub_tbl[base::order(
+            -sub_tbl$.score,
+            sub_tbl$k
+        ), , drop = FALSE]
         best_k <- base::as.integer(sub_tbl$k[[1]])
     } else {
         best_k <- base::min(valid_k)
@@ -219,31 +268,38 @@
 
     list(
         best_k = base::as.integer(best_k),
-        best_labels = base::as.integer(labels_by_k[[base::as.character(best_k)]]),
+        best_labels = base::as.integer(
+            labels_by_k[[base::as.character(best_k)]]
+        ),
         score_table = score_tbl
     )
 }
 
 #' Run longitudinal step 1 using direct trajectory clustering
 #' @noRd
-.hc_run_direct_step1_exact <- function(hc,
-                                       means_slot = "longitudinal_module_means",
-                                       output_slot = "longitudinal_endotypes",
-                                       k = 2:6,
-                                       method = c("kmeans", "hclust"),
-                                       nstart = 50,
-                                       cap_runs = 50,
-                                       impute = TRUE,
-                                       impute_method = "rfcont",
-                                       ntree = 10,
-                                       min_cluster_fraction = 0.1,
-                                       score_method = c("calinski_harabasz", "tot_withinss"),
-                                       scale_features = TRUE,
-                                       na_impute = c("median", "zero"),
-                                       cap_scale_features = scale_features,
-                                       cap_na_impute = na_impute,
-                                       cap_jitter_sd = 0,
-                                       seed = 42) {
+.hc_run_direct_step1_exact <- function(
+    hc,
+    means_slot = "longitudinal_module_means",
+    output_slot = "longitudinal_endotypes",
+    k = 2:6,
+    method = c("kmeans", "hclust"),
+    nstart = 50,
+    cap_runs = 50,
+    impute = TRUE,
+    impute_method = "rfcont",
+    ntree = 10,
+    min_cluster_fraction = 0.1,
+    score_method = c(
+        "calinski_harabasz",
+        "tot_withinss"
+    ),
+    scale_features = TRUE,
+    na_impute = c("median", "zero"),
+    cap_scale_features = scale_features,
+    cap_na_impute = na_impute,
+    cap_jitter_sd = 0,
+    seed = 42
+) {
     method <- base::match.arg(method)
     score_method <- base::match.arg(score_method)
     na_impute <- base::match.arg(na_impute)
@@ -252,21 +308,38 @@
     # explicitly supplied vector - as passed down by
     # hc_longitudinal_workflow_direct() - is matched against one choice only
     # and match.arg() aborts with "'arg' must be of length 1".
-    cap_na_impute <- base::match.arg(cap_na_impute, choices = c("median", "zero"))
+    cap_na_impute <- base::match.arg(
+        cap_na_impute,
+        choices = c("median", "zero")
+    )
 
     sat <- as.list(hc@satellite)
     inp <- sat[[means_slot]]
     req <- c("module_lookup", "donor_time_module", "time_levels")
     if (is.null(inp) || !base::all(req %in% base::names(inp))) {
-        stop("Step 1 requires outputs from `hc_longitudinal_module_means()`.", call. = FALSE)
+        stop(
+            "Step 1 requires outputs from `hc_longitudinal_module_means()`.",
+            call. = FALSE
+        )
     }
 
-    donor_time_module <- base::as.data.frame(inp$donor_time_module, stringsAsFactors = FALSE)
+    donor_time_module <- base::as.data.frame(
+        inp$donor_time_module,
+        stringsAsFactors = FALSE
+    )
     if (base::nrow(donor_time_module) == 0) {
-        stop("No `donor_time_module` data found in slot `", means_slot, "`.", call. = FALSE)
+        stop(
+            "No `donor_time_module` data found in slot `",
+            means_slot,
+            "`.",
+            call. = FALSE
+        )
     }
 
-    module_lookup <- base::as.data.frame(inp$module_lookup, stringsAsFactors = FALSE)
+    module_lookup <- base::as.data.frame(
+        inp$module_lookup,
+        stringsAsFactors = FALSE
+    )
     module_lookup <- .hc_reorder_module_lookup_natural(module_lookup)
     if (!"module_color" %in% base::colnames(module_lookup)) {
         module_lookup$module_color <- "grey60"
@@ -299,8 +372,13 @@
             all.x = TRUE,
             sort = FALSE
         )
-        time_data <- time_data[base::match(donors, base::as.character(time_data$donor)), , drop = FALSE]
-        base::colnames(time_data) <- base::as.character(base::colnames(time_data))
+        time_data <- time_data[base::match(
+            donors,
+            base::as.character(time_data$donor)
+        ), , drop = FALSE]
+        base::colnames(time_data) <- base::as.character(
+            base::colnames(time_data)
+        )
 
         keep_cols <- c("donor", time_levels)
         missing_tp <- base::setdiff(keep_cols, base::colnames(time_data))
@@ -333,7 +411,9 @@
         donors_used <- base::as.character(prep$donors_used)
         best_labels <- base::as.integer(select_kk$best_labels)
         if (base::length(donors_used) > 0 && base::length(best_labels) > 0) {
-            module_assignment_rows[[base::length(module_assignment_rows) + 1L]] <- base::data.frame(
+            module_assignment_rows[[base::length(
+                module_assignment_rows
+            ) + 1L]] <- base::data.frame(
                 donor = donors_used,
                 module = m,
                 cluster = best_labels,
@@ -341,12 +421,19 @@
             )
         }
 
-        score_tbl_module <- base::as.data.frame(select_kk$score_table, stringsAsFactors = FALSE)
+        score_tbl_module <- base::as.data.frame(
+            select_kk$score_table,
+            stringsAsFactors = FALSE
+        )
         if (base::nrow(score_tbl_module) > 0) {
             score_tbl_module$module <- m
         }
-        module_score_rows[[base::length(module_score_rows) + 1L]] <- score_tbl_module
-        module_best_rows[[base::length(module_best_rows) + 1L]] <- base::data.frame(
+        module_score_rows[[base::length(
+            module_score_rows
+        ) + 1L]] <- score_tbl_module
+        module_best_rows[[base::length(
+            module_best_rows
+        ) + 1L]] <- base::data.frame(
             module = m,
             best_k = base::as.integer(select_kk$best_k),
             selected_run = 1L,
@@ -361,7 +448,9 @@
         )
     }
 
-    module_cluster_assignments <- if (base::length(module_assignment_rows) > 0) {
+    module_cluster_assignments <- if (base::length(
+        module_assignment_rows
+    ) > 0) {
         base::do.call(base::rbind, module_assignment_rows)
     } else {
         base::data.frame(
@@ -391,13 +480,20 @@
         for (i in base::seq_len(base::nrow(module_cluster_assignments))) {
             d <- module_cluster_assignments$donor[[i]]
             m <- module_cluster_assignments$module[[i]]
-            module_cluster_matrix[d, m] <- base::as.integer(module_cluster_assignments$cluster[[i]])
+            module_cluster_matrix[d, m] <- base::as.integer(
+                module_cluster_assignments$cluster[[i]]
+            )
         }
     }
 
     donor_time_module_with_clusters <- base::merge(
         donor_time_module,
-        module_cluster_assignments[, c("donor", "module", "cluster", "module_cluster_key"), drop = FALSE],
+        module_cluster_assignments[, c(
+            "donor",
+            "module",
+            "cluster",
+            "module_cluster_key"
+        ), drop = FALSE],
         by = c("donor", "module"),
         all.x = TRUE,
         sort = FALSE
@@ -412,7 +508,12 @@
     module_cluster_best_k <- if (base::length(module_best_rows) > 0) {
         base::do.call(base::rbind, module_best_rows)
     } else {
-        base::data.frame(module = character(0), best_k = integer(0), selected_run = integer(0), stringsAsFactors = FALSE)
+        base::data.frame(
+            module = character(0),
+            best_k = integer(0),
+            selected_run = integer(0),
+            stringsAsFactors = FALSE
+        )
     }
     module_cluster_score_table <- if (base::length(module_score_rows) > 0) {
         base::do.call(base::rbind, module_score_rows)
@@ -430,7 +531,10 @@
     }
     module_cluster_palette <- .hc_module_cluster_palette(
         module_lookup = module_lookup,
-        module_best_k = module_cluster_best_k[, c("module", "best_k"), drop = FALSE]
+        module_best_k = module_cluster_best_k[, c(
+            "module",
+            "best_k"
+        ), drop = FALSE]
     )
 
     sat[[output_slot]] <- list(
@@ -489,31 +593,33 @@
 
 #' Run one single-layer direct longitudinal step 1
 #' @noRd
-.hc_longitudinal_step1_run_single_direct <- function(hc,
-                                                     donor_col,
-                                                     time_col,
-                                                     layer_id,
-                                                     time_levels,
-                                                     k,
-                                                     method,
-                                                     nstart,
-                                                     cap_runs,
-                                                     impute,
-                                                     impute_method,
-                                                     ntree,
-                                                     min_cluster_fraction,
-                                                     score_method,
-                                                     scale_features,
-                                                     na_impute,
-                                                     cap_scale_features,
-                                                     cap_na_impute,
-                                                     cap_jitter_sd,
-                                                     seed,
-                                                     means_slot,
-                                                     output_slot,
-                                                     module_means_prefix = "Longitudinal_Direct_ModuleMeans",
-                                                     module_clusters_prefix = "Longitudinal_Direct_ModuleClusters",
-                                                     cap_prefix = "Longitudinal_Direct_CAP") {
+.hc_longitudinal_step1_run_single_direct <- function(
+    hc,
+    donor_col,
+    time_col,
+    layer_id,
+    time_levels,
+    k,
+    method,
+    nstart,
+    cap_runs,
+    impute,
+    impute_method,
+    ntree,
+    min_cluster_fraction,
+    score_method,
+    scale_features,
+    na_impute,
+    cap_scale_features,
+    cap_na_impute,
+    cap_jitter_sd,
+    seed,
+    means_slot,
+    output_slot,
+    module_means_prefix = "Longitudinal_Direct_ModuleMeans",
+    module_clusters_prefix = "Longitudinal_Direct_ModuleClusters",
+    cap_prefix = "Longitudinal_Direct_CAP"
+) {
     lmm_args <- list(
         hc = hc,
         donor_col = donor_col,
@@ -579,7 +685,9 @@
         "donor" %in% base::colnames(heatmap_obj$data)) {
         donor_vec <- heatmap_obj$data$donor
         donor_levels <- base::levels(donor_vec)
-        donor_order <- if (!base::is.null(donor_levels) && base::length(donor_levels) > 0) {
+        donor_order <- if (!base::is.null(
+            donor_levels
+        ) && base::length(donor_levels) > 0) {
             donor_levels
         } else {
             base::unique(base::as.character(donor_vec))
@@ -683,28 +791,39 @@
 #' )
 #' hc <- res$hc
 #' @export
-hc_longitudinal_step1_module_donor_direct <- function(hc,
-                                                      donor_col = "Subject",
-                                                      time_col = "Time_token",
-                                                      layer = NULL,
-                                                      time_levels,
-                                                      k = 2:6,
-                                                      method = c("kmeans", "hclust"),
-                                                      nstart = 50,
-                                                      cap_runs = 50,
-                                                      impute = TRUE,
-                                                      impute_method = "rfcont",
-                                                      ntree = 10,
-                                                      min_cluster_fraction = 0.1,
-                                                      score_method = c("calinski_harabasz", "tot_withinss"),
-                                                      scale_features = TRUE,
-                                                      na_impute = c("median", "zero"),
-                                                      cap_scale_features = scale_features,
-                                                      cap_na_impute = na_impute,
-                                                      cap_jitter_sd = 0,
-                                                      seed = 42,
-                                                      means_slot = "longitudinal_module_means_direct",
-                                                      output_slot = "longitudinal_endotypes_direct") {
+hc_longitudinal_step1_module_donor_direct <- function(
+    hc,
+    donor_col = "Subject",
+    time_col = "Time_token",
+    layer = NULL,
+    time_levels,
+    k = 2:6,
+    method = c(
+        "kmeans",
+        "hclust"
+    ),
+    nstart = 50,
+    cap_runs = 50,
+    impute = TRUE,
+    impute_method = "rfcont",
+    ntree = 10,
+    min_cluster_fraction = 0.1,
+    score_method = c(
+        "calinski_harabasz",
+        "tot_withinss"
+    ),
+    scale_features = TRUE,
+    na_impute = c(
+        "median",
+        "zero"
+    ),
+    cap_scale_features = scale_features,
+    cap_na_impute = na_impute,
+    cap_jitter_sd = 0,
+    seed = 42,
+    means_slot = "longitudinal_module_means_direct",
+    output_slot = "longitudinal_endotypes_direct"
+) {
     time_levels <- .hc_normalize_time_levels(time_levels)
     k <- .hc_normalize_longitudinal_k(k, "k")
     method <- base::match.arg(method)
@@ -715,41 +834,73 @@ hc_longitudinal_step1_module_donor_direct <- function(hc,
     # explicitly supplied vector - as passed down by
     # hc_longitudinal_workflow_direct() - is matched against one choice only
     # and match.arg() aborts with "'arg' must be of length 1".
-    cap_na_impute <- base::match.arg(cap_na_impute, choices = c("median", "zero"))
+    cap_na_impute <- base::match.arg(
+        cap_na_impute,
+        choices = c("median", "zero")
+    )
 
-    if (!base::is.numeric(nstart) || base::length(nstart) != 1 || !base::is.finite(nstart) || nstart < 1) {
+    if (!base::is.numeric(nstart) ||
+        base::length(nstart) != 1 ||
+        !base::is.finite(nstart) ||
+        nstart < 1) {
         stop("`nstart` must be a single integer >= 1.")
     }
-    if (!base::is.numeric(cap_runs) || base::length(cap_runs) != 1 || !base::is.finite(cap_runs) || cap_runs < 1) {
+    if (!base::is.numeric(cap_runs) ||
+        base::length(cap_runs) != 1 ||
+        !base::is.finite(cap_runs) ||
+        cap_runs < 1) {
         stop("`cap_runs` must be a single integer >= 1.")
     }
-    if (!base::is.logical(impute) || base::length(impute) != 1 || base::is.na(impute)) {
+    if (!base::is.logical(impute) ||
+        base::length(impute) != 1 ||
+        base::is.na(impute)) {
         stop("`impute` must be TRUE or FALSE.")
     }
-    if (!base::is.character(impute_method) || base::length(impute_method) != 1 || !base::nzchar(impute_method)) {
+    if (!base::is.character(impute_method) ||
+        base::length(impute_method) != 1 ||
+        !base::nzchar(impute_method)) {
         stop("`impute_method` must be a non-empty character scalar.")
     }
     if (isTRUE(impute) && identical(impute_method, "rfcont")) {
-        .hc_require_namespace("CALIBERrfimpute", "`rfcont` longitudinal imputation")
+        .hc_require_namespace(
+            "CALIBERrfimpute",
+            "`rfcont` longitudinal imputation"
+        )
     }
-    if (!base::is.numeric(ntree) || base::length(ntree) != 1 || !base::is.finite(ntree) || ntree < 1) {
+    if (!base::is.numeric(ntree) ||
+        base::length(ntree) != 1 ||
+        !base::is.finite(ntree) ||
+        ntree < 1) {
         stop("`ntree` must be a single integer >= 1.")
     }
-    if (!base::is.numeric(min_cluster_fraction) || base::length(min_cluster_fraction) != 1 ||
-        !base::is.finite(min_cluster_fraction) || min_cluster_fraction < 0 || min_cluster_fraction > 1) {
+    if (!base::is.numeric(min_cluster_fraction) ||
+        base::length(min_cluster_fraction) != 1 ||
+        !base::is.finite(min_cluster_fraction) ||
+        min_cluster_fraction < 0 ||
+        min_cluster_fraction > 1) {
         stop("`min_cluster_fraction` must be between 0 and 1.")
     }
-    if (!base::is.logical(scale_features) || base::length(scale_features) != 1 || base::is.na(scale_features)) {
+    if (!base::is.logical(scale_features) ||
+        base::length(scale_features) != 1 ||
+        base::is.na(scale_features)) {
         stop("`scale_features` must be TRUE or FALSE.")
     }
-    if (!base::is.logical(cap_scale_features) || base::length(cap_scale_features) != 1 || base::is.na(cap_scale_features)) {
+    if (!base::is.logical(cap_scale_features) ||
+        base::length(cap_scale_features) != 1 ||
+        base::is.na(cap_scale_features)) {
         stop("`cap_scale_features` must be TRUE or FALSE.")
     }
-    if (!base::is.numeric(cap_jitter_sd) || base::length(cap_jitter_sd) != 1 || !base::is.finite(cap_jitter_sd) || cap_jitter_sd < 0) {
+    if (!base::is.numeric(cap_jitter_sd) ||
+        base::length(cap_jitter_sd) != 1 ||
+        !base::is.finite(cap_jitter_sd) ||
+        cap_jitter_sd < 0) {
         stop("`cap_jitter_sd` must be a single numeric value >= 0.")
     }
 
-    target_layers <- .hc_longitudinal_step1_target_layers(hc = hc, layer = layer)
+    target_layers <- .hc_longitudinal_step1_target_layers(
+        hc = hc,
+        layer = layer
+    )
     multi_layer <- base::length(target_layers) > 1
 
     if (!isTRUE(multi_layer)) {
@@ -814,8 +965,14 @@ hc_longitudinal_step1_module_donor_direct <- function(hc,
             seed = seed,
             means_slot = means_slot_i,
             output_slot = output_slot_i,
-            module_means_prefix = base::paste0("Longitudinal_Direct_ModuleMeans_", file_suffix),
-            module_clusters_prefix = base::paste0("Longitudinal_Direct_ModuleClusters_", file_suffix),
+            module_means_prefix = base::paste0(
+                "Longitudinal_Direct_ModuleMeans_",
+                file_suffix
+            ),
+            module_clusters_prefix = base::paste0(
+                "Longitudinal_Direct_ModuleClusters_",
+                file_suffix
+            ),
             cap_prefix = base::paste0("Longitudinal_Direct_CAP_", file_suffix)
         )
         hc <- res_i$hc
@@ -862,28 +1019,33 @@ hc_longitudinal_step1_module_donor_direct <- function(hc,
 #' )
 #' hc <- res$hc
 #' @export
-hc_longitudinal_workflow_direct <- function(hc,
-                                            donor_col = "Subject",
-                                            time_col = "Time_token",
-                                            layer = NULL,
-                                            time_levels,
-                                            k = 2:6,
-                                            method = c("kmeans", "hclust"),
-                                            nstart = 50,
-                                            cap_runs = 50,
-                                            impute = TRUE,
-                                            impute_method = "rfcont",
-                                            ntree = 10,
-                                            min_cluster_fraction = 0.1,
-                                            score_method = c("calinski_harabasz", "tot_withinss"),
-                                            scale_features = TRUE,
-                                            na_impute = c("median", "zero"),
-                                            cap_scale_features = scale_features,
-                                            cap_na_impute = na_impute,
-                                            cap_jitter_sd = 0,
-                                            seed = 42,
-                                            means_slot = "longitudinal_module_means_direct",
-                                            output_slot = "longitudinal_endotypes_direct") {
+hc_longitudinal_workflow_direct <- function(
+    hc,
+    donor_col = "Subject",
+    time_col = "Time_token",
+    layer = NULL,
+    time_levels,
+    k = 2:6,
+    method = c("kmeans", "hclust"),
+    nstart = 50,
+    cap_runs = 50,
+    impute = TRUE,
+    impute_method = "rfcont",
+    ntree = 10,
+    min_cluster_fraction = 0.1,
+    score_method = c(
+        "calinski_harabasz",
+        "tot_withinss"
+    ),
+    scale_features = TRUE,
+    na_impute = c("median", "zero"),
+    cap_scale_features = scale_features,
+    cap_na_impute = na_impute,
+    cap_jitter_sd = 0,
+    seed = 42,
+    means_slot = "longitudinal_module_means_direct",
+    output_slot = "longitudinal_endotypes_direct"
+) {
     step1 <- hc_longitudinal_step1_module_donor_direct(
         hc = hc,
         donor_col = donor_col,

@@ -98,7 +98,10 @@ setMethod("hc_graph", "HCoCenaExperiment", function(x) x@integration@graph)
 #' @return A `S4Vectors::SimpleList` of stored results, or the entry `name`
 #'   (`NULL` if that entry does not exist).
 #' @export
-setGeneric("hc_satellite", function(x, name = NULL) standardGeneric("hc_satellite"))
+setGeneric(
+    "hc_satellite",
+    function(x, name = NULL) standardGeneric("hc_satellite")
+)
 
 #' @rdname hc_satellite
 #' @export
@@ -127,7 +130,10 @@ setMethod("hc_satellite", "HCoCenaExperiment", function(x, name = NULL) {
 #' names(hc_paths(hc))
 #' @return A `S4Vectors::DataFrame`.
 #' @export
-setGeneric("hc_global_settings", function(x) standardGeneric("hc_global_settings"))
+setGeneric(
+    "hc_global_settings",
+    function(x) standardGeneric("hc_global_settings")
+)
 
 #' @rdname hc_global_settings
 #' @export
@@ -135,11 +141,18 @@ setMethod("hc_global_settings", "HCoCenaConfig", function(x) x@global)
 
 #' @rdname hc_global_settings
 #' @export
-setMethod("hc_global_settings", "HCoCenaExperiment", function(x) x@config@global)
+setMethod(
+    "hc_global_settings",
+    "HCoCenaExperiment",
+    function(x) x@config@global
+)
 
 #' @rdname hc_global_settings
 #' @export
-setGeneric("hc_layer_settings", function(x) standardGeneric("hc_layer_settings"))
+setGeneric(
+    "hc_layer_settings",
+    function(x) standardGeneric("hc_layer_settings")
+)
 
 #' @rdname hc_global_settings
 #' @export

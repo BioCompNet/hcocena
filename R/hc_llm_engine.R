@@ -6,23 +6,31 @@
 .hc_llm_temperature_rejected <- function(msg) {
     msg <- base::tolower(base::as.character(msg[[1]]))
     base::grepl("temperature", msg, fixed = TRUE) &&
-        base::grepl("deprecat|not supported|unsupported|does not support|only the default|not allowed", msg)
+        base::grepl(
+            "deprecat|not supported|unsupported|does not support|only the default|not allowed",
+            msg
+        )
 }
 
-.hc_llm_request_by_provider <- function(llm,
-                                        api_key,
-                                        model,
-                                        prompt,
-                                        system_instruction,
-                                        response_schema,
-                                        temperature,
-                                        timeout_sec,
-                                        vllm_base_url) {
+.hc_llm_request_by_provider <- function(
+    llm,
+    api_key,
+    model,
+    prompt,
+    system_instruction,
+    response_schema,
+    temperature,
+    timeout_sec,
+    vllm_base_url
+) {
     call_once <- function(temp) {
         .hc_llm_request_by_provider_once(
             llm = llm, api_key = api_key, model = model, prompt = prompt,
-            system_instruction = system_instruction, response_schema = response_schema,
-            temperature = temp, timeout_sec = timeout_sec, vllm_base_url = vllm_base_url
+            system_instruction = system_instruction,
+            response_schema = response_schema,
+            temperature = temp,
+            timeout_sec = timeout_sec,
+            vllm_base_url = vllm_base_url
         )
     }
     tryCatch(
@@ -38,15 +46,17 @@
     )
 }
 
-.hc_llm_request_by_provider_once <- function(llm,
-                                             api_key,
-                                             model,
-                                             prompt,
-                                             system_instruction,
-                                             response_schema,
-                                             temperature,
-                                             timeout_sec,
-                                             vllm_base_url) {
+.hc_llm_request_by_provider_once <- function(
+    llm,
+    api_key,
+    model,
+    prompt,
+    system_instruction,
+    response_schema,
+    temperature,
+    timeout_sec,
+    vllm_base_url
+) {
     if (llm == "gemini") {
         .hc_llm_request_gemini(
             api_key = api_key,
@@ -116,7 +126,9 @@
         if (base::length(parts) == 4) {
             return(list(
                 prefix = base::tolower(parts[[2]]),
-                number = .hc_first_numeric_value(.hc_as_integer_safely(parts[[3]])),
+                number = .hc_first_numeric_value(
+                    .hc_as_integer_safely(parts[[3]])
+                ),
                 suffix = base::tolower(parts[[4]])
             ))
         }
@@ -128,9 +140,21 @@
     })
 
     ord <- base::order(
-        base::vapply(parsed, function(x) x$prefix, FUN.VALUE = base::character(1)),
-        base::vapply(parsed, function(x) x$number, FUN.VALUE = base::numeric(1)),
-        base::vapply(parsed, function(x) x$suffix, FUN.VALUE = base::character(1)),
+        base::vapply(
+            parsed,
+            function(x) x$prefix,
+            FUN.VALUE = base::character(1)
+        ),
+        base::vapply(
+            parsed,
+            function(x) x$number,
+            FUN.VALUE = base::numeric(1)
+        ),
+        base::vapply(
+            parsed,
+            function(x) x$suffix,
+            FUN.VALUE = base::character(1)
+        ),
         base::tolower(modules),
         modules
     )
@@ -147,9 +171,12 @@
 
     sat <- tryCatch(base::as.list(hc@satellite), error = function(e) list())
     tbl <- sat[["module_gene_list"]]
-    if (base::is.null(tbl) || !base::is.data.frame(tbl) || !"module" %in% base::colnames(tbl)) {
+    if (base::is.null(tbl) ||
+        !base::is.data.frame(tbl) ||
+        !"module" %in% base::colnames(tbl)) {
         stop(
-            "No `hc@satellite$module_gene_list` found. Run `hc_plot_cluster_heatmap()` once first ",
+            "No `hc@satellite$module_gene_list` found. Run ",
+            "`hc_plot_cluster_heatmap()` once first ",
             "to create the module-to-gene table."
         )
     }
@@ -168,7 +195,8 @@
 }
 
 .hc_llm_resolve_api_key <- function(api_key, llm) {
-    if (base::is.null(api_key) || !base::nzchar(base::as.character(api_key[[1]]))) {
+    if (base::is.null(api_key) ||
+        !base::nzchar(base::as.character(api_key[[1]]))) {
         api_key <- if (llm == "gemini") {
             Sys.getenv("GEMINI_API_KEY", unset = "")
         } else if (llm == "claude") {
@@ -184,9 +212,15 @@
 
     if (!base::nzchar(api_key)) {
         if (llm == "gemini") {
-            stop("No Gemini API key found. Pass `api_key` or set `GEMINI_API_KEY`.")
+            stop(
+                "No Gemini API key found. Pass `api_key` or set ",
+                "`GEMINI_API_KEY`."
+            )
         } else if (llm == "claude") {
-            stop("No Claude API key found. Pass `api_key` or set `ANTHROPIC_API_KEY`.")
+            stop(
+                "No Claude API key found. Pass `api_key` or set ",
+                "`ANTHROPIC_API_KEY`."
+            )
         } else if (llm == "vllm") {
             return("EMPTY")
         }
@@ -200,14 +234,21 @@
     if (llm != "vllm") {
         return(NULL)
     }
-    if (base::is.null(vllm_base_url) || !base::nzchar(base::as.character(vllm_base_url[[1]]))) {
-        vllm_base_url <- Sys.getenv("VLLM_BASE_URL", unset = "http://localhost:8000/v1")
+    if (base::is.null(vllm_base_url) ||
+        !base::nzchar(base::as.character(vllm_base_url[[1]]))) {
+        vllm_base_url <- Sys.getenv(
+            "VLLM_BASE_URL",
+            unset = "http://localhost:8000/v1"
+        )
     } else {
         vllm_base_url <- base::as.character(vllm_base_url[[1]])
     }
     vllm_base_url <- sub("/+$", "", vllm_base_url)
     if (!base::nzchar(vllm_base_url)) {
-        stop("No vLLM base URL found. Pass `vllm_base_url` or set `VLLM_BASE_URL`.")
+        stop(
+            "No vLLM base URL found. Pass `vllm_base_url` or set ",
+            "`VLLM_BASE_URL`."
+        )
     }
     vllm_base_url
 }
@@ -254,13 +295,15 @@
         base::grepl("cannot find field", msg, fixed = TRUE)
 }
 
-.hc_llm_request_gemini <- function(api_key,
-                                   model,
-                                   prompt,
-                                   system_instruction,
-                                   response_schema,
-                                   temperature,
-                                   timeout_sec) {
+.hc_llm_request_gemini <- function(
+    api_key,
+    model,
+    prompt,
+    system_instruction,
+    response_schema,
+    temperature,
+    timeout_sec
+) {
     .hc_llm_require_ellmer()
 
     run_request <- function(include_temperature = TRUE) {
@@ -285,7 +328,11 @@
                 )
             ),
             error = function(e) {
-                stop("Could not initialize Gemini chat via ellmer: ", base::conditionMessage(e), call. = FALSE)
+                stop(
+                    "Could not initialize Gemini chat via ellmer: ",
+                    base::conditionMessage(e),
+                    call. = FALSE
+                )
             }
         )
 
@@ -301,7 +348,11 @@
                     tryCatch(
                         run_request(include_temperature = FALSE),
                         error = function(e2) {
-                            stop("Gemini request failed via ellmer: ", base::conditionMessage(e2), call. = FALSE)
+                            stop(
+                                "Gemini request failed via ellmer: ",
+                                base::conditionMessage(e2),
+                                call. = FALSE
+                            )
                         }
                     )
                 )
@@ -321,13 +372,15 @@
     )
 }
 
-.hc_llm_request_openai <- function(api_key,
-                                   model,
-                                   prompt,
-                                   system_instruction,
-                                   response_schema,
-                                   temperature,
-                                   timeout_sec) {
+.hc_llm_request_openai <- function(
+    api_key,
+    model,
+    prompt,
+    system_instruction,
+    response_schema,
+    temperature,
+    timeout_sec
+) {
     .hc_llm_require_ellmer()
 
     chat <- tryCatch(
@@ -336,18 +389,32 @@
             base_url = "https://api.openai.com/v1",
             credentials = .hc_llm_api_key_credentials(api_key),
             model = model,
-            api_args = if (base::is.null(temperature)) list() else list(temperature = temperature),
+            api_args = if (base::is.null(temperature)) {
+                list()
+            } else {
+                list(
+                    temperature = temperature
+                )
+            },
             echo = "none"
         ),
         error = function(e) {
-            stop("Could not initialize OpenAI chat via ellmer: ", base::conditionMessage(e), call. = FALSE)
+            stop(
+                "Could not initialize OpenAI chat via ellmer: ",
+                base::conditionMessage(e),
+                call. = FALSE
+            )
         }
     )
 
     result_text <- tryCatch(
         .hc_llm_with_ellmer_timeout(timeout_sec, chat$chat(prompt)),
         error = function(e) {
-            stop("OpenAI request failed via ellmer: ", base::conditionMessage(e), call. = FALSE)
+            stop(
+                "OpenAI request failed via ellmer: ",
+                base::conditionMessage(e),
+                call. = FALSE
+            )
         }
     )
 
@@ -362,12 +429,14 @@
     )
 }
 
-.hc_llm_request_claude <- function(api_key,
-                                   model,
-                                   prompt,
-                                   system_instruction,
-                                   temperature,
-                                   timeout_sec) {
+.hc_llm_request_claude <- function(
+    api_key,
+    model,
+    prompt,
+    system_instruction,
+    temperature,
+    timeout_sec
+) {
     .hc_llm_require_ellmer()
 
     chat <- tryCatch(
@@ -376,18 +445,32 @@
             base_url = "https://api.anthropic.com/v1",
             credentials = .hc_llm_api_key_credentials(api_key),
             model = model,
-            api_args = if (base::is.null(temperature)) list() else list(temperature = temperature),
+            api_args = if (base::is.null(temperature)) {
+                list()
+            } else {
+                list(
+                    temperature = temperature
+                )
+            },
             echo = "none"
         ),
         error = function(e) {
-            stop("Could not initialize Claude chat via ellmer: ", base::conditionMessage(e), call. = FALSE)
+            stop(
+                "Could not initialize Claude chat via ellmer: ",
+                base::conditionMessage(e),
+                call. = FALSE
+            )
         }
     )
 
     result_text <- tryCatch(
         .hc_llm_with_ellmer_timeout(timeout_sec, chat$chat(prompt)),
         error = function(e) {
-            stop("Claude request failed via ellmer: ", base::conditionMessage(e), call. = FALSE)
+            stop(
+                "Claude request failed via ellmer: ",
+                base::conditionMessage(e),
+                call. = FALSE
+            )
         }
     )
 
@@ -402,13 +485,15 @@
     )
 }
 
-.hc_llm_request_vllm <- function(api_key,
-                                 model,
-                                 prompt,
-                                 system_instruction,
-                                 temperature,
-                                 timeout_sec,
-                                 base_url) {
+.hc_llm_request_vllm <- function(
+    api_key,
+    model,
+    prompt,
+    system_instruction,
+    temperature,
+    timeout_sec,
+    base_url
+) {
     .hc_llm_require_ellmer()
 
     chat <- tryCatch(
@@ -424,14 +509,22 @@
             )
         ),
         error = function(e) {
-            stop("Could not initialize vLLM chat via ellmer: ", base::conditionMessage(e), call. = FALSE)
+            stop(
+                "Could not initialize vLLM chat via ellmer: ",
+                base::conditionMessage(e),
+                call. = FALSE
+            )
         }
     )
 
     result_text <- tryCatch(
         .hc_llm_with_ellmer_timeout(timeout_sec, chat$chat(prompt)),
         error = function(e) {
-            stop("vLLM request failed via ellmer: ", base::conditionMessage(e), call. = FALSE)
+            stop(
+                "vLLM request failed via ellmer: ",
+                base::conditionMessage(e),
+                call. = FALSE
+            )
         }
     )
 
@@ -473,9 +566,13 @@
     sat <- tryCatch(base::as.list(hc@satellite), error = function(e) list())
     tbl <- sat[["module_gene_list"]]
 
-    if (base::is.null(tbl) || !base::is.data.frame(tbl) || !"genes" %in% base::colnames(tbl) || !"module" %in% base::colnames(tbl)) {
+    if (base::is.null(tbl) ||
+        !base::is.data.frame(tbl) ||
+        !"genes" %in% base::colnames(tbl) ||
+        !"module" %in% base::colnames(tbl)) {
         stop(
-            "No `hc@satellite$module_gene_list` found. Run `hc_plot_cluster_heatmap()` once first ",
+            "No `hc@satellite$module_gene_list` found. Run ",
+            "`hc_plot_cluster_heatmap()` once first ",
             "to create the module-to-gene table."
         )
     }
@@ -485,11 +582,15 @@
 
     module_lookup <- module
     if (!(module_lookup %in% tbl$module)) {
-        label_map <- tryCatch(hc@integration@cluster[["module_label_map"]], error = function(e) NULL)
+        label_map <- tryCatch(
+            hc@integration@cluster[["module_label_map"]],
+            error = function(e) NULL
+        )
         if (!base::is.null(label_map) && base::length(label_map) > 0) {
             label_map <- base::as.character(label_map)
             map_names <- base::names(label_map)
-            if (!base::is.null(map_names) && base::length(map_names) == base::length(label_map)) {
+            if (!base::is.null(map_names) &&
+                base::length(map_names) == base::length(label_map)) {
                 base::names(label_map) <- base::as.character(map_names)
                 if (module %in% base::names(label_map)) {
                     module_lookup <- base::as.character(label_map[[module]])
@@ -511,7 +612,9 @@
     )
 }
 
-.hc_llm_response_schema <- function(fields = c("general_processes", "contextual_state", "key_regulators")) {
+.hc_llm_response_schema <- function(
+    fields = c("general_processes", "contextual_state", "key_regulators")
+) {
     processes <- "Two to four specific biological processes or pathways as short phrases separated by ' / ', at most about 90 characters in total, without naming or listing individual genes or proteins."
     properties <- list(
         general_processes = list(type = "string", description = processes),
@@ -525,7 +628,10 @@
         ),
         grounded_processes = list(
             type = "string",
-            description = base::paste(processes, "Based on the features, the context and the supplied evidence.")
+            description = base::paste(
+                processes,
+                "Based on the features, the context and the supplied evidence."
+            )
         ),
         supporting_evidence = list(
             type = "string",
@@ -565,7 +671,10 @@
 }
 
 .hc_openai_extract_response_text <- function(resp_obj) {
-    message_obj <- tryCatch(resp_obj$choices[[1]]$message, error = function(e) NULL)
+    message_obj <- tryCatch(
+        resp_obj$choices[[1]]$message,
+        error = function(e) NULL
+    )
     if (base::is.null(message_obj)) {
         return("")
     }
@@ -585,8 +694,12 @@
             part_text <- part$text
             if (base::is.character(part_text) && base::length(part_text) >= 1) {
                 text_parts <- c(text_parts, base::as.character(part_text[[1]]))
-            } else if (base::is.list(part_text) && !base::is.null(part_text$value)) {
-                text_parts <- c(text_parts, base::as.character(part_text$value[[1]]))
+            } else if (base::is.list(part_text) &&
+                !base::is.null(part_text$value)) {
+                text_parts <- c(
+                    text_parts,
+                    base::as.character(part_text$value[[1]])
+                )
             }
         }
         text_parts <- text_parts[!base::is.na(text_parts) & text_parts != ""]
@@ -647,7 +760,11 @@
         ))
     }
 
-    results <- results[base::vapply(results, base::is.list, FUN.VALUE = base::logical(1))]
+    results <- results[base::vapply(
+        results,
+        base::is.list,
+        FUN.VALUE = base::logical(1)
+    )]
     if (base::length(results) == 0) {
         return(base::data.frame(
             module = base::character(0),
@@ -677,24 +794,64 @@
 
     out <- lapply(results, function(res) {
         base::data.frame(
-            module = .hc_llm_result_scalar(res, c("label"), default = .hc_llm_result_scalar(res, c("module"), default = NA_character_)),
-            module_color = .hc_llm_module_color(label = .hc_llm_result_label(res), hc = hc),
+            module = .hc_llm_result_scalar(
+                res,
+                c("label"),
+                default = .hc_llm_result_scalar(
+                    res,
+                    c("module"),
+                    default = NA_character_
+                )
+            ),
+            module_color = .hc_llm_module_color(
+                label = .hc_llm_result_label(res),
+                hc = hc
+            ),
             llm = .hc_llm_result_scalar(res, c("llm")),
             model = .hc_llm_result_scalar(res, c("model")),
-            general_processes = .hc_llm_clean_text(.hc_llm_result_scalar(res, c("response", "general_processes"))),
-            contextual_state = .hc_llm_clean_text(.hc_llm_result_scalar(res, c("response", "contextual_state"))),
-            key_regulators = .hc_llm_clean_text(.hc_llm_result_scalar(res, c("response", "key_regulators"))),
-            grounded_processes = .hc_llm_clean_text(.hc_llm_result_scalar(res, c("response", "grounded_processes"))),
-            supporting_evidence = .hc_llm_clean_text(.hc_llm_result_scalar(res, c("response", "supporting_evidence"))),
-            evidence = .hc_llm_result_scalar(res, c("evidence"), default = "none"),
+            general_processes = .hc_llm_clean_text(
+                .hc_llm_result_scalar(res, c("response", "general_processes"))
+            ),
+            contextual_state = .hc_llm_clean_text(
+                .hc_llm_result_scalar(res, c("response", "contextual_state"))
+            ),
+            key_regulators = .hc_llm_clean_text(
+                .hc_llm_result_scalar(res, c("response", "key_regulators"))
+            ),
+            grounded_processes = .hc_llm_clean_text(
+                .hc_llm_result_scalar(res, c("response", "grounded_processes"))
+            ),
+            supporting_evidence = .hc_llm_clean_text(
+                .hc_llm_result_scalar(res, c("response", "supporting_evidence"))
+            ),
+            evidence = .hc_llm_result_scalar(
+                res,
+                c("evidence"),
+                default = "none"
+            ),
             llm_long_output = .hc_llm_result_long_output(res),
             response_json = .hc_llm_result_json(res),
             short_title = .hc_llm_result_short_title(res),
             overarching_function = .hc_llm_result_overarching(res),
             confidence = NA_character_,
-            gene_count_input = .hc_llm_result_scalar(res, c("gene_count_input"), default = NA_integer_, mode = "integer"),
-            gene_count_sent = .hc_llm_result_scalar(res, c("gene_count_sent"), default = NA_integer_, mode = "integer"),
-            truncated = .hc_llm_result_scalar(res, c("truncated"), default = FALSE, mode = "logical"),
+            gene_count_input = .hc_llm_result_scalar(
+                res,
+                c("gene_count_input"),
+                default = NA_integer_,
+                mode = "integer"
+            ),
+            gene_count_sent = .hc_llm_result_scalar(
+                res,
+                c("gene_count_sent"),
+                default = NA_integer_,
+                mode = "integer"
+            ),
+            truncated = .hc_llm_result_scalar(
+                res,
+                c("truncated"),
+                default = FALSE,
+                mode = "logical"
+            ),
             status = .hc_llm_result_scalar(res, c("status")),
             error_message = .hc_llm_result_scalar(res, c("error_message")),
             timestamp = .hc_llm_result_scalar(res, c("timestamp")),
@@ -728,7 +885,9 @@
 }
 
 .hc_llm_result_short_title <- function(res) {
-    short_title <- .hc_llm_clean_text(.hc_llm_result_field(res, c("response", "contextual_state")))
+    short_title <- .hc_llm_clean_text(
+        .hc_llm_result_field(res, c("response", "contextual_state"))
+    )
     if (base::is.null(short_title) || base::length(short_title) == 0) {
         short_title <- NA_character_
     } else {
@@ -743,7 +902,9 @@
 }
 
 .hc_llm_result_overarching <- function(res) {
-    val <- .hc_llm_clean_text(.hc_llm_result_field(res, c("response", "general_processes")))
+    val <- .hc_llm_clean_text(
+        .hc_llm_result_field(res, c("response", "general_processes"))
+    )
     if (base::is.null(val) || base::length(val) == 0) {
         return(NA_character_)
     }
@@ -751,13 +912,34 @@
 }
 
 .hc_llm_result_long_output <- function(res) {
-    gp <- .hc_llm_clean_text(.hc_llm_result_field(res, c("response", "general_processes")))
-    cs <- .hc_llm_clean_text(.hc_llm_result_field(res, c("response", "contextual_state")))
-    kr <- .hc_llm_clean_text(.hc_llm_result_field(res, c("response", "key_regulators")))
+    gp <- .hc_llm_clean_text(
+        .hc_llm_result_field(res, c("response", "general_processes"))
+    )
+    cs <- .hc_llm_clean_text(
+        .hc_llm_result_field(res, c("response", "contextual_state"))
+    )
+    kr <- .hc_llm_clean_text(
+        .hc_llm_result_field(res, c("response", "key_regulators"))
+    )
     parts <- c(
-        if (!base::is.null(gp) && base::nzchar(base::as.character(gp[[1]]))) base::paste0("General processes: ", base::as.character(gp[[1]])) else NULL,
-        if (!base::is.null(cs) && base::nzchar(base::as.character(cs[[1]]))) base::paste0("Contextual state: ", base::as.character(cs[[1]])) else NULL,
-        if (!base::is.null(kr) && base::nzchar(base::as.character(kr[[1]]))) base::paste0("Key regulators: ", base::as.character(kr[[1]])) else NULL
+        if (!base::is.null(gp) &&
+            base::nzchar(base::as.character(gp[[1]]))) {
+            base::paste0("General processes: ", base::as.character(gp[[1]]))
+        } else {
+            NULL
+        },
+        if (!base::is.null(cs) &&
+            base::nzchar(base::as.character(cs[[1]]))) {
+            base::paste0("Contextual state: ", base::as.character(cs[[1]]))
+        } else {
+            NULL
+        },
+        if (!base::is.null(kr) &&
+            base::nzchar(base::as.character(kr[[1]]))) {
+            base::paste0("Key regulators: ", base::as.character(kr[[1]]))
+        } else {
+            NULL
+        }
     )
     if (base::length(parts) == 0) {
         return(NA_character_)
@@ -788,7 +970,12 @@
     cur
 }
 
-.hc_llm_result_scalar <- function(res, path, default = NA_character_, mode = c("character", "integer", "logical")) {
+.hc_llm_result_scalar <- function(
+    res,
+    path,
+    default = NA_character_,
+    mode = c("character", "integer", "logical")
+) {
     mode <- base::match.arg(mode)
     val <- .hc_llm_result_field(res, path)
     if (base::is.null(val) || base::length(val) == 0) {
@@ -827,17 +1014,47 @@
     }
 
     term <- stringr::str_squish(term)
-    term <- sub("^This module is best described as\\s+", "", term, ignore.case = TRUE)
-    term <- sub("^This module can be summarized as\\s+", "", term, ignore.case = TRUE)
-    term <- sub("^This module primarily reflects\\s+", "", term, ignore.case = TRUE)
+    term <- sub(
+        "^This module is best described as\\s+",
+        "",
+        term,
+        ignore.case = TRUE
+    )
+    term <- sub(
+        "^This module can be summarized as\\s+",
+        "",
+        term,
+        ignore.case = TRUE
+    )
+    term <- sub(
+        "^This module primarily reflects\\s+",
+        "",
+        term,
+        ignore.case = TRUE
+    )
     term <- sub("^This module reflects\\s+", "", term, ignore.case = TRUE)
-    term <- sub("^This module primarily captures\\s+", "", term, ignore.case = TRUE)
+    term <- sub(
+        "^This module primarily captures\\s+",
+        "",
+        term,
+        ignore.case = TRUE
+    )
     term <- sub("^This module captures\\s+", "", term, ignore.case = TRUE)
-    term <- sub("^This module is characterized by\\s+", "", term, ignore.case = TRUE)
+    term <- sub(
+        "^This module is characterized by\\s+",
+        "",
+        term,
+        ignore.case = TRUE
+    )
     term <- sub("^This module represents\\s+", "", term, ignore.case = TRUE)
     term <- sub("^processes related to\\s+", "", term, ignore.case = TRUE)
     term <- sub("^processes involving\\s+", "", term, ignore.case = TRUE)
-    term <- sub("^the coordinated regulation of\\s+", "", term, ignore.case = TRUE)
+    term <- sub(
+        "^the coordinated regulation of\\s+",
+        "",
+        term,
+        ignore.case = TRUE
+    )
     term <- sub("^the orchestration of\\s+", "", term, ignore.case = TRUE)
     term <- sub("^the activation of\\s+", "", term, ignore.case = TRUE)
     term <- sub("^the diverse functions of\\s+", "", term, ignore.case = TRUE)
@@ -888,10 +1105,12 @@
     x
 }
 
-.hc_llm_export_results_excel <- function(hc,
-                                         results,
-                                         summary_tbl,
-                                         slot_name) {
+.hc_llm_export_results_excel <- function(
+    hc,
+    results,
+    summary_tbl,
+    slot_name
+) {
     if (base::is.null(hc) || !requireNamespace("openxlsx", quietly = TRUE)) {
         return(invisible(NULL))
     }
@@ -903,19 +1122,60 @@
                 module = .hc_llm_result_label(res),
                 llm = .hc_llm_result_scalar(res, c("llm")),
                 model = .hc_llm_result_scalar(res, c("model")),
-                general_processes = .hc_llm_clean_text(.hc_llm_result_scalar(res, c("response", "general_processes"))),
-                contextual_state = .hc_llm_clean_text(.hc_llm_result_scalar(res, c("response", "contextual_state"))),
-                key_regulators = .hc_llm_clean_text(.hc_llm_result_scalar(res, c("response", "key_regulators"))),
-                grounded_processes = .hc_llm_clean_text(.hc_llm_result_scalar(res, c("response", "grounded_processes"))),
-                supporting_evidence = .hc_llm_clean_text(.hc_llm_result_scalar(res, c("response", "supporting_evidence"))),
-                evidence = .hc_llm_result_scalar(res, c("evidence"), default = "none"),
+                general_processes = .hc_llm_clean_text(
+                    .hc_llm_result_scalar(
+                        res,
+                        c("response", "general_processes")
+                    )
+                ),
+                contextual_state = .hc_llm_clean_text(
+                    .hc_llm_result_scalar(
+                        res,
+                        c("response", "contextual_state")
+                    )
+                ),
+                key_regulators = .hc_llm_clean_text(
+                    .hc_llm_result_scalar(res, c("response", "key_regulators"))
+                ),
+                grounded_processes = .hc_llm_clean_text(
+                    .hc_llm_result_scalar(
+                        res,
+                        c("response", "grounded_processes")
+                    )
+                ),
+                supporting_evidence = .hc_llm_clean_text(
+                    .hc_llm_result_scalar(
+                        res,
+                        c("response", "supporting_evidence")
+                    )
+                ),
+                evidence = .hc_llm_result_scalar(
+                    res,
+                    c("evidence"),
+                    default = "none"
+                ),
                 evidence_text = .hc_llm_result_scalar(res, c("evidence_text")),
                 citations = .hc_llm_result_scalar(res, c("citations")),
                 llm_long_output = .hc_llm_result_long_output(res),
                 response_json = .hc_llm_result_json(res),
-                gene_count_input = .hc_llm_result_scalar(res, c("gene_count_input"), default = NA_integer_, mode = "integer"),
-                gene_count_sent = .hc_llm_result_scalar(res, c("gene_count_sent"), default = NA_integer_, mode = "integer"),
-                truncated = .hc_llm_result_scalar(res, c("truncated"), default = FALSE, mode = "logical"),
+                gene_count_input = .hc_llm_result_scalar(
+                    res,
+                    c("gene_count_input"),
+                    default = NA_integer_,
+                    mode = "integer"
+                ),
+                gene_count_sent = .hc_llm_result_scalar(
+                    res,
+                    c("gene_count_sent"),
+                    default = NA_integer_,
+                    mode = "integer"
+                ),
+                truncated = .hc_llm_result_scalar(
+                    res,
+                    c("truncated"),
+                    default = FALSE,
+                    mode = "logical"
+                ),
                 status = .hc_llm_result_scalar(res, c("status")),
                 error_message = .hc_llm_result_scalar(res, c("error_message")),
                 prompt = .hc_llm_result_scalar(res, c("prompt")),
@@ -937,14 +1197,25 @@
             file = file,
             overwrite = TRUE
         ),
-        error = function(e) warning("Could not write LLM Excel summary: ", base::conditionMessage(e))
+        error = function(e) {
+            warning(
+                "Could not write LLM Excel summary: ",
+                base::conditionMessage(e)
+            )
+        }
     )
     invisible(file)
 }
 
 .hc_llm_module_order <- function(hc) {
-    heatmap_info <- tryCatch(.hc_heatmap_cache_info(hc@integration@cluster), error = function(e) NULL)
-    label_map <- tryCatch(hc@integration@cluster[["module_label_map"]], error = function(e) NULL)
+    heatmap_info <- tryCatch(
+        .hc_heatmap_cache_info(hc@integration@cluster),
+        error = function(e) NULL
+    )
+    label_map <- tryCatch(
+        hc@integration@cluster[["module_label_map"]],
+        error = function(e) NULL
+    )
     if (!base::is.null(heatmap_info) &&
         !base::is.null(heatmap_info$row_order) &&
         base::length(heatmap_info$row_order) > 0 &&
@@ -952,10 +1223,13 @@
         base::length(label_map) > 0) {
         label_map <- base::as.character(label_map)
         map_names <- base::names(hc@integration@cluster[["module_label_map"]])
-        if (!base::is.null(map_names) && base::length(map_names) == base::length(label_map)) {
+        if (!base::is.null(map_names) &&
+            base::length(map_names) == base::length(label_map)) {
             base::names(label_map) <- base::as.character(map_names)
         }
-        mapped <- base::as.character(label_map[base::as.character(heatmap_info$row_order)])
+        mapped <- base::as.character(
+            label_map[base::as.character(heatmap_info$row_order)]
+        )
         mapped <- mapped[!base::is.na(mapped) & base::nzchar(mapped)]
         if (base::length(mapped) > 0) {
             return(base::unique(mapped))
@@ -964,7 +1238,9 @@
 
     sat <- tryCatch(base::as.list(hc@satellite), error = function(e) list())
     tbl <- sat[["module_gene_list"]]
-    if (base::is.null(tbl) || !base::is.data.frame(tbl) || !"module" %in% base::colnames(tbl)) {
+    if (base::is.null(tbl) ||
+        !base::is.data.frame(tbl) ||
+        !"module" %in% base::colnames(tbl)) {
         return(base::character(0))
     }
     .hc_llm_natural_module_order(tbl$module)
@@ -975,13 +1251,17 @@
         return("grey70")
     }
     label <- base::as.character(label[[1]])
-    label_map <- tryCatch(hc@integration@cluster[["module_label_map"]], error = function(e) NULL)
+    label_map <- tryCatch(
+        hc@integration@cluster[["module_label_map"]],
+        error = function(e) NULL
+    )
     if (base::is.null(label_map) || base::length(label_map) == 0) {
         return("grey70")
     }
     label_map <- base::as.character(label_map)
     map_names <- base::names(hc@integration@cluster[["module_label_map"]])
-    if (!base::is.null(map_names) && base::length(map_names) == base::length(label_map)) {
+    if (!base::is.null(map_names) &&
+        base::length(map_names) == base::length(label_map)) {
         base::names(label_map) <- base::as.character(map_names)
     }
     inv_map <- stats::setNames(base::names(label_map), label_map)

@@ -23,7 +23,8 @@ hc_plot_longitudinal_meta_consensus(
 
 \item{file_prefix}{Output filename prefix.}
 
-\item{show_donor_labels}{Logical. If \code{TRUE}, print donor IDs on consensus heatmap axes.}
+\item{show_donor_labels}{Logical. If \code{TRUE}, print donor IDs on consensus
+heatmap axes.}
 
 \item{save_table}{Logical. If \code{TRUE}, export consensus score table.}
 

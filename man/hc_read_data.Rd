@@ -20,17 +20,24 @@ hc_read_data(
 \arguments{
 \item{hc}{A \code{HCoCenaExperiment}.}
 
-\item{sep_counts}{The separator of the count files. Default is tab separated files. Ignore when loading data from objects instead of files.}
+\item{sep_counts}{The separator of the count files. Default is tab separated
+files. Ignore when loading data from objects instead of files.}
 
-\item{sep_anno}{The separator of the annotation files. Default is tab separated files. Ignore when loading data from objects instead of files.}
+\item{sep_anno}{The separator of the annotation files. Default is tab
+separated files. Ignore when loading data from objects instead of files.}
 
-\item{gene_symbol_col}{A String. Name of the column that contains the gene symbols. Ignore when loading data from objects instead of files.}
+\item{gene_symbol_col}{A String. Name of the column that contains the gene
+symbols. Ignore when loading data from objects instead of files.}
 
-\item{sample_col}{A String. Name of the column that contains the sample IDs. Ignore when loading data from objects instead of files.}
+\item{sample_col}{A String. Name of the column that contains the sample IDs.
+Ignore when loading data from objects instead of files.}
 
-\item{count_has_rn}{A Boolean. Whether or not the count file has rownames. Default is TRUE. Ignore when loading data from objects instead of files.}
+\item{count_has_rn}{A Boolean. Whether or not the count file has rownames.
+Default is TRUE. Ignore when loading data from objects instead of files.}
 
-\item{anno_has_rn}{A Boolean. Whether or not the annotation file has rownames. Default is TRUE. Ignore when loading data from objects instead of files.}
+\item{anno_has_rn}{A Boolean. Whether or not the annotation file has
+rownames. Default is TRUE. Ignore when loading data from objects instead of
+files.}
 
 \item{auto_setup_output}{Boolean. If \code{TRUE}, run \code{hc_check_dirs()} and
 initialize the save folder before reading data (if \code{dir_output} is set).}
@@ -46,8 +53,10 @@ directly into \code{dir_output}. If \code{NULL}, keep an already configured
 Updated \code{HCoCenaExperiment}.
 }
 \description{
-The function loads the count and annotation data for each layer and saves it in the hCoCena-Object's "data" slot.
-Genes with a variance of 0 will be automatically be excluded from the analysis.
+The function loads the count and annotation data for each layer and saves it
+in the hCoCena-Object's "data" slot.
+Genes with a variance of 0 will be automatically be excluded from the
+analysis.
 }
 \details{
 Count inputs are normalized to numeric expression matrices during

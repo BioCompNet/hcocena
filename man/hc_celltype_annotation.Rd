@@ -48,14 +48,17 @@ IDs/colors.}
 
 \item{qval}{Maximum adjusted p-value (\code{qvalue}) for significant terms.}
 
-\item{padj}{Multiple-testing correction method for \code{\link[clusterProfiler:enricher]{clusterProfiler::enricher()}}.}
+\item{padj}{Multiple-testing correction method for
+\code{\link[clusterProfiler:enricher]{clusterProfiler::enricher()}}.}
 
 \item{min_term_genes}{Minimum number of genes required per Enrichr term.}
 
-\item{min_gs_size}{Minimum gene-set size used in \code{\link[clusterProfiler:enricher]{clusterProfiler::enricher()}}
+\item{min_gs_size}{Minimum gene-set size used in
+\code{\link[clusterProfiler:enricher]{clusterProfiler::enricher()}}
 (\code{minGSSize}).}
 
-\item{max_gs_size}{Maximum gene-set size used in \code{\link[clusterProfiler:enricher]{clusterProfiler::enricher()}}
+\item{max_gs_size}{Maximum gene-set size used in
+\code{\link[clusterProfiler:enricher]{clusterProfiler::enricher()}}
 (\code{maxGSSize}).}
 
 \item{annotation_slot}{Backward-compatibility option when only one database

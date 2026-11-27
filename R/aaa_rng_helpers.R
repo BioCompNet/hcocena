@@ -3,7 +3,8 @@
 .hc_with_seed <- function(seed, expr) {
     expr <- substitute(expr)
     # Guard against NULL / empty before indexing: `NULL[[1]]` and
-    # `integer(0)[[1]]` both error. A missing seed simply means "do not fix RNG".
+    # `integer(0)[[1]]` both error. A missing seed simply means "do not fix
+    # RNG".
     seed <- if (is.null(seed) || length(seed) == 0L) {
         NA_integer_
     } else {
@@ -15,7 +16,15 @@
 
     seed_env <- .GlobalEnv
     had_seed <- exists(".Random.seed", envir = seed_env, inherits = FALSE)
-    old_seed <- if (had_seed) get(".Random.seed", envir = seed_env, inherits = FALSE) else NULL
+    old_seed <- if (had_seed) {
+        get(
+            ".Random.seed",
+            envir = seed_env,
+            inherits = FALSE
+        )
+    } else {
+        NULL
+    }
 
     on.exit(
         {

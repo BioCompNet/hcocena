@@ -30,19 +30,25 @@
 #' hc <- hc_example_data("clustered")
 #' hc <- hc_longitudinal_module_means(hc, donor_col = "donor", time_col = "timepoint")
 #' @export
-hc_longitudinal_module_means <- function(hc,
-                                         donor_col = "donor",
-                                         time_col = "time_point",
-                                         layer = NULL,
-                                         group_col = NULL,
-                                         modules = NULL,
-                                         use_module_labels = TRUE,
-                                         time_levels = NULL,
-                                         aggregate_fun = function(x) base::mean(x, na.rm = TRUE),
-                                         value_label = NULL,
-                                         impute_missing = c("linear", "locf", "none"),
-                                         min_genes_per_module = 5,
-                                         slot_name = "longitudinal_module_means") {
+hc_longitudinal_module_means <- function(
+    hc,
+    donor_col = "donor",
+    time_col = "time_point",
+    layer = NULL,
+    group_col = NULL,
+    modules = NULL,
+    use_module_labels = TRUE,
+    time_levels = NULL,
+    aggregate_fun = function(x) base::mean(x, na.rm = TRUE),
+    value_label = NULL,
+    impute_missing = c(
+        "linear",
+        "locf",
+        "none"
+    ),
+    min_genes_per_module = 5,
+    slot_name = "longitudinal_module_means"
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -51,7 +57,10 @@ hc_longitudinal_module_means <- function(hc,
     cluster_obj <- as.list(hc@integration@cluster)
     cluster_info <- cluster_obj[["cluster_information"]]
     if (is.null(cluster_info)) {
-        stop("No cluster information found. Run `hc_cluster_calculation()` first.")
+        stop(
+            "No cluster information found. Run ",
+            "`hc_cluster_calculation()` first."
+        )
     }
     cluster_info <- base::as.data.frame(cluster_info, stringsAsFactors = FALSE)
     if ("cluster_included" %in% base::colnames(cluster_info)) {
@@ -77,7 +86,10 @@ hc_longitudinal_module_means <- function(hc,
         stop("Counts matrix must have gene row names and sample column names.")
     }
 
-    anno <- base::as.data.frame(SummarizedExperiment::colData(se), stringsAsFactors = FALSE)
+    anno <- base::as.data.frame(
+        SummarizedExperiment::colData(se),
+        stringsAsFactors = FALSE
+    )
     if (is.null(base::rownames(anno))) {
         base::rownames(anno) <- base::colnames(counts)
     }
@@ -99,7 +111,11 @@ hc_longitudinal_module_means <- function(hc,
     }
     missing_cols <- req_cols[!req_cols %in% base::colnames(anno)]
     if (base::length(missing_cols) > 0) {
-        stop("Missing annotation columns in selected layer: ", base::paste(missing_cols, collapse = ", "), ".")
+        stop(
+            "Missing annotation columns in selected layer: ",
+            base::paste(missing_cols, collapse = ", "),
+            "."
+        )
     }
 
     module_genes <- .hc_module_gene_map(cluster_info = cluster_info)
@@ -116,7 +132,9 @@ hc_longitudinal_module_means <- function(hc,
     )
 
     module_labels <- module_colors
-    if (isTRUE(use_module_labels) && !is.null(label_map) && base::length(label_map) > 0) {
+    if (isTRUE(use_module_labels) &&
+        !is.null(label_map) &&
+        base::length(label_map) > 0) {
         idx <- base::match(module_colors, base::names(label_map))
         ok <- !base::is.na(idx)
         module_labels[ok] <- label_map[idx[ok]]
@@ -174,16 +192,28 @@ hc_longitudinal_module_means <- function(hc,
     module_lookup$genes_in_counts <- gene_overlap_n
     keep_rows <- gene_overlap_n >= min_genes_per_module
     if (!base::any(keep_rows)) {
-        stop("No module passed `min_genes_per_module = ", min_genes_per_module, "`.")
+        stop(
+            "No module passed `min_genes_per_module = ",
+            min_genes_per_module,
+            "`."
+        )
     }
     module_lookup <- module_lookup[keep_rows, , drop = FALSE]
     module_sample <- module_sample[keep_rows, , drop = FALSE]
 
     donor_vec <- as.character(anno[[donor_col]])
     time_vec <- as.character(anno[[time_col]])
-    group_vec <- if (!base::is.null(group_col)) as.character(anno[[group_col]]) else NULL
+    group_vec <- if (!base::is.null(group_col)) {
+        as.character(
+            anno[[group_col]]
+        )
+    } else {
+        NULL
+    }
     time_vec <- base::trimws(time_vec)
-    observed_time_levels <- base::sort(base::unique(time_vec[!base::is.na(time_vec) & base::nzchar(time_vec)]))
+    observed_time_levels <- base::sort(
+        base::unique(time_vec[!base::is.na(time_vec) & base::nzchar(time_vec)])
+    )
 
     if (base::is.null(time_levels)) {
         if (base::is.factor(anno[[time_col]])) {
@@ -194,7 +224,9 @@ hc_longitudinal_module_means <- function(hc,
         }
     } else {
         time_levels <- base::trimws(base::as.character(time_levels))
-        time_levels <- time_levels[!base::is.na(time_levels) & base::nzchar(time_levels)]
+        time_levels <- time_levels[!base::is.na(
+            time_levels
+        ) & base::nzchar(time_levels)]
     }
 
     if (base::length(time_levels) == 0) {
@@ -203,14 +235,17 @@ hc_longitudinal_module_means <- function(hc,
     overlap_time_levels <- base::intersect(time_levels, observed_time_levels)
     if (base::length(overlap_time_levels) == 0) {
         stop(
-            "`time_levels` does not match the observed values in `", time_col, "`.\n",
+            "`time_levels` does not match the observed values in `",
+            time_col,
+            "`.\n",
             "Provided: ", base::paste(time_levels, collapse = ", "), "\n",
             "Observed: ", base::paste(observed_time_levels, collapse = ", "),
             call. = FALSE
         )
     }
 
-    if (base::is.null(value_label) || !base::nzchar(as.character(value_label[[1]]))) {
+    if (base::is.null(value_label) ||
+        !base::nzchar(as.character(value_label[[1]]))) {
         if (grepl("gfc", layer_id, ignore.case = TRUE)) {
             value_label <- "Module mean GFC"
         } else if (grepl("fc", layer_id, ignore.case = TRUE)) {
@@ -222,7 +257,9 @@ hc_longitudinal_module_means <- function(hc,
         value_label <- as.character(value_label[[1]])
     }
 
-    long_list <- base::lapply(base::seq_len(base::nrow(module_sample)), function(i) {
+    long_list <- base::lapply(base::seq_len(
+        base::nrow(module_sample)
+    ), function(i) {
         base::data.frame(
             sample_id = sample_ids,
             donor = donor_vec,
@@ -264,13 +301,37 @@ hc_longitudinal_module_means <- function(hc,
 
     merge_cols <- c("donor", "module", "time")
     if (!base::is.null(group_col) && "group" %in% base::colnames(agg)) {
-        donor_group <- stats::aggregate(group ~ donor, data = agg, FUN = function(z) z[[1]])
-        full_grid <- base::merge(full_grid, donor_group, by = "donor", all.x = TRUE, sort = FALSE)
+        donor_group <- stats::aggregate(
+            group ~ donor,
+            data = agg,
+            FUN = function(z) z[[1]]
+        )
+        full_grid <- base::merge(
+            full_grid,
+            donor_group,
+            by = "donor",
+            all.x = TRUE,
+            sort = FALSE
+        )
     }
 
-    full_df <- base::merge(full_grid, agg, by = merge_cols, all.x = TRUE, sort = FALSE)
-    full_df$time <- base::factor(full_df$time, levels = time_levels, ordered = TRUE)
-    full_df <- full_df[base::order(full_df$donor, full_df$module, full_df$time), , drop = FALSE]
+    full_df <- base::merge(
+        full_grid,
+        agg,
+        by = merge_cols,
+        all.x = TRUE,
+        sort = FALSE
+    )
+    full_df$time <- base::factor(
+        full_df$time,
+        levels = time_levels,
+        ordered = TRUE
+    )
+    full_df <- full_df[base::order(
+        full_df$donor,
+        full_df$module,
+        full_df$time
+    ), , drop = FALSE]
 
     if (!identical(impute_missing, "none")) {
         split_idx <- base::split(
@@ -278,13 +339,19 @@ hc_longitudinal_module_means <- function(hc,
             base::paste(full_df$donor, full_df$module, sep = "||")
         )
         for (idx in split_idx) {
-            full_df$value[idx] <- .hc_impute_series(full_df$value[idx], method = impute_missing)
+            full_df$value[idx] <- .hc_impute_series(
+                full_df$value[idx],
+                method = impute_missing
+            )
         }
     }
 
     feature_order <- base::as.vector(
         base::unlist(
-            base::lapply(modules_out, function(m) base::paste0(m, "__", time_levels)),
+            base::lapply(
+                modules_out,
+                function(m) base::paste0(m, "__", time_levels)
+            ),
             use.names = FALSE
         )
     )
@@ -295,11 +362,16 @@ hc_longitudinal_module_means <- function(hc,
         dimnames = list(donors, feature_order)
     )
 
-    full_df$feature <- base::paste0(full_df$module, "__", base::as.character(full_df$time))
+    full_df$feature <- base::paste0(
+        full_df$module,
+        "__",
+        base::as.character(full_df$time)
+    )
     for (i in base::seq_len(base::nrow(full_df))) {
         d <- full_df$donor[[i]]
         f <- full_df$feature[[i]]
-        if (d %in% base::rownames(donor_feature) && f %in% base::colnames(donor_feature)) {
+        if (d %in% base::rownames(donor_feature) &&
+            f %in% base::colnames(donor_feature)) {
             donor_feature[d, f] <- full_df$value[[i]]
         }
     }
@@ -328,11 +400,13 @@ hc_longitudinal_module_means <- function(hc,
 #' Cluster donors into longitudinal endotypes
 #'
 #' Clusters donors based on module-time features produced by
-#' [hc_longitudinal_module_means()]. Candidate cluster numbers are scored via the
+#' [hc_longitudinal_module_means()]. Candidate cluster numbers are scored via
+#' the
 #' Calinski-Harabasz index.
 #'
 #' @param hc A `HCoCenaExperiment`.
-#' @param input_slot Satellite slot produced by `hc_longitudinal_module_means()`.
+#' @param input_slot Satellite slot produced by
+#'   `hc_longitudinal_module_means()`.
 #' @param output_slot Satellite slot to store clustering results.
 #' @param k Integer vector of candidate cluster counts.
 #' @param method One of `"kmeans"` or `"hclust"`.
@@ -341,7 +415,8 @@ hc_longitudinal_module_means <- function(hc,
 #' @param seed Random seed.
 #' @param na_impute One of `"median"` or `"zero"` for feature NA imputation.
 #' @param endotype_prefix Prefix for final endotype labels.
-#' @param module_k Candidate cluster counts for module-wise trajectory clustering.
+#' @param module_k Candidate cluster counts for module-wise trajectory
+#'   clustering.
 #' @param module_method One of `"kmeans"` or `"hclust"` for module-wise
 #'   clustering.
 #' @param module_scale_features Logical. If `TRUE`, z-score module trajectory
@@ -358,22 +433,30 @@ hc_longitudinal_module_means <- function(hc,
 #' hc <- hc_longitudinal_module_means(hc, donor_col = "donor", time_col = "timepoint")
 #' hc <- hc_longitudinal_endotype_clustering(hc, k = 2)
 #' @export
-hc_longitudinal_endotype_clustering <- function(hc,
-                                                input_slot = "longitudinal_module_means",
-                                                output_slot = "longitudinal_endotypes",
-                                                k = 2:6,
-                                                method = c("kmeans", "hclust"),
-                                                scale_features = TRUE,
-                                                nstart = 50,
-                                                seed = 42,
-                                                na_impute = c("median", "zero"),
-                                                endotype_prefix = "E",
-                                                module_k = NULL,
-                                                module_method = c("kmeans", "hclust"),
-                                                module_scale_features = TRUE,
-                                                module_nstart = 30,
-                                                module_seed = 42,
-                                                module_na_impute = c("median", "zero")) {
+hc_longitudinal_endotype_clustering <- function(
+    hc,
+    input_slot = "longitudinal_module_means",
+    output_slot = "longitudinal_endotypes",
+    k = 2:6,
+    method = c("kmeans", "hclust"),
+    scale_features = TRUE,
+    nstart = 50,
+    seed = 42,
+    na_impute = c("median", "zero"),
+    endotype_prefix = "E",
+    module_k = NULL,
+    module_method = c(
+        "kmeans",
+        "hclust"
+    ),
+    module_scale_features = TRUE,
+    module_nstart = 30,
+    module_seed = 42,
+    module_na_impute = c(
+        "median",
+        "zero"
+    )
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -388,7 +471,11 @@ hc_longitudinal_endotype_clustering <- function(hc,
     sat <- as.list(hc@satellite)
     inp <- sat[[input_slot]]
     if (is.null(inp) || is.null(inp$donor_feature_matrix)) {
-        stop("Input slot `", input_slot, "` is missing or does not contain `donor_feature_matrix`.")
+        stop(
+            "Input slot `",
+            input_slot,
+            "` is missing or does not contain `donor_feature_matrix`."
+        )
     }
 
     x <- base::as.matrix(inp$donor_feature_matrix)
@@ -456,7 +543,14 @@ hc_longitudinal_endotype_clustering <- function(hc,
     pca_fit <- stats::prcomp(x_use, center = TRUE, scale. = FALSE)
     pca_var <- 100 * (pca_fit$sdev^2 / sum(pca_fit$sdev^2))
     pc1 <- pca_fit$x[, 1]
-    pc2 <- if (base::ncol(pca_fit$x) >= 2) pca_fit$x[, 2] else base::rep(0, base::nrow(pca_fit$x))
+    pc2 <- if (base::ncol(pca_fit$x) >= 2) {
+        pca_fit$x[, 2]
+    } else {
+        base::rep(
+            0,
+            base::nrow(pca_fit$x)
+        )
+    }
     pca_df <- base::data.frame(
         donor = donor_ids,
         PC1 = pc1,
@@ -466,8 +560,13 @@ hc_longitudinal_endotype_clustering <- function(hc,
     )
 
     donor_time_module <- inp$donor_time_module
-    donor_time_module$endotype <- donor_cluster$endotype[base::match(donor_time_module$donor, donor_cluster$donor)]
-    donor_time_module <- donor_time_module[!base::is.na(donor_time_module$endotype), , drop = FALSE]
+    donor_time_module$endotype <- donor_cluster$endotype[base::match(
+        donor_time_module$donor,
+        donor_cluster$donor
+    )]
+    donor_time_module <- donor_time_module[!base::is.na(
+        donor_time_module$endotype
+    ), , drop = FALSE]
 
     traj_mean <- stats::aggregate(
         value ~ endotype + module + time,
@@ -475,7 +574,8 @@ hc_longitudinal_endotype_clustering <- function(hc,
         FUN = base::mean
     )
 
-    # Module-wise trajectory clustering (each module may have a different best k).
+    # Module-wise trajectory clustering (each module may have a different best
+    # k).
     module_lookup <- inp$module_lookup
     if (is.null(module_lookup) || base::nrow(module_lookup) == 0) {
         module_lookup <- base::data.frame(
@@ -491,7 +591,9 @@ hc_longitudinal_endotype_clustering <- function(hc,
 
     time_levels <- inp$time_levels
     if (is.null(time_levels) || base::length(time_levels) == 0) {
-        time_levels <- base::sort(base::unique(base::as.character(donor_time_module$time)))
+        time_levels <- base::sort(
+            base::unique(base::as.character(donor_time_module$time))
+        )
     } else {
         time_levels <- base::as.character(time_levels)
     }
@@ -520,7 +622,8 @@ hc_longitudinal_endotype_clustering <- function(hc,
         mat[base::cbind(row_idx[ok], col_idx[ok])] <- as.numeric(m_df$value[ok])
 
         traj_impute_mode <- inp$impute_missing
-        if (is.null(traj_impute_mode) || !traj_impute_mode %in% c("none", "linear", "locf")) {
+        if (is.null(traj_impute_mode) ||
+            !traj_impute_mode %in% c("none", "linear", "locf")) {
             traj_impute_mode <- "none"
         }
         for (rr in base::seq_len(base::nrow(mat))) {
@@ -559,7 +662,13 @@ hc_longitudinal_endotype_clustering <- function(hc,
         valid_module_k <- valid_module_k[base::is.finite(valid_module_k) & valid_module_k >= 2 & valid_module_k < base::nrow(mat_use)]
 
         if (base::nrow(mat_use) <= 2 ||
-            base::all(base::apply(mat_use, 2, function(v) stats::sd(v, na.rm = TRUE) == 0)) ||
+            base::all(
+                base::apply(
+                    mat_use,
+                    2,
+                    function(v) stats::sd(v, na.rm = TRUE) == 0
+                )
+            ) ||
             base::length(valid_module_k) == 0) {
             mod_cluster <- base::rep(1L, base::nrow(mat_use))
             mod_score <- base::data.frame(
@@ -584,12 +693,16 @@ hc_longitudinal_endotype_clustering <- function(hc,
 
         mod_score$module <- m
         module_score_rows[[base::length(module_score_rows) + 1]] <- mod_score
-        module_best_rows[[base::length(module_best_rows) + 1]] <- base::data.frame(
+        module_best_rows[[base::length(
+            module_best_rows
+        ) + 1]] <- base::data.frame(
             module = m,
             best_k = mod_best_k,
             stringsAsFactors = FALSE
         )
-        module_assignment_rows[[base::length(module_assignment_rows) + 1]] <- base::data.frame(
+        module_assignment_rows[[base::length(
+            module_assignment_rows
+        ) + 1]] <- base::data.frame(
             donor = donor_ids,
             module = m,
             cluster = mod_cluster,
@@ -598,7 +711,10 @@ hc_longitudinal_endotype_clustering <- function(hc,
     }
 
     if (base::length(module_assignment_rows) > 0) {
-        module_cluster_assign <- base::do.call(base::rbind, module_assignment_rows)
+        module_cluster_assign <- base::do.call(
+            base::rbind,
+            module_assignment_rows
+        )
     } else {
         module_cluster_assign <- base::data.frame(
             donor = character(0),
@@ -621,7 +737,11 @@ hc_longitudinal_endotype_clustering <- function(hc,
     if (base::length(module_best_rows) > 0) {
         module_best_k <- base::do.call(base::rbind, module_best_rows)
     } else {
-        module_best_k <- base::data.frame(module = character(0), best_k = integer(0), stringsAsFactors = FALSE)
+        module_best_k <- base::data.frame(
+            module = character(0),
+            best_k = integer(0),
+            stringsAsFactors = FALSE
+        )
     }
 
     module_cluster_assign$module_cluster_key <- base::paste0(
@@ -638,13 +758,20 @@ hc_longitudinal_endotype_clustering <- function(hc,
         for (i in base::seq_len(base::nrow(module_cluster_assign))) {
             d <- module_cluster_assign$donor[[i]]
             m <- module_cluster_assign$module[[i]]
-            module_cluster_wide[d, m] <- as.integer(module_cluster_assign$cluster[[i]])
+            module_cluster_wide[d, m] <- as.integer(
+                module_cluster_assign$cluster[[i]]
+            )
         }
     }
 
     donor_time_module_w_clusters <- base::merge(
         donor_time_module,
-        module_cluster_assign[, c("donor", "module", "cluster", "module_cluster_key"), drop = FALSE],
+        module_cluster_assign[, c(
+            "donor",
+            "module",
+            "cluster",
+            "module_cluster_key"
+        ), drop = FALSE],
         by = c("donor", "module"),
         all.x = TRUE,
         sort = FALSE
@@ -735,16 +862,18 @@ hc_longitudinal_endotype_clustering <- function(hc,
 #' hc <- long$hc
 #' hc <- hc_longitudinal_module_cap(hc, runs = 1)
 #' @export
-hc_longitudinal_module_cap <- function(hc,
-                                       slot_name = "longitudinal_endotypes",
-                                       output_slot = slot_name,
-                                       runs = 50,
-                                       method = c("kmeans", "hclust"),
-                                       nstart = 30,
-                                       seed = 42,
-                                       scale_features = TRUE,
-                                       na_impute = c("median", "zero"),
-                                       jitter_sd = 0) {
+hc_longitudinal_module_cap <- function(
+    hc,
+    slot_name = "longitudinal_endotypes",
+    output_slot = slot_name,
+    runs = 50,
+    method = c("kmeans", "hclust"),
+    nstart = 30,
+    seed = 42,
+    scale_features = TRUE,
+    na_impute = c("median", "zero"),
+    jitter_sd = 0
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -761,12 +890,24 @@ hc_longitudinal_module_cap <- function(hc,
 
     sat <- as.list(hc@satellite)
     obj <- sat[[slot_name]]
-    req <- c("module_cluster_best_k", "donor_time_module", "module_lookup", "time_levels")
+    req <- c(
+        "module_cluster_best_k",
+        "donor_time_module",
+        "module_lookup",
+        "time_levels"
+    )
     if (is.null(obj) || !base::all(req %in% base::names(obj))) {
-        stop("Slot `", slot_name, "` does not contain required longitudinal clustering outputs.")
+        stop(
+            "Slot `",
+            slot_name,
+            "` does not contain required longitudinal clustering outputs."
+        )
     }
 
-    donor_time_module <- base::as.data.frame(obj$donor_time_module, stringsAsFactors = FALSE)
+    donor_time_module <- base::as.data.frame(
+        obj$donor_time_module,
+        stringsAsFactors = FALSE
+    )
     if (base::nrow(donor_time_module) == 0) {
         stop("No `donor_time_module` data found in slot `", slot_name, "`.")
     }
@@ -778,20 +919,33 @@ hc_longitudinal_module_cap <- function(hc,
     donors <- base::as.character(donors)
     time_levels <- base::as.character(obj$time_levels)
     if (base::length(time_levels) == 0) {
-        time_levels <- base::sort(base::unique(base::as.character(donor_time_module$time)))
+        time_levels <- base::sort(
+            base::unique(base::as.character(donor_time_module$time))
+        )
     }
 
-    module_lookup <- base::as.data.frame(obj$module_lookup, stringsAsFactors = FALSE)
+    module_lookup <- base::as.data.frame(
+        obj$module_lookup,
+        stringsAsFactors = FALSE
+    )
     module_ids <- base::as.character(module_lookup$module)
-    module_best_k <- base::as.data.frame(obj$module_cluster_best_k, stringsAsFactors = FALSE)
+    module_best_k <- base::as.data.frame(
+        obj$module_cluster_best_k,
+        stringsAsFactors = FALSE
+    )
     if (base::nrow(module_best_k) == 0) {
-        stop("No `module_cluster_best_k` values found in slot `", slot_name, "`.")
+        stop(
+            "No `module_cluster_best_k` values found in slot `",
+            slot_name,
+            "`."
+        )
     }
 
     traj_impute_mode <- "none"
     if (!is.null(obj$source_slot) && obj$source_slot %in% base::names(sat)) {
         src <- sat[[obj$source_slot]]
-        if (!is.null(src$impute_missing) && src$impute_missing %in% c("none", "linear", "locf")) {
+        if (!is.null(src$impute_missing) &&
+            src$impute_missing %in% c("none", "linear", "locf")) {
             traj_impute_mode <- src$impute_missing
         }
     }
@@ -852,12 +1006,22 @@ hc_longitudinal_module_cap <- function(hc,
                 )
             }
             ref_labels <- base::as.integer(ref_labels)
-            ref_centroids <- .hc_cluster_centroids(x = x, labels = ref_labels, k = kk)
+            ref_centroids <- .hc_cluster_centroids(
+                x = x,
+                labels = ref_labels,
+                k = kk
+            )
 
             for (rr in base::seq_len(runs)) {
                 x_run <- x
-                if (identical(method, "kmeans") && base::is.finite(jitter_sd) && jitter_sd > 0) {
-                    x_run <- x_run + stats::rnorm(n = base::length(x_run), mean = 0, sd = jitter_sd)
+                if (identical(method, "kmeans") &&
+                    base::is.finite(jitter_sd) &&
+                    jitter_sd > 0) {
+                    x_run <- x_run + stats::rnorm(
+                        n = base::length(x_run),
+                        mean = 0,
+                        sd = jitter_sd
+                    )
                 }
                 lbl <- .hc_cluster_labels(
                     x = x_run,
@@ -883,17 +1047,26 @@ hc_longitudinal_module_cap <- function(hc,
         cap_parts[[m]] <- prop
 
         winner <- base::max.col(prop, ties.method = "first")
-        cap_assign_rows[[base::length(cap_assign_rows) + 1]] <- base::data.frame(
+        cap_assign_rows[[base::length(
+            cap_assign_rows
+        ) + 1]] <- base::data.frame(
             donor = donors,
             module = m,
             cluster = base::as.integer(winner),
             module_cluster_key = base::paste0(m, "__", winner),
-            max_prop = prop[base::cbind(base::seq_len(base::nrow(prop)), winner)],
+            max_prop = prop[base::cbind(
+                base::seq_len(base::nrow(prop)),
+                winner
+            )],
             stringsAsFactors = FALSE
         )
     }
 
-    non_empty <- cap_parts[base::vapply(cap_parts, function(x) !base::is.null(x), logical(1))]
+    non_empty <- cap_parts[base::vapply(
+        cap_parts,
+        function(x) !base::is.null(x),
+        logical(1)
+    )]
     if (base::length(non_empty) == 0) {
         stop("No CAP components were generated.")
     }
@@ -901,10 +1074,19 @@ hc_longitudinal_module_cap <- function(hc,
     cap_matrix <- base::as.matrix(cap_matrix)
     cap_matrix <- cap_matrix[donors, , drop = FALSE]
 
-    cap_long <- base::as.data.frame(base::as.table(cap_matrix), stringsAsFactors = FALSE)
+    cap_long <- base::as.data.frame(
+        base::as.table(cap_matrix),
+        stringsAsFactors = FALSE
+    )
     base::colnames(cap_long) <- c("donor", "module_cluster_key", "proportion")
-    cap_long$module <- sub("__.*$", "", base::as.character(cap_long$module_cluster_key))
-    cap_long$cluster <- .hc_as_integer_safely(sub("^.*__", "", base::as.character(cap_long$module_cluster_key)))
+    cap_long$module <- sub(
+        "__.*$",
+        "",
+        base::as.character(cap_long$module_cluster_key)
+    )
+    cap_long$cluster <- .hc_as_integer_safely(
+        sub("^.*__", "", base::as.character(cap_long$module_cluster_key))
+    )
     cap_long$proportion <- as.numeric(cap_long$proportion)
 
     cap_assign <- if (base::length(cap_assign_rows) > 0) {
@@ -958,7 +1140,8 @@ hc_longitudinal_module_cap <- function(hc,
 #'   subsampling for each candidate `k` and select the best `k` via consensus
 #'   separation.
 #' @param consensus_runs Number of consensus resampling runs per candidate `k`.
-#' @param consensus_sample_fraction Fraction of donors sampled per consensus run.
+#' @param consensus_sample_fraction Fraction of donors sampled per consensus
+#'   run.
 #' @param consensus_feature_fraction Fraction of features sampled per consensus
 #'   run.
 #' @param consensus_linkage Linkage method for final hierarchical clustering on
@@ -991,25 +1174,31 @@ hc_longitudinal_module_cap <- function(hc,
 #'     seed = 1
 #' )
 #' @export
-hc_longitudinal_meta_clustering <- function(hc,
-                                            slot_name = "longitudinal_endotypes",
-                                            output_slot = slot_name,
-                                            feature_source = c("cap_matrix", "module_cluster_matrix", "feature_matrix_used"),
-                                            k = 2:8,
-                                            method = c("kmeans", "hclust"),
-                                            scale_features = TRUE,
-                                            nstart = 50,
-                                            seed = 42,
-                                            na_impute = c("median", "zero"),
-                                            cluster_prefix = "MC",
-                                            consensus = TRUE,
-                                            consensus_runs = 200,
-                                            consensus_sample_fraction = 0.8,
-                                            consensus_feature_fraction = 0.8,
-                                            consensus_linkage = "average",
-                                            compute_umap = TRUE,
-                                            umap_neighbors = 15,
-                                            umap_min_dist = 0.3) {
+hc_longitudinal_meta_clustering <- function(
+    hc,
+    slot_name = "longitudinal_endotypes",
+    output_slot = slot_name,
+    feature_source = c(
+        "cap_matrix",
+        "module_cluster_matrix",
+        "feature_matrix_used"
+    ),
+    k = 2:8,
+    method = c("kmeans", "hclust"),
+    scale_features = TRUE,
+    nstart = 50,
+    seed = 42,
+    na_impute = c("median", "zero"),
+    cluster_prefix = "MC",
+    consensus = TRUE,
+    consensus_runs = 200,
+    consensus_sample_fraction = 0.8,
+    consensus_feature_fraction = 0.8,
+    consensus_linkage = "average",
+    compute_umap = TRUE,
+    umap_neighbors = 15,
+    umap_min_dist = 0.3
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -1024,7 +1213,13 @@ hc_longitudinal_meta_clustering <- function(hc,
     }
 
     if (!feature_source %in% base::names(obj)) {
-        stop("Feature source `", feature_source, "` not found in slot `", slot_name, "`.")
+        stop(
+            "Feature source `",
+            feature_source,
+            "` not found in slot `",
+            slot_name,
+            "`."
+        )
     }
 
     x <- base::as.matrix(obj[[feature_source]])
@@ -1086,7 +1281,10 @@ hc_longitudinal_meta_clustering <- function(hc,
         k_vec <- base::sort(base::unique(base::as.integer(k)))
         k_vec <- k_vec[base::is.finite(k_vec) & k_vec >= 2 & k_vec < base::nrow(x_use)]
         if (base::length(k_vec) == 0) {
-            stop("No valid `k` left for consensus meta-clustering. Need values in [2, n_donors-1].")
+            stop(
+                "No valid `k` left for consensus meta-clustering. Need ",
+                "values in [2, n_donors-1]."
+            )
         }
 
         cons_results <- list()
@@ -1155,7 +1353,13 @@ hc_longitudinal_meta_clustering <- function(hc,
         } else {
             st <- base::as.data.frame(cmp$score_table, stringsAsFactors = FALSE)
             idx <- base::match(as.integer(cmp$best_k), st$k)
-            best_ch <- if (!base::is.na(idx)) as.numeric(st$ch_index[[idx]]) else NA_real_
+            best_ch <- if (!base::is.na(idx)) {
+                as.numeric(
+                    st$ch_index[[idx]]
+                )
+            } else {
+                NA_real_
+            }
             cmp_best_k <- as.integer(cmp$best_k)
             cmp_cluster <- base::as.integer(cmp$cluster)
             method_rows[[base::length(method_rows) + 1]] <- base::data.frame(
@@ -1189,7 +1393,13 @@ hc_longitudinal_meta_clustering <- function(hc,
         n_meta_pipeline,
         NA_integer_
     )
-    method_comparison$selection_mode <- if (isTRUE(consensus)) "consensus" else "ch_index"
+    method_comparison$selection_mode <- if (isTRUE(
+        consensus
+    )) {
+        "consensus"
+    } else {
+        "ch_index"
+    }
 
     donor_clusterings <- base::data.frame(
         donor = donor_ids,
@@ -1213,8 +1423,14 @@ hc_longitudinal_meta_clustering <- function(hc,
             k_lbl <- if (base::length(k_mm) > 0) k_mm[[1]] else NA_integer_
             col_id <- base::paste0("cluster_id_", mm, "_k", k_lbl)
             col_lb <- base::paste0("cluster_", mm, "_k", k_lbl)
-            donor_clusterings[[col_id]] <- tmp$cluster_id[base::match(donor_clusterings$donor, tmp$donor)]
-            donor_clusterings[[col_lb]] <- tmp$cluster_label[base::match(donor_clusterings$donor, tmp$donor)]
+            donor_clusterings[[col_id]] <- tmp$cluster_id[base::match(
+                donor_clusterings$donor,
+                tmp$donor
+            )]
+            donor_clusterings[[col_lb]] <- tmp$cluster_label[base::match(
+                donor_clusterings$donor,
+                tmp$donor
+            )]
         }
     }
 
@@ -1231,7 +1447,14 @@ hc_longitudinal_meta_clustering <- function(hc,
     meta_pca <- base::data.frame(
         donor = donor_ids,
         PC1 = pca_fit$x[, 1],
-        PC2 = if (base::ncol(pca_fit$x) >= 2) pca_fit$x[, 2] else base::rep(0, base::nrow(pca_fit$x)),
+        PC2 = if (base::ncol(pca_fit$x) >= 2) {
+            pca_fit$x[, 2]
+        } else {
+            base::rep(
+                0,
+                base::nrow(pca_fit$x)
+            )
+        },
         meta_cluster = meta_cluster$meta_cluster,
         stringsAsFactors = FALSE
     )
@@ -1263,7 +1486,9 @@ hc_longitudinal_meta_clustering <- function(hc,
                 stringsAsFactors = FALSE
             )
         } else {
-            warning("UMAP not computed: neither `uwot` nor `umap` is installed.")
+            warning(
+                "UMAP not computed: neither `uwot` nor `umap` is installed."
+            )
         }
     }
 
@@ -1285,7 +1510,9 @@ hc_longitudinal_meta_clustering <- function(hc,
     obj$meta_consensus_matrix <- consensus_matrix
     obj$meta_consensus_runs <- as.integer(consensus_runs)
     obj$meta_consensus_sample_fraction <- as.numeric(consensus_sample_fraction)
-    obj$meta_consensus_feature_fraction <- as.numeric(consensus_feature_fraction)
+    obj$meta_consensus_feature_fraction <- as.numeric(
+        consensus_feature_fraction
+    )
     obj$meta_consensus_linkage <- as.character(consensus_linkage)
     obj$meta_selection_tables <- .hc_meta_report_tables(obj, detail = "full")
 

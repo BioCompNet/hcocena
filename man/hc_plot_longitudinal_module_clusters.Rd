@@ -61,7 +61,8 @@ A list with ggplot objects: \code{module_cluster_waves} and
 \code{module_cluster_heatmap}.
 }
 \description{
-Uses module-wise clustering results from \code{\link[=hc_longitudinal_endotype_clustering]{hc_longitudinal_endotype_clustering()}}
+Uses module-wise clustering results from
+\code{\link[=hc_longitudinal_endotype_clustering]{hc_longitudinal_endotype_clustering()}}
 and produces:
 \enumerate{
 \item donor trajectories with module-cluster means per module

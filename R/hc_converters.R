@@ -22,12 +22,25 @@
         return(base::data.frame())
     }
     if (inherits(x, "DataFrame")) {
-        return(base::data.frame(base::lapply(base::as.list(x), base::identity), check.names = FALSE))
+        return(
+            base::data.frame(
+                base::lapply(base::as.list(x), base::identity),
+                check.names = FALSE
+            )
+        )
     }
     if (base::is.data.frame(x)) {
-        return(base::data.frame(base::lapply(x, base::identity), check.names = FALSE))
+        return(
+            base::data.frame(
+                base::lapply(x, base::identity),
+                check.names = FALSE
+            )
+        )
     }
-    base::data.frame(base::lapply(base::as.list(x), base::identity), check.names = FALSE)
+    base::data.frame(
+        base::lapply(base::as.list(x), base::identity),
+        check.names = FALSE
+    )
 }
 
 .hc_rows_to_data_frame <- function(rows) {
@@ -110,10 +123,15 @@
         ))
     }
 
-    if (base::nrow(layer_config) > 0 && "layer_id" %in% base::colnames(layer_config)) {
+    if (base::nrow(layer_config) > 0 &&
+        "layer_id" %in% base::colnames(layer_config)) {
         layer_ids <- as.character(layer_config$layer_id)
     } else {
-        layer_ids <- base::gsub("_counts$", "", base::grep("_counts$", base::names(data), value = TRUE))
+        layer_ids <- base::gsub(
+            "_counts$",
+            "",
+            base::grep("_counts$", base::names(data), value = TRUE)
+        )
     }
 
     exps <- S4Vectors::SimpleList()
@@ -138,11 +156,16 @@
         }
 
         anno_df <- S4Vectors::DataFrame(anno, check.names = FALSE)
-        if (is.null(base::rownames(anno_df)) && !is.null(base::colnames(counts))) {
+        if (is.null(base::rownames(anno_df)) &&
+            !is.null(base::colnames(counts))) {
             base::rownames(anno_df) <- base::colnames(counts)
         }
-        if (!is.null(base::colnames(counts)) && !is.null(base::rownames(anno_df))) {
-            shared <- base::intersect(base::colnames(counts), base::rownames(anno_df))
+        if (!is.null(base::colnames(counts)) &&
+            !is.null(base::rownames(anno_df))) {
+            shared <- base::intersect(
+                base::colnames(counts),
+                base::rownames(anno_df)
+            )
             counts <- counts[, shared, drop = FALSE]
             anno_df <- anno_df[shared, , drop = FALSE]
         }
@@ -262,19 +285,34 @@ as_hcocena <- function(hcobject) {
     paths_df <- .hc_to_data_frame(hcobject[["working_directory"]])
     layer_df <- .hc_build_layer_config(hcobject)
 
-    cfg <- methods::new("HCoCenaConfig", global = global_df, layer = layer_df, paths = paths_df)
+    cfg <- methods::new(
+        "HCoCenaConfig",
+        global = global_df,
+        layer = layer_df,
+        paths = paths_df
+    )
     refs <- methods::new(
         "HCoCenaReferences",
         registry = .hc_reference_registry(hcobject[["supplement"]]),
-        data = S4Vectors::SimpleList(hcobject[["supplementary_data"]] %||% list())
+        data = S4Vectors::SimpleList(
+            hcobject[["supplementary_data"]] %||% list()
+        )
     )
-    layer_results <- .hc_build_layer_results(hcobject[["layer_specific_outputs"]])
+    layer_results <- .hc_build_layer_results(
+        hcobject[["layer_specific_outputs"]]
+    )
     integration <- methods::new(
         "HCoCenaIntegration",
-        combined_edgelist = .hc_to_data_frame(hcobject[["integrated_output"]][["combined_edgelist"]]),
+        combined_edgelist = .hc_to_data_frame(
+            hcobject[["integrated_output"]][["combined_edgelist"]]
+        ),
         graph = hcobject[["integrated_output"]][["merged_net"]],
-        gfc = .hc_to_data_frame(hcobject[["integrated_output"]][["GFC_all_layers"]]),
-        cluster = S4Vectors::SimpleList(hcobject[["integrated_output"]][["cluster_calc"]] %||% list())
+        gfc = .hc_to_data_frame(
+            hcobject[["integrated_output"]][["GFC_all_layers"]]
+        ),
+        cluster = S4Vectors::SimpleList(
+            hcobject[["integrated_output"]][["cluster_calc"]] %||% list()
+        )
     )
 
     hc <- methods::new(
@@ -284,7 +322,9 @@ as_hcocena <- function(hcobject) {
         references = refs,
         layer_results = layer_results,
         integration = integration,
-        satellite = S4Vectors::SimpleList(hcobject[["satellite_outputs"]] %||% list()),
+        satellite = S4Vectors::SimpleList(
+            hcobject[["satellite_outputs"]] %||% list()
+        ),
         provenance = S4Vectors::DataFrame(
             created_at = as.character(Sys.time()),
             source = "legacy_hcobject"
@@ -334,7 +374,8 @@ as_hcobject <- function(hc) {
     out[["working_directory"]] <- .hc_row_to_list(hc@config@paths)
     out[["global_settings"]] <- .hc_row_to_list(hc@config@global)
 
-    if (base::nrow(hc@config@layer) > 0 && "layer_id" %in% base::colnames(hc@config@layer)) {
+    if (base::nrow(hc@config@layer) > 0 &&
+        "layer_id" %in% base::colnames(hc@config@layer)) {
         for (i in base::seq_len(base::nrow(hc@config@layer))) {
             lid <- as.character(hc@config@layer$layer_id[[i]])
             count_src <- if ("count_source" %in% base::colnames(hc@config@layer)) as.character(hc@config@layer$count_source[[i]]) else NA_character_
@@ -349,7 +390,13 @@ as_hcobject <- function(hc) {
 
         setting_cols <- base::setdiff(
             base::colnames(hc@config@layer),
-            c("layer_id", "layer_name", "count_source", "annotation_source", "cutoff")
+            c(
+                "layer_id",
+                "layer_name",
+                "count_source",
+                "annotation_source",
+                "cutoff"
+            )
         )
         for (i in base::seq_len(base::nrow(hc@config@layer))) {
             lid <- as.character(hc@config@layer$layer_id[[i]])
@@ -369,7 +416,9 @@ as_hcobject <- function(hc) {
         for (nm in base::names(exps)) {
             se <- exps[[nm]]
             out[["data"]][[base::paste0(nm, "_counts")]] <- SummarizedExperiment::assay(se, "counts")
-            out[["data"]][[base::paste0(nm, "_anno")]] <- base::as.data.frame(SummarizedExperiment::colData(se))
+            out[["data"]][[base::paste0(nm, "_anno")]] <- base::as.data.frame(
+                SummarizedExperiment::colData(se)
+            )
         }
     }
 
@@ -399,7 +448,9 @@ as_hcobject <- function(hc) {
     out[["integrated_output"]][["combined_edgelist"]] <- .hc_to_base_data_frame_preserve_names(hc@integration@combined_edgelist)
     out[["integrated_output"]][["merged_net"]] <- hc@integration@graph
     out[["integrated_output"]][["GFC_all_layers"]] <- .hc_to_base_data_frame_preserve_names(hc@integration@gfc)
-    out[["integrated_output"]][["cluster_calc"]] <- as.list(hc@integration@cluster)
+    out[["integrated_output"]][["cluster_calc"]] <- as.list(
+        hc@integration@cluster
+    )
     out[["satellite_outputs"]] <- as.list(hc@satellite)
 
     out

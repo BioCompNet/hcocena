@@ -116,29 +116,40 @@
 #' }
 #' }
 #' @export
-hc_llm_enrichment <- function(hc = NULL,
-                              genes = NULL,
-                              modules = "all",
-                              system_prompt = NULL,
-                              context = NULL,
-                              provider = c("claude", "openai", "gemini", "local", "manual"),
-                              api_key = NULL,
-                              model = NULL,
-                              base_url = NULL,
-                              evidence = "enrichment",
-                              evidence_text = NULL,
-                              evidence_top = 10,
-                              evidence_qval = 0.05,
-                              rag_url = NULL,
-                              rag_top_k = 10,
-                              slot_name = "llm_enrichment",
-                              verbose = TRUE) {
+hc_llm_enrichment <- function(
+    hc = NULL,
+    genes = NULL,
+    modules = "all",
+    system_prompt = NULL,
+    context = NULL,
+    provider = c(
+        "claude",
+        "openai",
+        "gemini",
+        "local",
+        "manual"
+    ),
+    api_key = NULL,
+    model = NULL,
+    base_url = NULL,
+    evidence = "enrichment",
+    evidence_text = NULL,
+    evidence_top = 10,
+    evidence_qval = 0.05,
+    rag_url = NULL,
+    rag_top_k = 10,
+    slot_name = "llm_enrichment",
+    verbose = TRUE
+) {
     provider <- base::match.arg(provider)
     if (!base::is.null(hc) && !methods::is(hc, "HCoCenaExperiment")) {
         stop("`hc` must be an `HCoCenaExperiment` or NULL.", call. = FALSE)
     }
     if (base::is.null(hc) && base::is.null(genes)) {
-        stop("Provide `hc` (to interpret its modules) or `genes`.", call. = FALSE)
+        stop(
+            "Provide `hc` (to interpret its modules) or `genes`.",
+            call. = FALSE
+        )
     }
     slot_name <- .hc_llm_check_scalar(slot_name, "slot_name")
     evidence_default <- base::missing(evidence)
@@ -190,7 +201,13 @@ hc_llm_enrichment <- function(hc = NULL,
         raw <- base::character(0)
         errors <- base::character(0)
         for (task in tasks) {
-            prompt <- .hc_llm_task_prompt(task, label, features, context_text, ev)
+            prompt <- .hc_llm_task_prompt(
+                task,
+                label,
+                features,
+                context_text,
+                ev
+            )
             prompts[[task]] <- prompt
             reply <- tryCatch(
                 .hc_llm_request_by_provider(
@@ -199,7 +216,9 @@ hc_llm_enrichment <- function(hc = NULL,
                     model = model,
                     prompt = prompt,
                     system_instruction = system_prompt,
-                    response_schema = .hc_llm_response_schema(fields = .hc_llm_task_fields(task)),
+                    response_schema = .hc_llm_response_schema(
+                        fields = .hc_llm_task_fields(task)
+                    ),
                     temperature = 0.2,
                     timeout_sec = timeout_sec,
                     vllm_base_url = vllm_base_url
@@ -207,18 +226,30 @@ hc_llm_enrichment <- function(hc = NULL,
                 error = function(e) e
             )
             if (inherits(reply, "error")) {
-                errors <- c(errors, base::paste0(task, ": ", base::conditionMessage(reply)))
+                errors <- c(
+                    errors,
+                    base::paste0(task, ": ", base::conditionMessage(reply))
+                )
                 next
             }
             parsed <- .hc_llm_parse_module_response(reply$result_text)
             if (!base::is.null(parsed$parse_error)) {
-                errors <- c(errors, base::paste0(task, ": ", parsed$parse_error))
+                errors <- c(
+                    errors,
+                    base::paste0(task, ": ", parsed$parse_error)
+                )
             }
             for (f in .hc_llm_task_fields(task)) response[[f]] <- parsed[[f]]
             raw[[task]] <- reply$raw_response_text
         }
         if (base::length(errors) > 0) {
-            warning("LLM request for `", label, "` failed: ", errors[[1]], call. = FALSE)
+            warning(
+                "LLM request for `",
+                label,
+                "` failed: ",
+                errors[[1]],
+                call. = FALSE
+            )
         }
         results[[i]] <- .hc_llm_result(
             label = label,
@@ -230,7 +261,14 @@ hc_llm_enrichment <- function(hc = NULL,
             prompt = prompts,
             response = response,
             raw_text = raw,
-            error = if (base::length(errors) > 0) base::paste(errors, collapse = "; ") else NULL,
+            error = if (base::length(errors) > 0) {
+                base::paste(
+                    errors,
+                    collapse = "; "
+                )
+            } else {
+                NULL
+            },
             evidence = ev,
             tasks = tasks
         )
@@ -242,7 +280,8 @@ hc_llm_enrichment <- function(hc = NULL,
     }, base::logical(1))
     if (!any(answered)) {
         stop(
-            "All LLM requests failed. First problem: ", results[[1]]$error_message,
+            "All LLM requests failed. First problem: ",
+            results[[1]]$error_message,
             call. = FALSE
         )
     }
@@ -291,12 +330,14 @@ hc_llm_enrichment <- function(hc = NULL,
 #' )
 #' hc_llm_import(req, text = answer, model = "web chat", verbose = FALSE)
 #' @export
-hc_llm_import <- function(x,
-                          text = NULL,
-                          file = NULL,
-                          model = NULL,
-                          slot_name = "llm_enrichment",
-                          verbose = TRUE) {
+hc_llm_import <- function(
+    x,
+    text = NULL,
+    file = NULL,
+    model = NULL,
+    slot_name = "llm_enrichment",
+    verbose = TRUE
+) {
     is_hc <- methods::is(x, "HCoCenaExperiment")
     if (is_hc) {
         request <- hc_satellite(x, base::paste0(slot_name, "_pending"))
@@ -319,8 +360,10 @@ hc_llm_import <- function(x,
     parsed <- .hc_llm_extract_answer_json(answer)
 
     answer_id <- parsed$request_id
-    if (base::is.null(answer_id) || !base::nzchar(base::as.character(answer_id))) {
-        warning("The answer has no `request_id`; it could not be checked against ",
+    if (base::is.null(answer_id) ||
+        !base::nzchar(base::as.character(answer_id))) {
+        warning("The answer has no `request_id`; it could not be checked ",
+            "against ",
             "the request.",
             call. = FALSE
         )
@@ -338,7 +381,14 @@ hc_llm_import <- function(x,
     }
     set_names <- base::names(request$sets)
     key <- function(z) base::tolower(base::trimws(base::as.character(z)))
-    model <- if (base::is.null(model)) "web chat" else .hc_llm_check_scalar(model, "model")
+    model <- if (base::is.null(model)) {
+        "web chat"
+    } else {
+        .hc_llm_check_scalar(
+            model,
+            "model"
+        )
+    }
     all_fields <- base::unlist(lapply(request$tasks, .hc_llm_task_fields))
     answers <- request$answers
     if (base::is.null(answers)) answers <- list()
@@ -358,7 +408,10 @@ hc_llm_import <- function(x,
         if (base::is.null(got)) got <- list()
         for (f in all_fields) {
             if (!base::is.null(entry[[f]])) {
-                got[[f]] <- base::paste(base::as.character(base::unlist(entry[[f]])), collapse = " / ")
+                got[[f]] <- base::paste(
+                    base::as.character(base::unlist(entry[[f]])),
+                    collapse = " / "
+                )
             }
         }
         answers[[label]] <- got
@@ -387,7 +440,11 @@ hc_llm_import <- function(x,
             llm = "manual",
             model = model,
             system_prompt = request$system_prompt,
-            prompt = request$parts[base::vapply(request$part_sets, function(x) label %in% x, base::logical(1))],
+            prompt = request$parts[base::vapply(
+                request$part_sets,
+                function(x) label %in% x,
+                base::logical(1)
+            )],
             response = answers[[label]],
             raw_text = answer,
             error = NULL,
@@ -398,10 +455,16 @@ hc_llm_import <- function(x,
     base::names(results) <- base::names(answers)
 
     if (!is_hc) {
-        open_parts <- base::setdiff(base::seq_along(request$parts), request$done)
+        open_parts <- base::setdiff(
+            base::seq_along(request$parts),
+            request$done
+        )
         if (base::length(open_parts) > 0 && isTRUE(verbose)) {
             message(
-                "Parts not yet answered: ", base::paste(open_parts, collapse = ", "),
+                "Parts not yet answered: ", base::paste(
+                    open_parts,
+                    collapse = ", "
+                ),
                 ". They are in `request$parts`."
             )
         }
@@ -449,7 +512,9 @@ hc_llm_import <- function(x,
 }
 
 .hc_llm_fields <- function(evidence = FALSE) {
-    base::unlist(lapply(.hc_llm_tasks(with_evidence = evidence), .hc_llm_task_fields))
+    base::unlist(
+        lapply(.hc_llm_tasks(with_evidence = evidence), .hc_llm_task_fields)
+    )
 }
 
 .hc_llm_field_spec <- function(fields = .hc_llm_fields(evidence = TRUE)) {
@@ -480,7 +545,12 @@ hc_llm_import <- function(x,
 .hc_llm_check_scalar <- function(x, arg) {
     if (!base::is.character(x) || base::length(x) != 1 || base::is.na(x) ||
         !base::nzchar(base::trimws(x))) {
-        stop("`", arg, "` must be a single non-empty character string.", call. = FALSE)
+        stop(
+            "`",
+            arg,
+            "` must be a single non-empty character string.",
+            call. = FALSE
+        )
     }
     x
 }
@@ -515,11 +585,17 @@ hc_llm_import <- function(x,
             genes <- list(custom_geneset = genes)
         }
         if (!base::is.list(genes) || base::length(genes) == 0) {
-            stop("`genes` must be a character vector or a named list of them.", call. = FALSE)
+            stop(
+                "`genes` must be a character vector or a named list of them.",
+                call. = FALSE
+            )
         }
         nms <- base::names(genes)
         if (base::is.null(nms)) nms <- base::rep("", base::length(genes))
-        nms[!base::nzchar(nms)] <- base::paste0("set_", base::which(!base::nzchar(nms)))
+        nms[!base::nzchar(nms)] <- base::paste0(
+            "set_",
+            base::which(!base::nzchar(nms))
+        )
         if (base::anyDuplicated(nms)) {
             stop("Names in `genes` must be unique.", call. = FALSE)
         }
@@ -527,14 +603,24 @@ hc_llm_import <- function(x,
         base::names(sets) <- nms
     } else {
         module_ids <- .hc_llm_resolve_modules(hc = hc, module = modules)
-        infos <- lapply(module_ids, function(m) .hc_gemini_get_module_genes(hc = hc, module = m))
+        infos <- lapply(
+            module_ids,
+            function(m) .hc_gemini_get_module_genes(hc = hc, module = m)
+        )
         sets <- lapply(infos, function(i) i$genes)
-        base::names(sets) <- base::vapply(infos, function(i) i$label, base::character(1))
+        base::names(sets) <- base::vapply(
+            infos,
+            function(i) i$label,
+            base::character(1)
+        )
     }
     empty <- base::names(sets)[base::lengths(sets) == 0]
     if (base::length(empty) > 0) {
-        stop("These sets contain no features: ", base::paste(empty, collapse = ", "),
-            call. = FALSE
+        stop("These sets contain no features: ", base::paste(
+            empty,
+            collapse = ", "
+        ),
+        call. = FALSE
         )
     }
     sets
@@ -542,9 +628,11 @@ hc_llm_import <- function(x,
 
 # Evidence for the third request. With the default `evidence` a missing
 # source only drops that request (message); an explicit choice must work.
-.hc_llm_prepare_evidence <- function(hc, sets, levels, default, context_text,
-                                     evidence_text, top, qval, rag_url,
-                                     rag_top_k, verbose) {
+.hc_llm_prepare_evidence <- function(
+    hc, sets, levels, default, context_text,
+    evidence_text, top, qval, rag_url,
+    rag_top_k, verbose
+) {
     if (base::length(levels) == 0 && base::is.null(evidence_text)) {
         return(NULL)
     }
@@ -562,12 +650,18 @@ hc_llm_import <- function(x,
         }
         if (base::is.null(evidence_text)) {
             if (isTRUE(verbose)) {
-                message("No evidence request (grounded_processes): ", base::conditionMessage(ev))
+                message(
+                    "No evidence request (grounded_processes): ",
+                    base::conditionMessage(ev)
+                )
             }
             return(NULL)
         }
         ev <- .hc_llm_build_evidence(
-            hc = hc, sets = sets, levels = base::character(0), context_text = context_text,
+            hc = hc,
+            sets = sets,
+            levels = base::character(0),
+            context_text = context_text,
             evidence_text = evidence_text, verbose = verbose
         )
         levels <- base::character(0)
@@ -585,7 +679,12 @@ hc_llm_import <- function(x,
         if (identical(task, "evidence")) c("", .hc_llm_evidence_preamble(evidence$levels)),
         "",
         base::paste0("Set: ", label),
-        base::paste0("Features (", base::length(features), "): ", base::paste(features, collapse = ", ")),
+        base::paste0(
+            "Features (",
+            base::length(features),
+            "): ",
+            base::paste(features, collapse = ", ")
+        ),
         if (base::nzchar(ev_text)) ev_text,
         "",
         "Return a JSON object with exactly these fields:",
@@ -594,8 +693,10 @@ hc_llm_import <- function(x,
     ), collapse = "\n")
 }
 
-.hc_llm_manual_prompt <- function(id, task, sets, system_prompt, context_text,
-                                  evidence, part, n_parts) {
+.hc_llm_manual_prompt <- function(
+    id, task, sets, system_prompt, context_text,
+    evidence, part, n_parts
+) {
     ctx <- if (base::nzchar(context_text)) context_text else "none provided"
     fields <- .hc_llm_task_fields(task)
     blocks <- base::vapply(base::names(sets), function(nm) {
@@ -635,13 +736,20 @@ hc_llm_import <- function(x,
     ), collapse = "\n")
 }
 
-.hc_llm_manual_request <- function(hc, sets, tasks, system_prompt, context_text,
-                                   evidence, model, slot_name, verbose,
-                                   max_sets = 40L, max_chars = 60000L) {
+.hc_llm_manual_request <- function(
+    hc, sets, tasks, system_prompt, context_text,
+    evidence, model, slot_name, verbose,
+    max_sets = 40L, max_chars = 60000L
+) {
     # Time stamp plus process id; deliberately no sample(), which would advance
     # the user's random number stream.
     id <- base::paste0(
-        "hcocena-", base::gsub(".", "", base::format(Sys.time(), "%Y%m%d-%H%M%OS3"), fixed = TRUE), "-",
+        "hcocena-", base::gsub(
+            ".",
+            "",
+            base::format(Sys.time(), "%Y%m%d-%H%M%OS3"),
+            fixed = TRUE
+        ), "-",
         base::sprintf("%04d", Sys.getpid() %% 10000L)
     )
     # One series of parts per request type, each small enough for a web chat.
@@ -668,7 +776,10 @@ hc_llm_import <- function(x,
     }
     n_parts <- base::length(part_task)
     parts <- base::vapply(base::seq_len(n_parts), function(p) {
-        .hc_llm_manual_prompt(id, part_task[[p]], sets[part_sets[[p]]], system_prompt,
+        .hc_llm_manual_prompt(id,
+            part_task[[p]],
+            sets[part_sets[[p]]],
+            system_prompt,
             context_text, evidence,
             part = p, n_parts = n_parts
         )
@@ -697,21 +808,30 @@ hc_llm_import <- function(x,
     where <- if (copied) {
         "Part 1 has been copied to the clipboard.\n"
     } else {
-        base::paste0("Clipboard not available; part 1 is in: ", files[[1]], "\n")
+        base::paste0(
+            "Clipboard not available; part 1 is in: ",
+            files[[1]],
+            "\n"
+        )
     }
     if (isTRUE(verbose)) {
         message(
             "Request ", id, ": ", base::length(sets), " set(s) in ", n_parts,
-            " part(s) (", base::paste(base::vapply(tasks, .hc_llm_task_title, base::character(1)), collapse = "; "), ").\n",
+            " part(s) (", base::paste(
+                base::vapply(tasks, .hc_llm_task_title, base::character(1)),
+                collapse = "; "
+            ), ").\n",
             where,
-            "1. Paste it into a NEW chat of your provider (ChatGPT, Claude, Gemini, ...).\n",
+            "1. Paste it into a NEW chat of your provider (ChatGPT, ",
+            "Claude, Gemini, ...).\n",
             "2. Copy the complete answer.\n",
             if (base::is.null(hc)) {
                 "3. Run: hc_llm_import(<request>, text = <answer>)"
             } else {
                 "3. Run: hc <- hc_llm_import(hc)"
             },
-            "\nUse a new chat for every part, so that one answer cannot influence the next.",
+            "\nUse a new chat for every part, so that one answer cannot ",
+            "influence the next.",
             "\nThe next part is copied automatically after each import."
         )
     }
@@ -739,15 +859,29 @@ hc_llm_import <- function(x,
     dir <- if (base::is.null(hc)) {
         base::tempdir()
     } else {
-        tryCatch(.hc_resolve_output_dir(hc), error = function(e) base::tempdir())
+        tryCatch(
+            .hc_resolve_output_dir(hc),
+            error = function(e) base::tempdir()
+        )
     }
     dir <- base::sub("[/\\]+$", "", dir)
     files <- base::file.path(
         dir,
-        base::paste0("llm_request_", request$id, "_part", base::seq_along(request$parts), ".txt")
+        base::paste0(
+            "llm_request_",
+            request$id,
+            "_part",
+            base::seq_along(request$parts),
+            ".txt"
+        )
     )
     for (i in base::seq_along(files)) {
-        tryCatch(base::writeLines(request$parts[[i]], files[[i]], useBytes = TRUE),
+        tryCatch(
+            base::writeLines(
+                request$parts[[i]],
+                files[[i]],
+                useBytes = TRUE
+            ),
             error = function(e) NULL
         )
     }
@@ -779,17 +913,24 @@ hc_llm_import <- function(x,
         if (!base::file.exists(file)) {
             stop("File not found: ", file, call. = FALSE)
         }
-        return(base::paste(base::readLines(file, warn = FALSE, encoding = "UTF-8"), collapse = "\n"))
+        return(
+            base::paste(
+                base::readLines(file, warn = FALSE, encoding = "UTF-8"),
+                collapse = "\n"
+            )
+        )
     }
     if (!requireNamespace("clipr", quietly = TRUE)) {
-        stop("Reading the clipboard needs the `clipr` package. Install it or pass ",
+        stop("Reading the clipboard needs the `clipr` package. Install it ",
+            "or pass ",
             "the answer via `text =` or `file =`.",
             call. = FALSE
         )
     }
     ok <- tryCatch(isTRUE(clipr::clipr_available()), error = function(e) FALSE)
     if (!ok) {
-        stop("No clipboard available (e.g. in RStudio Server or Docker). Save the ",
+        stop("No clipboard available (e.g. in RStudio Server or Docker). ",
+            "Save the ",
             "answer to a file and use `file =`, or pass it via `text =`.",
             call. = FALSE
         )
@@ -808,10 +949,22 @@ hc_llm_import <- function(x,
     candidates <- base::character(0)
     fenced <- base::regmatches(
         txt,
-        base::gregexpr("```(?:json|JSON)?\\s*(\\{.*?\\})\\s*```", txt, perl = TRUE)
+        base::gregexpr(
+            "```(?:json|JSON)?\\s*(\\{.*?\\})\\s*```",
+            txt,
+            perl = TRUE
+        )
     )[[1]]
     if (base::length(fenced) > 0) {
-        candidates <- c(candidates, base::gsub("^```(?:json|JSON)?\\s*|\\s*```$", "", fenced, perl = TRUE))
+        candidates <- c(
+            candidates,
+            base::gsub(
+                "^```(?:json|JSON)?\\s*|\\s*```$",
+                "",
+                fenced,
+                perl = TRUE
+            )
+        )
     }
     starts <- base::gregexpr("\\{", txt)[[1]]
     ends <- base::gregexpr("\\}", txt)[[1]]
@@ -829,21 +982,31 @@ hc_llm_import <- function(x,
             return(parsed)
         }
     }
-    stop("Could not find the JSON answer in the pasted text. Copy the complete ",
+    stop("Could not find the JSON answer in the pasted text. Copy the ",
+        "complete ",
         "answer of the chat, including the part starting with ",
         "{\"request_id\".",
         call. = FALSE
     )
 }
 
-.hc_llm_result <- function(label, features, context_text, llm, model,
-                           system_prompt, prompt, response, raw_text, error,
-                           evidence = NULL, tasks = .hc_llm_tasks(!base::is.null(evidence))) {
+.hc_llm_result <- function(
+    label, features, context_text, llm, model,
+    system_prompt, prompt, response, raw_text, error,
+    evidence = NULL, tasks = .hc_llm_tasks(
+        !base::is.null(evidence)
+    )
+) {
     fields <- base::unlist(lapply(tasks, .hc_llm_task_fields))
     if (base::is.null(response)) response <- list()
     full <- lapply(fields, function(f) {
         v <- response[[f]]
-        if (base::is.null(v) || base::length(v) == 0) NA_character_ else base::as.character(v[[1]])
+        if (base::is.null(v) ||
+            base::length(v) == 0) {
+            NA_character_
+        } else {
+            base::as.character(v[[1]])
+        }
     })
     base::names(full) <- fields
     ok <- base::is.null(error) && !any(base::is.na(base::unlist(full)))
@@ -867,10 +1030,23 @@ hc_llm_import <- function(x,
             NA_character_
         },
         system_prompt = system_prompt,
-        prompt = base::paste(base::as.character(base::unlist(prompt)), collapse = "\n\n---\n\n"),
+        prompt = base::paste(
+            base::as.character(base::unlist(prompt)),
+            collapse = "\n\n---\n\n"
+        ),
         response = full,
-        raw_response_text = base::paste(base::as.character(base::unlist(raw_text)), collapse = "\n\n"),
-        evidence = if (base::is.null(evidence)) "none" else base::paste(evidence$levels, collapse = "+"),
+        raw_response_text = base::paste(
+            base::as.character(base::unlist(raw_text)),
+            collapse = "\n\n"
+        ),
+        evidence = if (base::is.null(evidence)) {
+            "none"
+        } else {
+            base::paste(
+                evidence$levels,
+                collapse = "+"
+            )
+        },
         evidence_text = if (base::is.null(evidence)) NA_character_ else evidence$text[[label]],
         citations = if (base::is.null(evidence)) NA_character_ else evidence$citations[[label]],
         timestamp = base::as.character(Sys.time())
@@ -913,12 +1089,17 @@ hc_llm_import <- function(x,
         if (isTRUE(verbose)) message("All parts of the request are imported.")
         return(invisible(NULL))
     }
-    next_part <- base::min(base::setdiff(base::seq_along(request$parts), request$done))
+    next_part <- base::min(
+        base::setdiff(base::seq_along(request$parts), request$done)
+    )
     copied <- .hc_llm_to_clipboard(request$parts[[next_part]])
     if (isTRUE(verbose)) {
         message(
-            base::length(request$parts) - base::length(request$done), " part(s) still open. Part ",
-            next_part, " (", .hc_llm_task_title(request$part_task[[next_part]]), ") ",
+            base::length(request$parts) - base::length(request$done),
+            " part(s) still open. Part ",
+            next_part, " (", .hc_llm_task_title(
+                request$part_task[[next_part]]
+            ), ") ",
             if (copied) {
                 "has been copied to the clipboard."
             } else {
@@ -933,14 +1114,22 @@ hc_llm_import <- function(x,
 #' @export
 print.hc_llm_request <- function(x, ...) {
     cat("<hc_llm_request>", x$id, "\n")
-    cat(" sets: ", base::length(x$sets), " (", base::paste(utils::head(base::names(x$sets), 5), collapse = ", "),
-        if (base::length(x$sets) > 5) ", ..." else "", ")\n",
-        sep = ""
+    cat(" sets: ", base::length(x$sets), " (", base::paste(
+        utils::head(base::names(x$sets), 5),
+        collapse = ", "
+    ),
+    if (base::length(x$sets) > 5) ", ..." else "", ")\n",
+    sep = ""
     )
     cat(
         " parts:", base::length(x$parts), "-",
-        base::paste(base::vapply(x$part_task, .hc_llm_task_title, base::character(1)), collapse = "; "), "\n"
+        base::paste(
+            base::vapply(x$part_task, .hc_llm_task_title, base::character(1)),
+            collapse = "; "
+        ), "\n"
     )
-    cat(" import each chat answer with hc_llm_import(<this object>, text = <answer>)\n")
+    cat(
+        " import each chat answer with hc_llm_import(<this object>, text = <answer>)\n"
+    )
     invisible(x)
 }

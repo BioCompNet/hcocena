@@ -1,41 +1,75 @@
 #' User Specific Cluster Profiling
 #'
-#' Offers a user-defined enrichment analysis for the identified modules. There are two options:
+#' Offers a user-defined enrichment analysis for the identified modules. There
+#' are two options:
 #'     1) The user provides their own enrichment file.
-#'         This file should be provided in .csv format where the column names represent the categories (a.k.a. "keys", e.g. cell types), and the columns contain genes representative of that key.
-#'         The genes do not have to be exclusive with regard to the key they belong to and the columns are not required to be of the same length.
-#'         If such a file is provided, the "from_file" parameter needs to be set to TRUE and the path parameter needs to be set to the path at which to find the file.
-#'     2) Instead of providing an enrichment file, the user can also choose a database - so far Gene Ontology and KEGG are supported - and define a vector of keys as strings.
-#'         The function then conducts an enrichment analysis using clusterProfiler functions (Guangchuang Yu, 2012) and filters the enrichment results for terms including the defined keys.
-#'         In this case, the "from_file" parameter needs to be set to FALSE and the "enrichment_keys" parameter must be set to the vector of keys, the modules should be screened for.
-#'         By setting the parameter 'db = "GO"' or 'db = "KEGG"', the GO or KEGG database is chosen accordingly.
-#'         Up to 2 user-defined enrichments are possible so far and they are saved as "enriched_per_cluster" and "enriched_per_cluster2" in hcobject$satellite_outputs.
-#'   The enrichment results will be visualized as stacked bar plot annotations on
+#'         This file should be provided in .csv format where the column names
+#'         represent the categories (a.k.a. "keys", e.g. cell types), and the
+#'         columns contain genes representative of that key.
+#'         The genes do not have to be exclusive with regard to the key they
+#'         belong to and the columns are not required to be of the same length.
+#'         If such a file is provided, the "from_file" parameter needs to be set
+#'         to TRUE and the path parameter needs to be set to the path at which
+#'         to find the file.
+#'     2) Instead of providing an enrichment file, the user can also choose a
+#'     database - so far Gene Ontology and KEGG are supported - and define a
+#'     vector of keys as strings.
+#'         The function then conducts an enrichment analysis using
+#'         clusterProfiler functions (Guangchuang Yu, 2012) and filters the
+#'         enrichment results for terms including the defined keys.
+#'         In this case, the "from_file" parameter needs to be set to FALSE and
+#'         the "enrichment_keys" parameter must be set to the vector of keys,
+#'         the modules should be screened for.
+#'         By setting the parameter 'db = "GO"' or 'db = "KEGG"', the GO or KEGG
+#'         database is chosen accordingly.
+#'         Up to 2 user-defined enrichments are possible so far and they are
+#'         saved as "enriched_per_cluster" and "enriched_per_cluster2" in
+#'         hcobject$satellite_outputs.
+#'   The enrichment results will be visualized as stacked bar plot annotations
+#'   on
 #'   the module heatmap when rerunning `hc_plot_cluster_heatmap()`.
-#' @param from_file A Boolean. If the enrichment is based on option 1 (see above), set to TRUE.
-#' @param path The path to the enrichment file. Can be ignored if 'from_file' is FALSE.
-#' @param enrichment_keys A vector of keys, the database terms should be scanned for for each cluster. Will be ignored if 'from_file' is TRUE.
-#' @param db "Go" to use Gene Ontology database, "Kegg" to use KEGG database, "Hallmark" to use Hallmark genesets or custom database. Will be ignored when 'from_file' is TRUE.
-#' @param padj Method to use for multiple testing correction. Can be one of "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none".  Default is "BH" (Benjamini-Hochberg).
-#' @param qval q-value cutoff to define terms to consider after pathway enrichment.
+#' @param from_file A Boolean. If the enrichment is based on option 1 (see
+#'   above), set to TRUE.
+#' @param path The path to the enrichment file. Can be ignored if 'from_file' is
+#'   FALSE.
+#' @param enrichment_keys A vector of keys, the database terms should be scanned
+#'   for for each cluster. Will be ignored if 'from_file' is TRUE.
+#' @param db "Go" to use Gene Ontology database, "Kegg" to use KEGG database,
+#'   "Hallmark" to use Hallmark genesets or custom database. Will be ignored
+#'   when 'from_file' is TRUE.
+#' @param padj Method to use for multiple testing correction. Can be one of
+#'   "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none".
+#'   Default is "BH" (Benjamini-Hochberg).
+#' @param qval q-value cutoff to define terms to consider after pathway
+#'   enrichment.
 #' @noRd
 
-.hc_user_specific_cluster_profiling_driver <- function(from_file = FALSE,
-                                                       path = NULL,
-                                                       enrichment_keys = NULL,
-                                                       db = c("Go", "Kegg", "Hallmark"),
-                                                       padj = "BH",
-                                                       qval = 0.1, hcobject) {
+.hc_user_specific_cluster_profiling_driver <- function(
+    from_file = FALSE,
+    path = NULL,
+    enrichment_keys = NULL,
+    db = c(
+        "Go",
+        "Kegg",
+        "Hallmark"
+    ),
+    padj = "BH",
+    qval = 0.1, hcobject
+) {
     on.exit(base::rm(hcobject), add = TRUE)
     cluster_info <- hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]]
     output <- list()
     clusters <- base::unique(cluster_info$color)
     clusters <- clusters[!clusters == "white"]
 
-    # if file == F, the enrichment_keys must be provided and are checked against GO enrichment terms
+    # if file == F, the enrichment_keys must be provided and are checked against
+    # GO enrichment terms
     if (!from_file) {
         if (base::is.null(enrichment_keys)) {
-            warning("file is set to FALSE but no enrichment keys were provided", call. = FALSE)
+            warning(
+                "file is set to FALSE but no enrichment keys were provided",
+                call. = FALSE
+            )
             return(.hc_legacy_out(hcobject, NULL))
         }
 
@@ -68,7 +102,14 @@
             top_terms <- enrich@result[enrich@result$qvalue <= qval, ] # [1:20,]
 
             for (type in enrichment_keys) {
-                tmp <- dplyr::filter(top_terms, base::grepl(type, top_terms$Description, ignore.case = TRUE) == TRUE) %>%
+                tmp <- dplyr::filter(
+                    top_terms,
+                    base::grepl(
+                        type,
+                        top_terms$Description,
+                        ignore.case = TRUE
+                    ) == TRUE
+                ) %>%
                     dplyr::pull(., "geneID") %>%
                     base::paste0(., collapse = "/") %>%
                     base::strsplit(., split = "/") %>%
@@ -79,7 +120,10 @@
                 cell_enrich$genes[[type]] <- tmp
             }
 
-            tmp <- base::data.frame(base::matrix(base::unlist(cell_enrich$counts),
+            tmp <- base::data.frame(base::matrix(
+                base::unlist(
+                    cell_enrich$counts
+                ),
                 ncol = base::length(cell_enrich$counts),
                 byrow = TRUE
             ) %>%
@@ -124,7 +168,14 @@
                 cell_enrich$genes[[type]] <- tmp
             }
 
-            tmp <- base::data.frame(base::matrix(base::unlist(cell_enrich$counts), ncol = base::length(cell_enrich$counts), byrow = TRUE) %>% base::t(), stringsAsFactors = FALSE) %>%
+            tmp <- base::data.frame(
+                base::matrix(
+                    base::unlist(cell_enrich$counts),
+                    ncol = base::length(cell_enrich$counts),
+                    byrow = TRUE
+                ) %>% base::t(),
+                stringsAsFactors = FALSE
+            ) %>%
                 base::cbind(., base::names(cell_enrich$counts)) %>%
                 base::cbind(., base::rep(c, base::length(cell_enrich$counts)))
 
@@ -142,15 +193,36 @@
         }
     }
     output[["categories_per_cluster"]] <- categories_per_cluster
-    base::attr(output[["categories_per_cluster"]], "hidden") <- list(from_file, path, enrichment_keys, db, padj, qval)
-    .hc_legacy_out(hcobject, if ("enriched_per_cluster" %in% base::names(hcobject[["satellite_outputs"]])) {
+    base::attr(output[["categories_per_cluster"]], "hidden") <- list(
+        from_file,
+        path,
+        enrichment_keys,
+        db,
+        padj,
+        qval
+    )
+    .hc_legacy_out(hcobject, if ("enriched_per_cluster" %in% base::names(
+        hcobject[["satellite_outputs"]]
+    )) {
         if (identical(base::attr(output[["categories_per_cluster"]], "hidden"), base::attr(hcobject[["satellite_outputs"]][["enriched_per_cluster"]][["categories_per_cluster"]], "hidden"))) {
-            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enriched_per_cluster"), output)
+            hcobject <- .hc_set_hcobject_slot(
+                hcobject,
+                c("satellite_outputs", "enriched_per_cluster"),
+                output
+            )
         } else {
-            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enriched_per_cluster2"), output)
+            hcobject <- .hc_set_hcobject_slot(
+                hcobject,
+                c("satellite_outputs", "enriched_per_cluster2"),
+                output
+            )
         }
     } else {
-        hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "enriched_per_cluster"), output)
+        hcobject <- .hc_set_hcobject_slot(
+            hcobject,
+            c("satellite_outputs", "enriched_per_cluster"),
+            output
+        )
     })
 }
 
@@ -203,13 +275,15 @@
 #' )
 #' hc <- hc_user_specific_cluster_profiling(hc, from_file = FALSE)
 #' @export
-hc_user_specific_cluster_profiling <- function(hc,
-                                               from_file = FALSE,
-                                               path = NULL,
-                                               enrichment_keys = NULL,
-                                               db = c("Go", "Kegg", "Hallmark"),
-                                               padj = "BH",
-                                               qval = 0.1) {
+hc_user_specific_cluster_profiling <- function(
+    hc,
+    from_file = FALSE,
+    path = NULL,
+    enrichment_keys = NULL,
+    db = c("Go", "Kegg", "Hallmark"),
+    padj = "BH",
+    qval = 0.1
+) {
     .hc_run_driver(
         hc = hc, fun = .hc_user_specific_cluster_profiling_driver,
         from_file = from_file, path = path, enrichment_keys = enrichment_keys,

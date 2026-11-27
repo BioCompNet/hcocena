@@ -6,9 +6,15 @@
 
 .hc_colour_single_cluster_driver <- function(cluster, hcobject) {
     on.exit(base::rm(hcobject), add = TRUE)
-    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject) %>% dplyr::filter(., !color == "white")
+    gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject) %>% dplyr::filter(
+        .,
+        !color == "white"
+    )
     g <- hcobject[["integrated_output"]][["merged_net"]]
-    g <- igraph::delete_vertices(g, igraph::V(g)$name[!igraph::V(g)$name %in% gtc$gene])
+    g <- igraph::delete_vertices(
+        g,
+        igraph::V(g)$name[!igraph::V(g)$name %in% gtc$gene]
+    )
 
     base::rownames(gtc) <- gtc$gene
     gtc <- gtc[igraph::V(g)$name, ]

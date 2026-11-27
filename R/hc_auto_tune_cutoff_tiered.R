@@ -45,68 +45,106 @@
 #' hc <- hc_example_data("after_part1")
 #' hc <- hc_auto_tune_cutoff_tiered(hc, apply = FALSE, verbose = FALSE)
 #' @export
-hc_auto_tune_cutoff_tiered <- function(hc,
-                                       apply = FALSE,
-                                       tier1_sft_min = 0.85,
-                                       tier1_mean_k_min = 10,
-                                       tier2_sft_min = 0.80,
-                                       tier2_mean_k_min = 5,
-                                       fallback_sft_min = 0.70,
-                                       require_negative_slope = TRUE,
-                                       max_no_networks = NULL,
-                                       max_components = NULL,
-                                       min_node_fraction = NULL,
-                                       fallback_respect_base_filters = TRUE,
-                                       verbose = TRUE) {
+hc_auto_tune_cutoff_tiered <- function(
+    hc,
+    apply = FALSE,
+    tier1_sft_min = 0.85,
+    tier1_mean_k_min = 10,
+    tier2_sft_min = 0.80,
+    tier2_mean_k_min = 5,
+    fallback_sft_min = 0.70,
+    require_negative_slope = TRUE,
+    max_no_networks = NULL,
+    max_components = NULL,
+    min_node_fraction = NULL,
+    fallback_respect_base_filters = TRUE,
+    verbose = TRUE
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
     if (!is.logical(apply) || length(apply) != 1 || is.na(apply)) {
         stop("`apply` must be TRUE or FALSE.")
     }
-    if (!is.numeric(tier1_sft_min) || length(tier1_sft_min) != 1 || !is.finite(tier1_sft_min)) {
+    if (!is.numeric(tier1_sft_min) ||
+        length(tier1_sft_min) != 1 ||
+        !is.finite(tier1_sft_min)) {
         stop("`tier1_sft_min` must be a finite numeric scalar.")
     }
-    if (!is.numeric(tier1_mean_k_min) || length(tier1_mean_k_min) != 1 || !is.finite(tier1_mean_k_min)) {
+    if (!is.numeric(tier1_mean_k_min) ||
+        length(tier1_mean_k_min) != 1 ||
+        !is.finite(tier1_mean_k_min)) {
         stop("`tier1_mean_k_min` must be a finite numeric scalar.")
     }
-    if (!is.numeric(tier2_sft_min) || length(tier2_sft_min) != 1 || !is.finite(tier2_sft_min)) {
+    if (!is.numeric(tier2_sft_min) ||
+        length(tier2_sft_min) != 1 ||
+        !is.finite(tier2_sft_min)) {
         stop("`tier2_sft_min` must be a finite numeric scalar.")
     }
-    if (!is.numeric(tier2_mean_k_min) || length(tier2_mean_k_min) != 1 || !is.finite(tier2_mean_k_min)) {
+    if (!is.numeric(tier2_mean_k_min) ||
+        length(tier2_mean_k_min) != 1 ||
+        !is.finite(tier2_mean_k_min)) {
         stop("`tier2_mean_k_min` must be a finite numeric scalar.")
     }
-    if (!is.numeric(fallback_sft_min) || length(fallback_sft_min) != 1 || !is.finite(fallback_sft_min)) {
+    if (!is.numeric(fallback_sft_min) ||
+        length(fallback_sft_min) != 1 ||
+        !is.finite(fallback_sft_min)) {
         stop("`fallback_sft_min` must be a finite numeric scalar.")
     }
-    if (!is.logical(require_negative_slope) || length(require_negative_slope) != 1 || is.na(require_negative_slope)) {
+    if (!is.logical(require_negative_slope) ||
+        length(require_negative_slope) != 1 ||
+        is.na(require_negative_slope)) {
         stop("`require_negative_slope` must be TRUE or FALSE.")
     }
     if (!is.null(max_no_networks)) {
-        if (!is.numeric(max_no_networks) || length(max_no_networks) != 1 || !is.finite(max_no_networks) || max_no_networks < 1) {
+        if (!is.numeric(max_no_networks) ||
+            length(max_no_networks) != 1 ||
+            !is.finite(max_no_networks) ||
+            max_no_networks < 1) {
             stop("`max_no_networks` must be NULL or a positive numeric scalar.")
         }
     }
     if (!is.null(max_components)) {
-        if (!is.numeric(max_components) || length(max_components) != 1 || !is.finite(max_components) || max_components < 1) {
-            stop("`max_components` (deprecated) must be NULL or a positive numeric scalar.")
+        if (!is.numeric(max_components) ||
+            length(max_components) != 1 ||
+            !is.finite(max_components) ||
+            max_components < 1) {
+            stop(
+                "`max_components` (deprecated) must be NULL or a positive ",
+                "numeric scalar."
+            )
         }
     }
     if (!is.null(max_no_networks) && !is.null(max_components) &&
-        abs(as.numeric(max_no_networks) - as.numeric(max_components)) > .Machine$double.eps^0.5) {
-        stop("Please set only one of `max_no_networks` or `max_components` (deprecated alias), or set both to the same value.")
+        abs(
+            as.numeric(max_no_networks) - as.numeric(max_components)
+        ) > .Machine$double.eps^0.5) {
+        stop(
+            "Please set only one of `max_no_networks` or ",
+            "`max_components` (deprecated alias), or set both to the ",
+            "same value."
+        )
     }
     if (is.null(max_no_networks) && !is.null(max_components)) {
         max_no_networks <- as.numeric(max_components)
-        warning("`max_components` is deprecated; please use `max_no_networks`.", call. = FALSE)
+        warning(
+            "`max_components` is deprecated; please use `max_no_networks`.",
+            call. = FALSE
+        )
     }
     if (!is.null(min_node_fraction)) {
-        if (!is.numeric(min_node_fraction) || length(min_node_fraction) != 1 || !is.finite(min_node_fraction) ||
+        if (!is.numeric(min_node_fraction) ||
+            length(min_node_fraction) != 1 ||
+            !is.finite(min_node_fraction) ||
             min_node_fraction <= 0 || min_node_fraction > 1) {
-            stop("`min_node_fraction` must be NULL or a numeric scalar in (0, 1].")
+            stop(
+                "`min_node_fraction` must be NULL or a numeric scalar in (0, ",
+                "1]."
+            )
         }
     }
-    if (!is.logical(fallback_respect_base_filters) || length(fallback_respect_base_filters) != 1 ||
+    if (!is.logical(fallback_respect_base_filters) ||
+        length(fallback_respect_base_filters) != 1 ||
         is.na(fallback_respect_base_filters)) {
         stop("`fallback_respect_base_filters` must be TRUE or FALSE.")
     }
@@ -132,14 +170,23 @@ hc_auto_tune_cutoff_tiered <- function(hc,
             return(NULL)
         }
         if (is.data.frame(x)) {
-            has_cols <- all(c("cutoff", "R.squared", "no_edges", "no_nodes", "no_of_networks") %in% colnames(x))
+            has_cols <- all(
+                c(
+                    "cutoff",
+                    "R.squared",
+                    "no_edges",
+                    "no_nodes",
+                    "no_of_networks"
+                ) %in% colnames(x)
+            )
             if (isTRUE(has_cols)) {
                 return(x)
             }
             return(NULL)
         }
         if (is.list(x)) {
-            if ("cutoff_stats" %in% names(x) && is.data.frame(x[["cutoff_stats"]])) {
+            if ("cutoff_stats" %in% names(x) &&
+                is.data.frame(x[["cutoff_stats"]])) {
                 return(x[["cutoff_stats"]])
             }
             for (nm in names(x)) {
@@ -186,11 +233,21 @@ hc_auto_tune_cutoff_tiered <- function(hc,
     }
 
     summarize_cutoffs <- function(cutoff_stats) {
-        if (is.null(cutoff_stats) || !is.data.frame(cutoff_stats) || nrow(cutoff_stats) == 0) {
+        if (is.null(cutoff_stats) ||
+            !is.data.frame(cutoff_stats) ||
+            nrow(cutoff_stats) == 0) {
             return(NULL)
         }
         df <- as.data.frame(cutoff_stats, stringsAsFactors = FALSE)
-        for (nm in c("cutoff", "R.squared", "no_edges", "no_nodes", "no_of_networks", "degree", "Probs")) {
+        for (nm in c(
+            "cutoff",
+            "R.squared",
+            "no_edges",
+            "no_nodes",
+            "no_of_networks",
+            "degree",
+            "Probs"
+        )) {
             if (nm %in% colnames(df)) {
                 df[[nm]] <- .hc_as_numeric_safely(df[[nm]])
             }
@@ -208,7 +265,9 @@ hc_auto_tune_cutoff_tiered <- function(hc,
             sub <- df[idx_by_cutoff[[k]], , drop = FALSE]
             no_edges <- first_finite(sub$no_edges)
             no_nodes <- first_finite(sub$no_nodes)
-            mean_k <- if (is.finite(no_edges) && is.finite(no_nodes) && no_nodes > 0) {
+            mean_k <- if (is.finite(
+                no_edges
+            ) && is.finite(no_nodes) && no_nodes > 0) {
                 (2 * no_edges) / no_nodes
             } else {
                 NA_real_
@@ -235,7 +294,9 @@ hc_auto_tune_cutoff_tiered <- function(hc,
     }
 
     select_tiered <- function(summary_df) {
-        if (is.null(summary_df) || !is.data.frame(summary_df) || nrow(summary_df) == 0) {
+        if (is.null(summary_df) ||
+            !is.data.frame(summary_df) ||
+            nrow(summary_df) == 0) {
             return(list(
                 cutoff = NA_real_,
                 tier = "none",
@@ -260,7 +321,9 @@ hc_auto_tune_cutoff_tiered <- function(hc,
                 nodes_ok <- rep(FALSE, nrow(df))
             } else {
                 min_nodes_abs <- max_nodes * min_node_fraction
-                nodes_ok <- is.finite(df$no_nodes) & df$no_nodes >= min_nodes_abs
+                nodes_ok <- is.finite(
+                    df$no_nodes
+                ) & df$no_nodes >= min_nodes_abs
             }
         }
         base_ok <- neg_ok & comp_ok & nodes_ok
@@ -357,7 +420,8 @@ hc_auto_tune_cutoff_tiered <- function(hc,
     }
 
     layer_ids <- character(0)
-    if (nrow(hc@config@layer) > 0 && "layer_id" %in% colnames(hc@config@layer)) {
+    if (nrow(hc@config@layer) > 0 &&
+        "layer_id" %in% colnames(hc@config@layer)) {
         layer_ids <- as.character(hc@config@layer$layer_id)
     } else if (length(hc@layer_results) > 0) {
         layer_ids <- names(hc@layer_results)
@@ -409,13 +473,23 @@ hc_auto_tune_cutoff_tiered <- function(hc,
         if (isTRUE(verbose)) {
             message(
                 "hc_tune_cutoff(): ", lid,
-                " -> cutoff=", if (is.finite(sel$cutoff)) format(sel$cutoff, digits = 4) else "NA",
+                " -> cutoff=", if (is.finite(sel$cutoff)) {
+                    format(
+                        sel$cutoff,
+                        digits = 4
+                    )
+                } else {
+                    "NA"
+                },
                 " (", sel$tier, "; ", sel$reason, ")"
             )
         }
     }
 
-    simple_vec <- tryCatch(.hc_auto_collect_cutoffs(hc), error = function(e) numeric(0))
+    simple_vec <- tryCatch(
+        .hc_auto_collect_cutoffs(hc),
+        error = function(e) numeric(0)
+    )
     simple_aligned <- rep(NA_real_, length(layer_ids))
     names(simple_aligned) <- layer_ids
     if (length(simple_vec) > 0) {
@@ -433,7 +507,9 @@ hc_auto_tune_cutoff_tiered <- function(hc,
         cutoff_relaxed = as.numeric(relaxed_cutoffs),
         cutoff_best_available = as.numeric(best_available_cutoffs),
         cutoff_simple = as.numeric(simple_aligned),
-        delta_tiered_minus_simple = as.numeric(recommended) - as.numeric(simple_aligned),
+        delta_tiered_minus_simple = as.numeric(recommended) - as.numeric(
+            simple_aligned
+        ),
         stringsAsFactors = FALSE
     )
 
@@ -442,10 +518,14 @@ hc_auto_tune_cutoff_tiered <- function(hc,
     if (isTRUE(apply)) {
         cut_to_apply <- as.numeric(recommended)
         existing <- rep(NA_real_, length(cut_to_apply))
-        if (nrow(hc@config@layer) > 0 && "cutoff" %in% colnames(hc@config@layer)) {
+        if (nrow(hc@config@layer) > 0 &&
+            "cutoff" %in% colnames(hc@config@layer)) {
             existing <- .hc_as_numeric_safely(hc@config@layer$cutoff)
             if (length(existing) < length(cut_to_apply)) {
-                existing <- c(existing, rep(NA_real_, length(cut_to_apply) - length(existing)))
+                existing <- c(
+                    existing,
+                    rep(NA_real_, length(cut_to_apply) - length(existing))
+                )
             }
             existing <- existing[seq_len(length(cut_to_apply))]
         }
@@ -468,8 +548,10 @@ hc_auto_tune_cutoff_tiered <- function(hc,
         } else {
             apply_status <- "apply_failed_missing_cutoffs"
             warning(
-                "Could not apply tiered cutoff vector because at least one layer has no finite cutoff ",
-                "and no finite fallback from existing `hc@config@layer$cutoff`.",
+                "Could not apply tiered cutoff vector because at least one ",
+                "layer has no finite cutoff ",
+                "and no finite fallback from existing ",
+                "`hc@config@layer$cutoff`.",
                 call. = FALSE
             )
         }
@@ -521,7 +603,8 @@ hc_auto_tune_cutoff_tiered <- function(hc,
 #' - `max_no_networks`: optional upper bound for connected-component count.
 #' - `min_node_fraction`: optional retained-node requirement relative to best
 #'   available node count across tested cutoffs.
-#' - `fallback_respect_base_filters`: whether `best_available` must respect the same
+#' - `fallback_respect_base_filters`: whether `best_available` must respect the
+#' same
 #'   base filters (`slope/components/nodes`).
 #'
 #' @inheritParams hc_auto_tune_cutoff_tiered
@@ -530,19 +613,21 @@ hc_auto_tune_cutoff_tiered <- function(hc,
 #' hc <- hc_example_data("after_part1")
 #' hc <- hc_tune_cutoff(hc, apply = FALSE, verbose = FALSE)
 #' @export
-hc_tune_cutoff <- function(hc,
-                           apply = FALSE,
-                           tier1_sft_min = 0.85,
-                           tier1_mean_k_min = 10,
-                           tier2_sft_min = 0.80,
-                           tier2_mean_k_min = 5,
-                           fallback_sft_min = 0.70,
-                           require_negative_slope = TRUE,
-                           max_no_networks = NULL,
-                           max_components = NULL,
-                           min_node_fraction = NULL,
-                           fallback_respect_base_filters = TRUE,
-                           verbose = TRUE) {
+hc_tune_cutoff <- function(
+    hc,
+    apply = FALSE,
+    tier1_sft_min = 0.85,
+    tier1_mean_k_min = 10,
+    tier2_sft_min = 0.80,
+    tier2_mean_k_min = 5,
+    fallback_sft_min = 0.70,
+    require_negative_slope = TRUE,
+    max_no_networks = NULL,
+    max_components = NULL,
+    min_node_fraction = NULL,
+    fallback_respect_base_filters = TRUE,
+    verbose = TRUE
+) {
     hc_auto_tune_cutoff_tiered(
         hc = hc,
         apply = apply,

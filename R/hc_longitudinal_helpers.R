@@ -13,7 +13,11 @@
     if (base::is.numeric(layer) && base::length(layer) == 1) {
         idx <- as.integer(layer)
         if (!is.finite(idx) || idx < 1 || idx > base::length(exp_names)) {
-            stop("`layer` index out of range. Available layers: 1..", base::length(exp_names), ".")
+            stop(
+                "`layer` index out of range. Available layers: 1..",
+                base::length(exp_names),
+                "."
+            )
         }
         return(exp_names[[idx]])
     }
@@ -47,7 +51,11 @@
 .hc_module_gene_map <- function(cluster_info) {
     req <- c("color", "gene_n")
     if (!base::all(req %in% base::colnames(cluster_info))) {
-        stop("Cluster information must contain columns: ", base::paste(req, collapse = ", "), ".")
+        stop(
+            "Cluster information must contain columns: ",
+            base::paste(req, collapse = ", "),
+            "."
+        )
     }
 
     split_rows <- base::split(cluster_info, cluster_info$color)
@@ -56,7 +64,10 @@
         block <- split_rows[[nm]]
         gene_chunks <- base::as.character(block$gene_n)
         gene_chunks <- gene_chunks[!base::is.na(gene_chunks)]
-        genes <- base::unlist(base::strsplit(gene_chunks, ",", fixed = TRUE), use.names = FALSE)
+        genes <- base::unlist(
+            base::strsplit(gene_chunks, ",", fixed = TRUE),
+            use.names = FALSE
+        )
         genes <- base::trimws(base::as.character(genes))
         genes <- genes[base::nzchar(genes)]
         out[[nm]] <- base::unique(genes)
@@ -81,7 +92,15 @@
 
     if (identical(method, "linear")) {
         idx <- base::seq_along(x)
-        return(stats::approx(x = obs, y = x[obs], xout = idx, method = "linear", rule = 2)$y)
+        return(
+            stats::approx(
+                x = obs,
+                y = x[obs],
+                xout = idx,
+                method = "linear",
+                rule = 2
+            )$y
+        )
     }
 
     # LOCF + backward fill
@@ -144,9 +163,18 @@
     ggplot2::theme_bw(base_size = base_size) +
         ggplot2::theme(
             panel.grid.minor = ggplot2::element_blank(),
-            panel.grid.major.x = ggplot2::element_line(color = "grey92", linewidth = 0.25),
-            panel.grid.major.y = ggplot2::element_line(color = "grey90", linewidth = 0.3),
-            strip.background = ggplot2::element_rect(fill = "grey96", color = "grey70"),
+            panel.grid.major.x = ggplot2::element_line(
+                color = "grey92",
+                linewidth = 0.25
+            ),
+            panel.grid.major.y = ggplot2::element_line(
+                color = "grey90",
+                linewidth = 0.3
+            ),
+            strip.background = ggplot2::element_rect(
+                fill = "grey96",
+                color = "grey70"
+            ),
             strip.text = ggplot2::element_text(face = "bold"),
             plot.title = ggplot2::element_text(face = "bold"),
             legend.title = ggplot2::element_text(face = "bold"),
@@ -183,16 +211,20 @@
 
 #' Build module-to-color map
 #' @noRd
-.hc_module_color_map <- function(module_lookup,
-                                 module_levels = NULL,
-                                 default_col = "grey60") {
+.hc_module_color_map <- function(
+    module_lookup,
+    module_levels = NULL,
+    default_col = "grey60"
+) {
     if (base::is.null(module_levels)) {
         module_levels <- character(0)
     } else {
         module_levels <- base::as.character(module_levels)
     }
 
-    if (is.null(module_lookup) || !base::is.data.frame(module_lookup) || base::nrow(module_lookup) == 0) {
+    if (is.null(module_lookup) ||
+        !base::is.data.frame(module_lookup) ||
+        base::nrow(module_lookup) == 0) {
         if (base::length(module_levels) == 0) {
             return(stats::setNames(character(0), character(0)))
         }
@@ -200,7 +232,10 @@
         return(stats::setNames(cols, module_levels))
     }
 
-    module_lookup <- base::as.data.frame(module_lookup, stringsAsFactors = FALSE)
+    module_lookup <- base::as.data.frame(
+        module_lookup,
+        stringsAsFactors = FALSE
+    )
     if (!"module" %in% base::colnames(module_lookup)) {
         if (base::length(module_levels) == 0) {
             return(stats::setNames(character(0), character(0)))
@@ -219,7 +254,9 @@
 
     if (base::length(module_levels) > 0) {
         map <- map[module_levels]
-        map[base::is.na(map) | !base::nzchar(base::as.character(map))] <- default_col
+        map[base::is.na(map) | !base::nzchar(
+            base::as.character(map)
+        )] <- default_col
         map <- stats::setNames(base::as.character(map), module_levels)
     }
     map
@@ -229,7 +266,9 @@
 #' @noRd
 .hc_natural_module_order <- function(modules) {
     modules <- base::unique(base::as.character(modules))
-    modules <- modules[!base::is.na(modules) & base::nzchar(base::trimws(modules))]
+    modules <- modules[!base::is.na(modules) & base::nzchar(
+        base::trimws(modules)
+    )]
     if (base::length(modules) <= 1) {
         return(modules)
     }
@@ -252,7 +291,9 @@
         )
     })
 
-    max_numbers <- base::max(vapply(parsed, function(x) base::length(x$numbers), integer(1)))
+    max_numbers <- base::max(
+        vapply(parsed, function(x) base::length(x$numbers), integer(1))
+    )
     num_mat <- if (max_numbers > 0) {
         base::matrix(-1, nrow = base::length(parsed), ncol = max_numbers)
     } else {
@@ -268,14 +309,22 @@
     }
 
     order_args <- list(
-        base::vapply(parsed, function(x) x$prefix, FUN.VALUE = base::character(1))
+        base::vapply(
+            parsed,
+            function(x) x$prefix,
+            FUN.VALUE = base::character(1)
+        )
     )
     if (!base::is.null(num_mat)) {
         for (j in base::seq_len(base::ncol(num_mat))) {
             order_args[[base::length(order_args) + 1L]] <- num_mat[, j]
         }
     }
-    order_args[[base::length(order_args) + 1L]] <- base::vapply(parsed, function(x) x$suffix, FUN.VALUE = base::character(1))
+    order_args[[base::length(order_args) + 1L]] <- base::vapply(
+        parsed,
+        function(x) x$suffix,
+        FUN.VALUE = base::character(1)
+    )
     order_args[[base::length(order_args) + 1L]] <- base::tolower(modules)
     order_args[[base::length(order_args) + 1L]] <- modules
 
@@ -286,10 +335,15 @@
 #' Reorder module lookup by natural module order
 #' @noRd
 .hc_reorder_module_lookup_natural <- function(module_lookup) {
-    if (base::is.null(module_lookup) || !base::is.data.frame(module_lookup) || base::nrow(module_lookup) == 0) {
+    if (base::is.null(module_lookup) ||
+        !base::is.data.frame(module_lookup) ||
+        base::nrow(module_lookup) == 0) {
         return(module_lookup)
     }
-    module_lookup <- base::as.data.frame(module_lookup, stringsAsFactors = FALSE)
+    module_lookup <- base::as.data.frame(
+        module_lookup,
+        stringsAsFactors = FALSE
+    )
     if (!"module" %in% base::colnames(module_lookup)) {
         return(module_lookup)
     }
@@ -312,8 +366,10 @@
 
 #' Normalize longitudinal module labels while preserving split suffixes
 #' @noRd
-.hc_normalize_longitudinal_module_labels <- function(module_labels,
-                                                     module_colors) {
+.hc_normalize_longitudinal_module_labels <- function(
+    module_labels,
+    module_colors
+) {
     module_labels <- base::as.character(module_labels)
     module_colors <- base::as.character(module_colors)
     label_ok <- .hc_is_structured_module_label(module_labels)
@@ -346,18 +402,24 @@
 
     out <- base::as.character(label_map)
     map_names <- base::names(label_map)
-    if (!base::is.null(map_names) && base::length(map_names) == base::length(out)) {
+    if (!base::is.null(map_names) &&
+        base::length(map_names) == base::length(out)) {
         base::names(out) <- base::as.character(map_names)
     }
 
-    if (base::is.null(module_colors) || base::length(module_colors) == 0 || base::is.null(base::names(out))) {
+    if (base::is.null(module_colors) ||
+        base::length(module_colors) == 0 ||
+        base::is.null(base::names(out))) {
         return(out)
     }
 
     module_colors <- base::as.character(module_colors)
     missing_before <- base::setdiff(module_colors, base::names(out))
     if (base::length(missing_before) > 0) {
-        inverse_map <- stats::setNames(base::names(out), base::as.character(out))
+        inverse_map <- stats::setNames(
+            base::names(out),
+            base::as.character(out)
+        )
         if (base::all(module_colors %in% base::names(inverse_map))) {
             out <- inverse_map
         }
@@ -368,8 +430,10 @@
 
 #' Preserve module color order from cluster information
 #' @noRd
-.hc_module_colors_in_cluster_order <- function(cluster_info,
-                                               module_genes = NULL) {
+.hc_module_colors_in_cluster_order <- function(
+    cluster_info,
+    module_genes = NULL
+) {
     if (!"color" %in% base::colnames(cluster_info)) {
         stop("Cluster information must contain a `color` column.")
     }
@@ -386,7 +450,9 @@
 #' @noRd
 .hc_harmonize_module_lookup_with_enrichment <- function(module_lookup,
                                                         enrich_df) {
-    base_lookup <- if (base::is.data.frame(module_lookup) && base::nrow(module_lookup) > 0) {
+    base_lookup <- if (base::is.data.frame(
+        module_lookup
+    ) && base::nrow(module_lookup) > 0) {
         base::as.data.frame(module_lookup, stringsAsFactors = FALSE)
     } else {
         base::data.frame(
@@ -404,12 +470,18 @@
     base_lookup$module <- base::as.character(base_lookup$module)
     base_lookup$module_color <- base::as.character(base_lookup$module_color)
     base_lookup <- base_lookup[
-        !base::is.na(base_lookup$module) & base::nzchar(base::trimws(base_lookup$module)) &
-            !base::is.na(base_lookup$module_color) & base::nzchar(base::trimws(base_lookup$module_color)),
+        !base::is.na(base_lookup$module) & base::nzchar(
+            base::trimws(base_lookup$module)
+        ) &
+            !base::is.na(base_lookup$module_color) & base::nzchar(
+            base::trimws(base_lookup$module_color)
+        ),
         c("module", "module_color"),
         drop = FALSE
     ]
-    base_lookup <- base_lookup[!base::duplicated(base::paste(base_lookup$module, base_lookup$module_color, sep = "\r")), , drop = FALSE]
+    base_lookup <- base_lookup[!base::duplicated(
+        base::paste(base_lookup$module, base_lookup$module_color, sep = "\r")
+    ), , drop = FALSE]
 
     if (!base::is.data.frame(enrich_df) || base::nrow(enrich_df) == 0) {
         return(base_lookup)
@@ -424,24 +496,42 @@
     obs$module_color <- base::as.character(obs$module_color)
     obs$module <- base::trimws(base::as.character(obs$module))
     obs$module[base::is.na(obs$module)] <- ""
-    obs$module[base::vapply(obs$module, .hc_is_color_token, FUN.VALUE = base::logical(1))] <- ""
+    obs$module[base::vapply(
+        obs$module,
+        .hc_is_color_token,
+        FUN.VALUE = base::logical(1)
+    )] <- ""
 
     if (base::nrow(base_lookup) > 0) {
         fill_by_color <- !base::nzchar(obs$module)
         if (base::any(fill_by_color)) {
-            color_map <- stats::setNames(base_lookup$module, base_lookup$module_color)
-            obs$module[fill_by_color] <- base::as.character(color_map[obs$module_color[fill_by_color]])
+            color_map <- stats::setNames(
+                base_lookup$module,
+                base_lookup$module_color
+            )
+            obs$module[fill_by_color] <- base::as.character(
+                color_map[obs$module_color[fill_by_color]]
+            )
         }
-        fill_by_module <- base::is.na(obs$module_color) | !base::nzchar(base::trimws(obs$module_color))
+        fill_by_module <- base::is.na(obs$module_color) | !base::nzchar(
+            base::trimws(obs$module_color)
+        )
         if (base::any(fill_by_module)) {
-            module_map <- stats::setNames(base_lookup$module_color, base_lookup$module)
-            obs$module_color[fill_by_module] <- base::as.character(module_map[obs$module[fill_by_module]])
+            module_map <- stats::setNames(
+                base_lookup$module_color,
+                base_lookup$module
+            )
+            obs$module_color[fill_by_module] <- base::as.character(
+                module_map[obs$module[fill_by_module]]
+            )
         }
     }
 
     obs <- obs[
         !base::is.na(obs$module) & base::nzchar(base::trimws(obs$module)) &
-            !base::is.na(obs$module_color) & base::nzchar(base::trimws(obs$module_color)), ,
+            !base::is.na(obs$module_color) & base::nzchar(
+            base::trimws(obs$module_color)
+        ), ,
         drop = FALSE
     ]
     if (base::nrow(obs) == 0) {
@@ -455,7 +545,10 @@
     }
 
     keep_base <- !(base_lookup$module %in% obs$module | base_lookup$module_color %in% obs$module_color)
-    out <- base::rbind(obs, base_lookup[keep_base, c("module", "module_color"), drop = FALSE])
+    out <- base::rbind(
+        obs,
+        base_lookup[keep_base, c("module", "module_color"), drop = FALSE]
+    )
     out <- out[!base::duplicated(out$module), , drop = FALSE]
     base::rownames(out) <- NULL
     out
@@ -500,10 +593,16 @@
 
 #' Match enrichment terms against user-provided custom term filters
 #' @noRd
-.hc_match_custom_enrichment_terms <- function(term,
-                                              module,
-                                              custom_terms = NULL,
-                                              match_mode = c("exact", "contains", "regex")) {
+.hc_match_custom_enrichment_terms <- function(
+    term,
+    module,
+    custom_terms = NULL,
+    match_mode = c(
+        "exact",
+        "contains",
+        "regex"
+    )
+) {
     match_mode <- base::match.arg(match_mode)
     term <- base::as.character(term)
     module <- base::as.character(module)
@@ -534,7 +633,9 @@
             q_clean <- .norm(.hc_clean_enrichment_term_label(q))
             raw_u <- .norm(raw_vec)
             clean_u <- .norm(clean_vec)
-            return(raw_u %in% q_raw | clean_u %in% q_raw | raw_u %in% q_clean | clean_u %in% q_clean)
+            return(
+                raw_u %in% q_raw | clean_u %in% q_raw | raw_u %in% q_clean | clean_u %in% q_clean
+            )
         }
         out <- base::rep(FALSE, base::length(raw_vec))
         for (pat in q) {
@@ -542,10 +643,20 @@
                 {
                     if (identical(match_mode, "contains")) {
                         grepl(pat, raw_vec, ignore.case = TRUE, fixed = TRUE) |
-                            grepl(pat, clean_vec, ignore.case = TRUE, fixed = TRUE)
+                            grepl(
+                                pat,
+                                clean_vec,
+                                ignore.case = TRUE,
+                                fixed = TRUE
+                            )
                     } else {
                         grepl(pat, raw_vec, ignore.case = TRUE, perl = TRUE) |
-                            grepl(pat, clean_vec, ignore.case = TRUE, perl = TRUE)
+                            grepl(
+                                pat,
+                                clean_vec,
+                                ignore.case = TRUE,
+                                perl = TRUE
+                            )
                     }
                 },
                 error = function(e) {
@@ -562,11 +673,14 @@
     }
 
     if (!base::is.list(custom_terms)) {
-        stop("`custom_terms` must be NULL, a character vector, or a named list.")
+        stop(
+            "`custom_terms` must be NULL, a character vector, or a named list."
+        )
     }
 
     ct_names <- base::names(custom_terms)
-    if (base::is.null(ct_names) || !base::any(base::nzchar(base::trimws(ct_names)))) {
+    if (base::is.null(ct_names) ||
+        !base::any(base::nzchar(base::trimws(ct_names)))) {
         flat <- base::unlist(custom_terms, use.names = FALSE)
         return(.match_vec(term, term_clean, flat))
     }
@@ -574,7 +688,9 @@
     keep <- base::rep(FALSE, base::length(term))
     nm <- base::trimws(base::as.character(ct_names))
     nm_low <- base::tolower(nm)
-    global_idx <- base::which(!base::nzchar(nm) | nm_low %in% c("all", "*", "default", ".default"))
+    global_idx <- base::which(
+        !base::nzchar(nm) | nm_low %in% c("all", "*", "default", ".default")
+    )
     if (base::length(global_idx) > 0) {
         q_global <- base::unlist(custom_terms[global_idx], use.names = FALSE)
         keep <- keep | .match_vec(term, term_clean, q_global)
@@ -591,18 +707,24 @@
         if (!base::any(idx_mod)) {
             next
         }
-        keep[idx_mod] <- keep[idx_mod] | .match_vec(term[idx_mod], term_clean[idx_mod], custom_terms[[ii]])
+        keep[idx_mod] <- keep[idx_mod] | .match_vec(
+            term[idx_mod],
+            term_clean[idx_mod],
+            custom_terms[[ii]]
+        )
     }
     keep
 }
 
 #' Build module faceting with module-colored strip titles
 #' @noRd
-.hc_module_facet_wrap <- function(module_levels,
-                                  mod_col,
-                                  ncol = 4,
-                                  scales = "free_y",
-                                  facets = ~module) {
+.hc_module_facet_wrap <- function(
+    module_levels,
+    mod_col,
+    ncol = 4,
+    scales = "free_y",
+    facets = ~module
+) {
     module_levels <- base::as.character(module_levels)
     mod_col <- base::as.character(mod_col[module_levels])
     mod_col[base::is.na(mod_col) | !base::nzchar(mod_col)] <- "grey60"
@@ -621,8 +743,14 @@
                 ncol = ncol,
                 scales = scales,
                 strip = ggh4x::strip_themed(
-                    background_x = ggh4x::elem_list_rect(fill = mod_col, color = "grey35"),
-                    text_x = ggh4x::elem_list_text(colour = txt_col, face = "bold")
+                    background_x = ggh4x::elem_list_rect(
+                        fill = mod_col,
+                        color = "grey35"
+                    ),
+                    text_x = ggh4x::elem_list_text(
+                        colour = txt_col,
+                        face = "bold"
+                    )
                 )
             )
         )
@@ -646,11 +774,17 @@
         return(p)
     }
 
-    col_map <- stats::setNames(base::as.character(mod_col[module_levels]), module_levels)
+    col_map <- stats::setNames(
+        base::as.character(mod_col[module_levels]),
+        module_levels
+    )
     col_map[base::is.na(col_map) | !base::nzchar(col_map)] <- "grey60"
     rgb <- grDevices::col2rgb(col_map) / 255
     lum <- 0.2126 * rgb[1, ] + 0.7152 * rgb[2, ] + 0.0722 * rgb[3, ]
-    txt_map <- stats::setNames(ifelse(lum < 0.55, "white", "black"), base::names(col_map))
+    txt_map <- stats::setNames(
+        ifelse(lum < 0.55, "white", "black"),
+        base::names(col_map)
+    )
 
     g <- ggplot2::ggplotGrob(p)
     lay <- g[["layout"]]
@@ -682,7 +816,8 @@
 
         label <- NA_character_
         text_g <- gt[["children"]][[i_tx]]
-        if (!is.null(text_g[["children"]]) && base::length(text_g[["children"]]) > 0) {
+        if (!is.null(text_g[["children"]]) &&
+            base::length(text_g[["children"]]) > 0) {
             tx_child <- text_g[["children"]][[1]]
             if (!is.null(tx_child[["label"]])) {
                 label <- base::as.character(tx_child[["label"]][[1]])
@@ -693,8 +828,11 @@
         }
         label_key <- label
         if (!(label_key %in% base::names(col_map))) {
-            # Support strip labels like "M1: TERM_NAME" by mapping via the prefix.
-            prefix <- base::trimws(base::strsplit(label, ":", fixed = TRUE)[[1]][1])
+            # Support strip labels like "M1: TERM_NAME" by mapping via the
+            # prefix.
+            prefix <- base::trimws(
+                base::strsplit(label, ":", fixed = TRUE)[[1]][1]
+            )
             if (base::nzchar(prefix) && prefix %in% base::names(col_map)) {
                 label_key <- prefix
             }
@@ -720,7 +858,8 @@
         bg_g[["gp"]][["col"]] <- "grey35"
         gt[["children"]][[i_bg]] <- bg_g
 
-        if (!is.null(text_g[["children"]]) && base::length(text_g[["children"]]) > 0) {
+        if (!is.null(text_g[["children"]]) &&
+            base::length(text_g[["children"]]) > 0) {
             for (kk in base::seq_along(text_g[["children"]])) {
                 tx <- text_g[["children"]][[kk]]
                 if (is.null(tx[["gp"]])) {
@@ -744,19 +883,29 @@
 
 #' Keep only groups with enough points for ellipse overlays
 #' @noRd
-.hc_filter_groups_for_ellipse <- function(df,
-                                          group_col,
-                                          min_points = 3L,
-                                          x_col = NULL,
-                                          y_col = NULL,
-                                          min_unique = 3L) {
-    if (!base::is.data.frame(df) || base::nrow(df) == 0 || !(group_col %in% base::colnames(df))) {
+.hc_filter_groups_for_ellipse <- function(
+    df,
+    group_col,
+    min_points = 3L,
+    x_col = NULL,
+    y_col = NULL,
+    min_unique = 3L
+) {
+    if (!base::is.data.frame(df) ||
+        base::nrow(df) == 0 ||
+        !(group_col %in% base::colnames(df))) {
         return(df[0, , drop = FALSE])
     }
 
     grp <- base::as.character(df[[group_col]])
-    cnt <- stats::ave(base::rep_len(1L, base::length(grp)), grp, FUN = base::length)
-    keep <- !base::is.na(grp) & !base::is.na(cnt) & cnt >= base::as.integer(min_points[[1]])
+    cnt <- stats::ave(
+        base::rep_len(1L, base::length(grp)),
+        grp,
+        FUN = base::length
+    )
+    keep <- !base::is.na(grp) & !base::is.na(cnt) & cnt >= base::as.integer(
+        min_points[[1]]
+    )
 
     if (!base::is.null(x_col) && !base::is.null(y_col) &&
         x_col %in% base::colnames(df) && y_col %in% base::colnames(df)) {
@@ -777,7 +926,9 @@
                         return(FALSE)
                     }
                     if (base::length(base::unique(xx)) < base::as.integer(min_unique[[1]]) ||
-                        base::length(base::unique(yy)) < base::as.integer(min_unique[[1]])) {
+                        base::length(
+                            base::unique(yy)
+                        ) < base::as.integer(min_unique[[1]])) {
                         return(FALSE)
                     }
                     vx <- stats::var(xx, na.rm = TRUE)
@@ -785,7 +936,10 @@
                     if (!(base::is.finite(vx) && base::is.finite(vy) && vx > 0 && vy > 0)) {
                         return(FALSE)
                     }
-                    cov_xy <- stats::cov(base::cbind(xx, yy), use = "complete.obs")
+                    cov_xy <- stats::cov(
+                        base::cbind(xx, yy),
+                        use = "complete.obs"
+                    )
                     det_xy <- base::det(cov_xy)
                     base::is.finite(det_xy) && det_xy > 1e-10
                 },
@@ -796,7 +950,8 @@
     }
 
     out <- df[keep, , drop = FALSE]
-    if (group_col %in% base::colnames(out) && base::is.factor(out[[group_col]])) {
+    if (group_col %in% base::colnames(out) &&
+        base::is.factor(out[[group_col]])) {
         out[[group_col]] <- base::droplevels(out[[group_col]])
     }
     out
@@ -806,7 +961,9 @@
 #' @noRd
 .hc_cluster_centers_2d <- function(df, x_col, y_col, group_col) {
     req <- c(x_col, y_col, group_col)
-    if (!base::is.data.frame(df) || base::nrow(df) == 0 || !base::all(req %in% base::colnames(df))) {
+    if (!base::is.data.frame(df) ||
+        base::nrow(df) == 0 ||
+        !base::all(req %in% base::colnames(df))) {
         return(base::data.frame(
             x = numeric(0),
             y = numeric(0),
@@ -896,13 +1053,15 @@
     x[ord]
 }
 
-.hc_panel_mean_limits <- function(mean_df,
-                                  panel_col = "panel_label",
-                                  value_col = "score",
-                                  lower_col = NULL,
-                                  upper_col = NULL,
-                                  pad_frac = 0.12,
-                                  min_span = 0.04) {
+.hc_panel_mean_limits <- function(
+    mean_df,
+    panel_col = "panel_label",
+    value_col = "score",
+    lower_col = NULL,
+    upper_col = NULL,
+    pad_frac = 0.12,
+    min_span = 0.04
+) {
     if (!base::is.data.frame(mean_df) || base::nrow(mean_df) == 0 ||
         !(panel_col %in% base::colnames(mean_df)) ||
         !(value_col %in% base::colnames(mean_df))) {
@@ -915,12 +1074,16 @@
     }
     panels <- base::as.character(mean_df[[panel_col]])
     val <- .hc_as_numeric_safely(mean_df[[value_col]])
-    low <- if (!base::is.null(lower_col) && lower_col %in% base::colnames(mean_df)) {
+    low <- if (!base::is.null(
+        lower_col
+    ) && lower_col %in% base::colnames(mean_df)) {
         .hc_as_numeric_safely(mean_df[[lower_col]])
     } else {
         val
     }
-    high <- if (!base::is.null(upper_col) && upper_col %in% base::colnames(mean_df)) {
+    high <- if (!base::is.null(
+        upper_col
+    ) && upper_col %in% base::colnames(mean_df)) {
         .hc_as_numeric_safely(mean_df[[upper_col]])
     } else {
         val
@@ -944,8 +1107,16 @@
     )
     split_df <- base::split(tmp, tmp$panel_label)
     out <- lapply(split_df, function(df) {
-        lower_now <- min(df$lower[base::is.finite(df$lower)], df$value[base::is.finite(df$value)], na.rm = TRUE)
-        upper_now <- max(df$upper[base::is.finite(df$upper)], df$value[base::is.finite(df$value)], na.rm = TRUE)
+        lower_now <- min(
+            df$lower[base::is.finite(df$lower)],
+            df$value[base::is.finite(df$value)],
+            na.rm = TRUE
+        )
+        upper_now <- max(
+            df$upper[base::is.finite(df$upper)],
+            df$value[base::is.finite(df$value)],
+            na.rm = TRUE
+        )
         span <- upper_now - lower_now
         if (!base::is.finite(span) || span < min_span) {
             center <- base::mean(c(lower_now, upper_now), na.rm = TRUE)
@@ -965,10 +1136,25 @@
     base::do.call(base::rbind, out)
 }
 
-.hc_normalize_emmeans_summary <- function(df,
-                                          estimate_candidates = c("emmean", "response"),
-                                          lower_candidates = c("lower.CL", "asymp.LCL", "lower.HPD", "lower"),
-                                          upper_candidates = c("upper.CL", "asymp.UCL", "upper.HPD", "upper")) {
+.hc_normalize_emmeans_summary <- function(
+    df,
+    estimate_candidates = c(
+        "emmean",
+        "response"
+    ),
+    lower_candidates = c(
+        "lower.CL",
+        "asymp.LCL",
+        "lower.HPD",
+        "lower"
+    ),
+    upper_candidates = c(
+        "upper.CL",
+        "asymp.UCL",
+        "upper.HPD",
+        "upper"
+    )
+) {
     if (!base::is.data.frame(df) || base::nrow(df) == 0) {
         return(df)
     }
@@ -1003,9 +1189,11 @@
     df
 }
 
-.hc_align_longitudinal_panel_factors <- function(df,
-                                                 panel_levels,
-                                                 term_display_levels = NULL) {
+.hc_align_longitudinal_panel_factors <- function(
+    df,
+    panel_levels,
+    term_display_levels = NULL
+) {
     if (!base::is.data.frame(df) || base::nrow(df) == 0) {
         return(df)
     }
@@ -1023,7 +1211,10 @@
         }
         df <- df[keep, , drop = FALSE]
         panel_chr <- base::as.character(df$panel_label)
-        df$panel_label <- base::factor(panel_chr, levels = base::as.character(panel_levels))
+        df$panel_label <- base::factor(
+            panel_chr,
+            levels = base::as.character(panel_levels)
+        )
         df <- df[!base::is.na(df$panel_label), , drop = FALSE]
     }
 
@@ -1032,7 +1223,10 @@
         base::length(term_display_levels) > 0) {
         term_chr <- base::as.character(df$term_display)
         term_chr[!is_valid(term_chr)] <- "Term unavailable"
-        df$term_display <- base::factor(term_chr, levels = base::as.character(term_display_levels))
+        df$term_display <- base::factor(
+            term_chr,
+            levels = base::as.character(term_display_levels)
+        )
     }
 
     df
@@ -1046,10 +1240,19 @@
         return(list())
     }
 
-    meta_cluster <- base::as.data.frame(obj$meta_cluster, stringsAsFactors = FALSE)
+    meta_cluster <- base::as.data.frame(
+        obj$meta_cluster,
+        stringsAsFactors = FALSE
+    )
     n_donors <- base::nrow(meta_cluster)
     n_meta <- base::length(base::unique(meta_cluster$meta_cluster))
-    selected_k <- if (!is.null(obj$meta_best_k)) as.integer(obj$meta_best_k[[1]]) else NA_integer_
+    selected_k <- if (!is.null(obj$meta_best_k)) {
+        as.integer(
+            obj$meta_best_k[[1]]
+        )
+    } else {
+        NA_integer_
+    }
     selected_method <- if (!is.null(obj$meta_method)) as.character(obj$meta_method[[1]]) else NA_character_
     use_consensus <- isTRUE(obj$meta_consensus)
 
@@ -1065,7 +1268,8 @@
     consensus_explanation <- "Consensus not used."
 
     if (!is.null(score_table) && base::nrow(score_table) > 0) {
-        if (use_consensus && "consensus_delta" %in% base::colnames(score_table)) {
+        if (use_consensus &&
+            "consensus_delta" %in% base::colnames(score_table)) {
             score_name <- "consensus_delta"
             selection_rule <- "Maximum consensus_delta (within-between); tie-break: lower PAC, then smaller k."
             consensus_explanation <- base::paste0(
@@ -1079,7 +1283,8 @@
             }
         } else {
             idx <- base::match(selected_k, score_table$k)
-            if (!base::is.na(idx) && "ch_index" %in% base::colnames(score_table)) {
+            if (!base::is.na(idx) &&
+                "ch_index" %in% base::colnames(score_table)) {
                 selected_score <- as.numeric(score_table$ch_index[[idx]])
             }
         }
@@ -1095,22 +1300,58 @@
         selected_score_name = score_name,
         selected_score = selected_score,
         selection_rule = selection_rule,
-        consensus_runs = if (use_consensus && !is.null(obj$meta_consensus_runs)) as.integer(obj$meta_consensus_runs[[1]]) else NA_integer_,
-        consensus_sample_fraction = if (use_consensus && !is.null(obj$meta_consensus_sample_fraction)) as.numeric(obj$meta_consensus_sample_fraction[[1]]) else NA_real_,
-        consensus_feature_fraction = if (use_consensus && !is.null(obj$meta_consensus_feature_fraction)) as.numeric(obj$meta_consensus_feature_fraction[[1]]) else NA_real_,
-        consensus_linkage = if (use_consensus && !is.null(obj$meta_consensus_linkage)) as.character(obj$meta_consensus_linkage[[1]]) else NA_character_,
+        consensus_runs = if (use_consensus &&
+            !is.null(obj$meta_consensus_runs)) {
+            as.integer(obj$meta_consensus_runs[[1]])
+        } else {
+            NA_integer_
+        },
+        consensus_sample_fraction = if (use_consensus &&
+            !is.null(obj$meta_consensus_sample_fraction)) {
+            as.numeric(obj$meta_consensus_sample_fraction[[1]])
+        } else {
+            NA_real_
+        },
+        consensus_feature_fraction = if (use_consensus &&
+            !is.null(obj$meta_consensus_feature_fraction)) {
+            as.numeric(obj$meta_consensus_feature_fraction[[1]])
+        } else {
+            NA_real_
+        },
+        consensus_linkage = if (use_consensus &&
+            !is.null(obj$meta_consensus_linkage)) {
+            as.character(obj$meta_consensus_linkage[[1]])
+        } else {
+            NA_character_
+        },
         consensus_explanation = consensus_explanation,
         stringsAsFactors = FALSE
     )
 
     method_comparison <- NULL
     if (!is.null(obj$meta_method_comparison)) {
-        method_comparison <- base::as.data.frame(obj$meta_method_comparison, stringsAsFactors = FALSE)
-    } else if (!is.null(obj$meta_feature_matrix_used) && !is.null(obj$meta_candidate_k)) {
+        method_comparison <- base::as.data.frame(
+            obj$meta_method_comparison,
+            stringsAsFactors = FALSE
+        )
+    } else if (!is.null(obj$meta_feature_matrix_used) &&
+        !is.null(obj$meta_candidate_k)) {
         x_use <- base::as.matrix(obj$meta_feature_matrix_used)
         k_vec <- base::as.integer(obj$meta_candidate_k)
-        nstart <- if (!is.null(obj$meta_nstart)) as.integer(obj$meta_nstart[[1]]) else 50L
-        seed <- if (!is.null(obj$meta_seed)) as.integer(obj$meta_seed[[1]]) else 42L
+        nstart <- if (!is.null(obj$meta_nstart)) {
+            as.integer(
+                obj$meta_nstart[[1]]
+            )
+        } else {
+            50L
+        }
+        seed <- if (!is.null(obj$meta_seed)) {
+            as.integer(
+                obj$meta_seed[[1]]
+            )
+        } else {
+            42L
+        }
         mr <- list()
         for (mm in c("kmeans", "hclust")) {
             cmp <- tryCatch(
@@ -1133,13 +1374,18 @@
                     stringsAsFactors = FALSE
                 )
             } else {
-                st <- base::as.data.frame(cmp$score_table, stringsAsFactors = FALSE)
+                st <- base::as.data.frame(
+                    cmp$score_table,
+                    stringsAsFactors = FALSE
+                )
                 idx <- base::match(as.integer(cmp$best_k), st$k)
                 mr[[base::length(mr) + 1]] <- base::data.frame(
                     method = mm,
                     best_k_ch = as.integer(cmp$best_k),
                     best_ch_index = if (!base::is.na(idx)) as.numeric(st$ch_index[[idx]]) else NA_real_,
-                    n_clusters_at_best_k = base::length(base::unique(cmp$cluster)),
+                    n_clusters_at_best_k = base::length(
+                        base::unique(cmp$cluster)
+                    ),
                     status = "ok",
                     stringsAsFactors = FALSE
                 )
@@ -1147,15 +1393,24 @@
         }
         method_comparison <- base::do.call(base::rbind, mr)
         method_comparison$selected_method <- method_comparison$method == selected_method
-        method_comparison$selected_k_pipeline <- ifelse(method_comparison$selected_method, selected_k, NA_integer_)
-        method_comparison$n_meta_clusters_pipeline <- ifelse(method_comparison$selected_method, n_meta, NA_integer_)
+        method_comparison$selected_k_pipeline <- ifelse(
+            method_comparison$selected_method,
+            selected_k,
+            NA_integer_
+        )
+        method_comparison$n_meta_clusters_pipeline <- ifelse(
+            method_comparison$selected_method,
+            n_meta,
+            NA_integer_
+        )
         method_comparison$selection_mode <- if (use_consensus) "consensus" else "ch_index"
     }
 
     k_candidates <- NULL
     if (!is.null(score_table)) {
         k_candidates <- score_table
-        if (use_consensus && "consensus_delta" %in% base::colnames(k_candidates)) {
+        if (use_consensus &&
+            "consensus_delta" %in% base::colnames(k_candidates)) {
             sel <- as.numeric(k_candidates$consensus_delta)
             sel[!base::is.finite(sel)] <- -Inf
             pac <- if ("pac" %in% base::colnames(k_candidates)) as.numeric(k_candidates$pac) else base::rep(Inf, base::nrow(k_candidates))
@@ -1183,7 +1438,9 @@
             data = meta_cluster,
             FUN = base::length
         )
-        base::colnames(size_df)[base::colnames(size_df) == "donor"] <- "n_donors"
+        base::colnames(
+            size_df
+        )[base::colnames(size_df) == "donor"] <- "n_donors"
         if ("stability" %in% base::colnames(meta_cluster)) {
             stab_df <- stats::aggregate(
                 stability ~ meta_cluster,
@@ -1191,14 +1448,25 @@
                 FUN = function(x) base::mean(as.numeric(x), na.rm = TRUE)
             )
             base::colnames(stab_df)[base::colnames(stab_df) == "stability"] <- "mean_stability"
-            size_df <- base::merge(size_df, stab_df, by = "meta_cluster", all.x = TRUE, sort = FALSE)
+            size_df <- base::merge(
+                size_df,
+                stab_df,
+                by = "meta_cluster",
+                all.x = TRUE,
+                sort = FALSE
+            )
         }
-        cluster_sizes <- size_df[base::order(size_df$meta_cluster), , drop = FALSE]
+        cluster_sizes <- size_df[base::order(
+            size_df$meta_cluster
+        ), , drop = FALSE]
     }
 
     donor_clusterings <- NULL
     if (!is.null(obj$meta_donor_clusterings)) {
-        donor_clusterings <- base::as.data.frame(obj$meta_donor_clusterings, stringsAsFactors = FALSE)
+        donor_clusterings <- base::as.data.frame(
+            obj$meta_donor_clusterings,
+            stringsAsFactors = FALSE
+        )
     } else if (base::nrow(meta_cluster) > 0) {
         donor_clusterings <- base::data.frame(
             donor = base::as.character(meta_cluster$donor),
@@ -1209,12 +1477,15 @@
             stringsAsFactors = FALSE
         )
         if ("stability" %in% base::colnames(meta_cluster)) {
-            donor_clusterings$selected_stability <- .hc_as_numeric_safely(meta_cluster$stability)
+            donor_clusterings$selected_stability <- .hc_as_numeric_safely(
+                meta_cluster$stability
+            )
         }
     }
 
     method_clusters_tbl <- NULL
-    if (!base::is.null(method_comparison) && base::nrow(method_comparison) > 0) {
+    if (!base::is.null(method_comparison) &&
+        base::nrow(method_comparison) > 0) {
         method_clusters_tbl <- method_comparison[, base::c(
             "method",
             "best_k_ch",
@@ -1263,13 +1534,18 @@
 #' @noRd
 .hc_resolve_output_dir <- function(hc) {
     out_dir <- "."
-    if (base::nrow(hc@config@paths) > 0 && "dir_output" %in% base::colnames(hc@config@paths)) {
+    if (base::nrow(hc@config@paths) > 0 &&
+        "dir_output" %in% base::colnames(hc@config@paths)) {
         cand <- as.character(hc@config@paths$dir_output[[1]])
-        if (base::length(cand) == 1 && !base::is.na(cand) && base::nzchar(cand) && !identical(cand, "FALSE")) {
+        if (base::length(cand) == 1 &&
+            !base::is.na(cand) &&
+            base::nzchar(cand) &&
+            !identical(cand, "FALSE")) {
             out_dir <- cand
         }
     }
-    if (base::nrow(hc@config@global) > 0 && "save_folder" %in% base::colnames(hc@config@global)) {
+    if (base::nrow(hc@config@global) > 0 &&
+        "save_folder" %in% base::colnames(hc@config@global)) {
         sf <- as.character(hc@config@global$save_folder[[1]])
         if (base::length(sf) == 1 && !base::is.na(sf) && base::nzchar(sf)) {
             out_dir <- base::file.path(out_dir, sf)
@@ -1283,11 +1559,13 @@
 
 #' Cluster matrix rows with CH-based k selection
 #' @noRd
-.hc_cluster_with_scoring <- function(x,
-                                     k,
-                                     method = c("kmeans", "hclust"),
-                                     nstart = 50,
-                                     seed = 42) {
+.hc_cluster_with_scoring <- function(
+    x,
+    k,
+    method = c("kmeans", "hclust"),
+    nstart = 50,
+    seed = 42
+) {
     method <- base::match.arg(method)
     x <- base::as.matrix(x)
     n <- base::nrow(x)
@@ -1312,7 +1590,8 @@
                 error = function(e) NULL
             ))
 
-            # Robust fallback when kmeans cannot place centers (e.g. duplicate rows).
+            # Robust fallback when kmeans cannot place centers (e.g. duplicate
+            # rows).
             if (is.null(fit)) {
                 if (is.null(h_tree)) {
                     h_tree <- stats::hclust(stats::dist(x), method = "ward.D2")
@@ -1342,13 +1621,17 @@
     score_df <- base::do.call(base::rbind, score_rows)
     score_df$score_for_rank <- score_df$ch_index
     score_df$score_for_rank[!is.finite(score_df$score_for_rank)] <- -Inf
-    score_df <- score_df[base::order(-score_df$score_for_rank, score_df$k), , drop = FALSE]
+    score_df <- score_df[base::order(
+        -score_df$score_for_rank,
+        score_df$k
+    ), , drop = FALSE]
     score_df$score_for_rank <- NULL
 
     best_k <- score_df$k[[1]]
     if (!is.finite(score_df$ch_index[[1]])) {
         warning(
-            "CH index is non-finite for all candidate k. Using smallest candidate k = ",
+            "CH index is non-finite for all candidate k. Using smallest ",
+            "candidate k = ",
             best_k, "."
         )
     }
@@ -1383,7 +1666,10 @@
         if (!is.finite(kk) || kk < 1) {
             next
         }
-        base_col <- module_lookup$module_color[base::match(mod, module_lookup$module)]
+        base_col <- module_lookup$module_color[base::match(
+            mod,
+            module_lookup$module
+        )]
         if (base::length(base_col) == 0 || is.na(base_col)) {
             base_col <- "#4E79A7"
         }
@@ -1397,12 +1683,18 @@
 
 #' Build donor x time matrix for one module
 #' @noRd
-.hc_module_time_matrix <- function(donor_time_module,
-                                   donors,
-                                   module_id,
-                                   time_levels,
-                                   traj_impute_mode = c("none", "linear", "locf"),
-                                   na_impute = c("median", "zero")) {
+.hc_module_time_matrix <- function(
+    donor_time_module,
+    donors,
+    module_id,
+    time_levels,
+    traj_impute_mode = c(
+        "none",
+        "linear",
+        "locf"
+    ),
+    na_impute = c("median", "zero")
+) {
     traj_impute_mode <- base::match.arg(traj_impute_mode)
     na_impute <- base::match.arg(na_impute)
 
@@ -1451,11 +1743,13 @@
 
 #' Cluster one matrix into k labels
 #' @noRd
-.hc_cluster_labels <- function(x,
-                               k,
-                               method = c("kmeans", "hclust"),
-                               seed = 42,
-                               nstart = 30) {
+.hc_cluster_labels <- function(
+    x,
+    k,
+    method = c("kmeans", "hclust"),
+    seed = 42,
+    nstart = 30
+) {
     method <- base::match.arg(method)
     if (k <= 1 || base::nrow(x) <= 1) {
         return(base::rep(1L, base::nrow(x)))
@@ -1500,7 +1794,8 @@
     y_lab <- "PC2"
     if (!is.null(var_explained)) {
         vv <- .hc_as_numeric_safely(var_explained)
-        if (base::length(vv) >= 2 && base::all(base::is.finite(vv[base::seq_len(2L)]))) {
+        if (base::length(vv) >= 2 &&
+            base::all(base::is.finite(vv[base::seq_len(2L)]))) {
             x_lab <- base::sprintf("PC1 (%.1f%%)", vv[[1]])
             y_lab <- base::sprintf("PC2 (%.1f%%)", vv[[2]])
         }
@@ -1518,7 +1813,8 @@
     }
 
     cur_centroids <- .hc_cluster_centroids(x = x, labels = labels, k = k)
-    if (base::any(!base::is.finite(ref_centroids)) || base::any(!base::is.finite(cur_centroids))) {
+    if (base::any(!base::is.finite(ref_centroids)) ||
+        base::any(!base::is.finite(cur_centroids))) {
         return(labels)
     }
 
@@ -1556,15 +1852,17 @@
 
 #' Build consensus clustering for a single k
 #' @noRd
-.hc_consensus_one_k <- function(x,
-                                k,
-                                method = c("kmeans", "hclust"),
-                                runs = 200,
-                                sample_fraction = 0.8,
-                                feature_fraction = 0.8,
-                                nstart = 50,
-                                seed = 42,
-                                linkage = "average") {
+.hc_consensus_one_k <- function(
+    x,
+    k,
+    method = c("kmeans", "hclust"),
+    runs = 200,
+    sample_fraction = 0.8,
+    feature_fraction = 0.8,
+    nstart = 50,
+    seed = 42,
+    linkage = "average"
+) {
     method <- base::match.arg(method)
     x <- base::as.matrix(x)
     n <- base::nrow(x)
@@ -1575,10 +1873,19 @@
 
     runs <- base::max(1L, as.integer(runs))
     sample_fraction <- base::min(1, base::max(0.3, as.numeric(sample_fraction)))
-    feature_fraction <- base::min(1, base::max(0.2, as.numeric(feature_fraction)))
+    feature_fraction <- base::min(
+        1,
+        base::max(0.2, as.numeric(feature_fraction))
+    )
 
-    row_n <- base::min(n, base::max(k + 1L, as.integer(base::floor(n * sample_fraction))))
-    col_n <- base::min(p, base::max(1L, as.integer(base::floor(p * feature_fraction))))
+    row_n <- base::min(
+        n,
+        base::max(k + 1L, as.integer(base::floor(n * sample_fraction)))
+    )
+    col_n <- base::min(
+        p,
+        base::max(1L, as.integer(base::floor(p * feature_fraction)))
+    )
 
     co_count <- base::matrix(0, nrow = n, ncol = n)
     co_total <- base::matrix(0, nrow = n, ncol = n)
@@ -1586,8 +1893,12 @@
     for (rr in base::seq_len(runs)) {
         sample_idx <- .hc_with_seed(seed + rr, {
             list(
-                rows = base::sort(base::sample.int(n = n, size = row_n, replace = FALSE)),
-                cols = base::sort(base::sample.int(n = p, size = col_n, replace = FALSE))
+                rows = base::sort(
+                    base::sample.int(n = n, size = row_n, replace = FALSE)
+                ),
+                cols = base::sort(
+                    base::sample.int(n = p, size = col_n, replace = FALSE)
+                )
             )
         })
         idx_rows <- sample_idx$rows
@@ -1612,7 +1923,12 @@
         }
     }
 
-    cons <- base::matrix(0, nrow = n, ncol = n, dimnames = list(base::rownames(x), base::rownames(x)))
+    cons <- base::matrix(
+        0,
+        nrow = n,
+        ncol = n,
+        dimnames = list(base::rownames(x), base::rownames(x))
+    )
     obs <- co_total > 0
     cons[obs] <- co_count[obs] / co_total[obs]
     cons <- (cons + base::t(cons)) / 2
@@ -1626,11 +1942,39 @@
     same <- up & outer(lbl_final, lbl_final, FUN = "==")
     diff <- up & !outer(lbl_final, lbl_final, FUN = "==")
 
-    within <- if (base::any(same)) base::mean(cons[same], na.rm = TRUE) else NA_real_
-    between <- if (base::any(diff)) base::mean(cons[diff], na.rm = TRUE) else NA_real_
+    within <- if (base::any(same)) {
+        base::mean(
+            cons[same],
+            na.rm = TRUE
+        )
+    } else {
+        NA_real_
+    }
+    between <- if (base::any(diff)) {
+        base::mean(
+            cons[diff],
+            na.rm = TRUE
+        )
+    } else {
+        NA_real_
+    }
     delta <- within - between
-    pac <- if (base::any(up)) base::mean(cons[up] > 0.1 & cons[up] < 0.9, na.rm = TRUE) else NA_real_
-    observed_pair_fraction <- if (base::any(up)) base::mean(obs[up], na.rm = TRUE) else NA_real_
+    pac <- if (base::any(up)) {
+        base::mean(
+            cons[up] > 0.1 & cons[up] < 0.9,
+            na.rm = TRUE
+        )
+    } else {
+        NA_real_
+    }
+    observed_pair_fraction <- if (base::any(up)) {
+        base::mean(
+            obs[up],
+            na.rm = TRUE
+        )
+    } else {
+        NA_real_
+    }
 
     stability <- base::vapply(base::seq_len(n), function(i) {
         idx <- base::which(lbl_final == lbl_final[[i]] & base::seq_len(n) != i)

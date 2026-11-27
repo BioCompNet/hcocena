@@ -56,7 +56,8 @@ separation.}
 
 \item{consensus_runs}{Number of consensus resampling runs per candidate \code{k}.}
 
-\item{consensus_sample_fraction}{Fraction of donors sampled per consensus run.}
+\item{consensus_sample_fraction}{Fraction of donors sampled per consensus
+run.}
 
 \item{consensus_feature_fraction}{Fraction of features sampled per consensus
 run.}

@@ -3,10 +3,14 @@
 plot_TF <- function(hubs_df, hcobject) {
     on.exit(base::rm(hcobject), add = TRUE)
     # get column order from module heatmap:
-    heatmap_info <- .hc_heatmap_cache_info(hcobject[["integrated_output"]][["cluster_calc"]])
+    heatmap_info <- .hc_heatmap_cache_info(
+        hcobject[["integrated_output"]][["cluster_calc"]]
+    )
     co <- heatmap_info$col_order
     if (is.null(co) || length(co) == 0) {
-        co <- base::colnames(hcobject[["integrated_output"]][["GFC_all_layers"]][, -base::ncol(hcobject[["integrated_output"]][["GFC_all_layers"]]), drop = FALSE])
+        co <- base::colnames(
+            hcobject[["integrated_output"]][["GFC_all_layers"]][, -base::ncol(hcobject[["integrated_output"]][["GFC_all_layers"]]), drop = FALSE]
+        )
     }
 
     colname_state <- new.env(parent = emptyenv())
@@ -18,16 +22,29 @@ plot_TF <- function(hubs_df, hcobject) {
         }
 
         out <- base::lapply(base::seq_along(hcobject[["layers"]]), function(l) {
-            exp <- hcobject[["data"]][[base::paste0("set", l, "_counts")]][genes, ]
-            mean_exp <- base::lapply(base::unique(hcobject[["data"]][[base::paste0("set", l, "_anno")]][[hcobject[["global_settings"]][["voi"]]]]), function(c) {
-                samples <- base::rownames(hcobject[["data"]][[base::paste0("set", l, "_anno")]][hcobject[["data"]][[base::paste0("set", l, "_anno")]][[hcobject[["global_settings"]][["voi"]]]] == c, ])
+            exp <- hcobject[["data"]][[base::paste0(
+                "set",
+                l,
+                "_counts"
+            )]][genes, ]
+            mean_exp <- base::lapply(base::unique(
+                hcobject[["data"]][[base::paste0("set", l, "_anno")]][[hcobject[["global_settings"]][["voi"]]]]
+            ), function(c) {
+                samples <- base::rownames(
+                    hcobject[["data"]][[base::paste0("set", l, "_anno")]][hcobject[["data"]][[base::paste0("set", l, "_anno")]][[hcobject[["global_settings"]][["voi"]]]] == c, ]
+                )
                 tmp <- dplyr::select(exp, samples) %>% base::rowMeans()
             }) %>%
                 base::do.call(base::cbind, .) %>%
                 base::as.data.frame()
-            base::colnames(mean_exp) <- base::unique(hcobject[["data"]][[base::paste0("set", l, "_anno")]][[hcobject[["global_settings"]][["voi"]]]]) %>% base::as.character()
+            base::colnames(mean_exp) <- base::unique(
+                hcobject[["data"]][[base::paste0("set", l, "_anno")]][[hcobject[["global_settings"]][["voi"]]]]
+            ) %>% base::as.character()
             l_co <- co[co %in% base::colnames(mean_exp)]
-            colname_state$final_colnames <- c(colname_state$final_colnames, l_co)
+            colname_state$final_colnames <- c(
+                colname_state$final_colnames,
+                l_co
+            )
 
             mean_exp <- mean_exp[, l_co]
 
@@ -45,9 +62,15 @@ plot_TF <- function(hubs_df, hcobject) {
         show_column_names = TRUE,
         show_row_names = TRUE,
         border = "black",
-        col = grDevices::colorRampPalette(base::rev(RColorBrewer::brewer.pal(n = 7, name = "BrBG")))(50),
-        cluster_columns = FALSE, cluster_rows = FALSE, rect_gp = grid::gpar(col = "black"),
-        heatmap_legend_param = list(title = ""), width = grid::unit(5, "cm"), height = grid::unit(7, "cm"),
+        col = grDevices::colorRampPalette(
+            base::rev(RColorBrewer::brewer.pal(n = 7, name = "BrBG"))
+        )(50),
+        cluster_columns = FALSE, cluster_rows = FALSE, rect_gp = grid::gpar(
+            col = "black"
+        ),
+        heatmap_legend_param = list(title = ""),
+        width = grid::unit(5, "cm"),
+        height = grid::unit(7, "cm"),
         row_names_gp = grid::gpar(fontsize = 8),
         column_names_gp = grid::gpar(fontsize = 8), column_title = title_plot
     )
@@ -57,7 +80,8 @@ plot_TF <- function(hubs_df, hcobject) {
 #' Change Colour Transparency
 #'
 #' @param color String. Name of the colour.
-#' @param alpha Integer between 1 and 100, giving the alpha value (saturation) of the target colour. Default is 100.
+#' @param alpha Integer between 1 and 100, giving the alpha value (saturation)
+#'   of the target colour. Default is 100.
 #' @noRd
 makeTransparent <- function(color, alpha = 100) {
     newColor <- grDevices::col2rgb(color)
@@ -87,7 +111,13 @@ boxplot_from_list <- function(data, log_2, bool_plot, hcobject) {
             stop("Your list needs to contain data frames only!")
         }
 
-        plts[[x]] <- boxplot_from_df(data[[x]], it = hcobject[["layers_names"]][x], log_2 = log_2, bool_plot = bool_plot, hcobject = hcobject)
+        plts[[x]] <- boxplot_from_df(
+            data[[x]],
+            it = hcobject[["layers_names"]][x],
+            log_2 = log_2,
+            bool_plot = bool_plot,
+            hcobject = hcobject
+        )
     }
     return(plts)
 }
@@ -98,7 +128,10 @@ boxplot_from_df <- function(data, it = NULL, log_2, bool_plot, hcobject) {
     on.exit(base::rm(hcobject), add = TRUE)
     # in case of large data set inform the user about the plots being split:
     if (base::ncol(data) > 50) {
-        message("To avoid over-crowded plots, several plots will be created with up to 50 samples each.")
+        message(
+            "To avoid over-crowded plots, several plots will be created ",
+            "with up to 50 samples each."
+        )
     }
 
     if (log_2 == TRUE) {
@@ -109,19 +142,29 @@ boxplot_from_df <- function(data, it = NULL, log_2, bool_plot, hcobject) {
 
     # if there are less than 50 samples, the data can be plotted in one plot:
     if (base::ncol(data) <= 50) {
-        bp_df <- base::data.frame(values = base::unlist(data), sample = base::rep(base::colnames(data), each = base::nrow(data)))
+        bp_df <- base::data.frame(
+            values = base::unlist(data),
+            sample = base::rep(base::colnames(data), each = base::nrow(data))
+        )
 
         p <- ggplot2::ggplot(bp_df, ggplot2::aes(x = sample, y = values)) +
             ggplot2::geom_boxplot(fill = "gray90", color = "deepskyblue4") +
             ggplot2::theme_bw() +
             ggplot2::ggtitle(it) +
             ggplot2::theme(
-                axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5),
+                axis.text.x = ggplot2::element_text(
+                    angle = 90,
+                    hjust = 1,
+                    vjust = 0.5
+                ),
                 text = ggplot2::element_text(size = 10)
             )
 
         .hc_export_ggplot_file(
-            file = .hc_output_file(base::paste0("Sample_distribution_bp_", it, ".pdf"), hcobject = hcobject),
+            file = .hc_output_file(
+                base::paste0("Sample_distribution_bp_", it, ".pdf"),
+                hcobject = hcobject
+            ),
             plot = p,
             width = 17,
             height = 7.8
@@ -129,11 +172,13 @@ boxplot_from_df <- function(data, it = NULL, log_2, bool_plot, hcobject) {
 
         return(p)
 
-        # if there are more samples, the plots need to be split up to improve readability
+        # if there are more samples, the plots need to be split up to improve
+        # readability
     } else {
-        # find the best suitable number of boxplots per plot to make the figures as balanced as possible
-        # (e.g. when there are 51 columns, we would not want a figure with 50 boxplots and another figure with just one boxplot
-        # but rather one with 26 boxplots and one with 25)
+        # find the best suitable number of boxplots per plot to make the figures
+        # as balanced as possible (e.g. when there are 51 columns, we would not
+        # want a figure with 50 boxplots and another figure with just one
+        # boxplot but rather one with 26 boxplots and one with 25)
         n <- find_best_mod(nc = base::ncol(data), ref = 50)
 
         plts <- list()
@@ -151,19 +196,32 @@ boxplot_from_df <- function(data, it = NULL, log_2, bool_plot, hcobject) {
                 end <- base::ncol(data)
             }
 
-            bp_df <- base::data.frame(values = base::unlist(data[, start:end]), sample = base::rep(base::colnames(data[, start:end]), each = base::nrow(data)))
+            bp_df <- base::data.frame(
+                values = base::unlist(data[, start:end]),
+                sample = base::rep(
+                    base::colnames(data[, start:end]),
+                    each = base::nrow(data)
+                )
+            )
 
             p <- ggplot2::ggplot(bp_df, ggplot2::aes(x = sample, y = values)) +
                 ggplot2::geom_boxplot(fill = "gray90", color = "deepskyblue4") +
                 ggplot2::theme_bw() +
                 ggplot2::ggtitle(it) +
                 ggplot2::theme(
-                    axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5),
+                    axis.text.x = ggplot2::element_text(
+                        angle = 90,
+                        hjust = 1,
+                        vjust = 0.5
+                    ),
                     text = ggplot2::element_text(size = 10)
                 )
 
             .hc_export_ggplot_file(
-                file = .hc_output_file(base::paste0("Sample_distribution_bp_", it, "_", x, ".pdf"), hcobject = hcobject),
+                file = .hc_output_file(
+                    base::paste0("Sample_distribution_bp_", it, "_", x, ".pdf"),
+                    hcobject = hcobject
+                ),
                 plot = p,
                 width = 10,
                 height = 8
@@ -192,7 +250,13 @@ freqdist_plot_from_list <- function(data, log_2, bool_plot, hcobject) {
             stop("Your list needs to contain data frames only!")
         }
 
-        plts[[x]] <- freqdist_plot_from_df(data = data[[x]], log_2 = log_2, it = hcobject[["layers_names"]][x], bool_plot = bool_plot, hcobject = hcobject)
+        plts[[x]] <- freqdist_plot_from_df(
+            data = data[[x]],
+            log_2 = log_2,
+            it = hcobject[["layers_names"]][x],
+            bool_plot = bool_plot,
+            hcobject = hcobject
+        )
     }
 
     return(plts)
@@ -203,7 +267,10 @@ freqdist_plot_from_list <- function(data, log_2, bool_plot, hcobject) {
 freqdist_plot_from_df <- function(data, log_2, bool_plot, it = NULL, hcobject) {
     on.exit(base::rm(hcobject), add = TRUE)
     if (base::ncol(data) > 42) {
-        message("A high number of samples was detected. Frequency distributions are saved per sample.")
+        message(
+            "A high number of samples was detected. Frequency ",
+            "distributions are saved per sample."
+        )
     }
 
     if (log_2 == TRUE) {
@@ -223,10 +290,20 @@ freqdist_plot_from_df <- function(data, log_2, bool_plot, it = NULL, hcobject) {
             xmax <- 1
         }
 
-        p <- ggplot2::ggplot(data[, x, drop = FALSE], ggplot2::aes(x = data[[x]])) +
-            ggplot2::geom_density(ggplot2::aes(y = ggplot2::after_stat(count)), fill = "lightgray") +
+        p <- ggplot2::ggplot(
+            data[, x, drop = FALSE],
+            ggplot2::aes(x = data[[x]])
+        ) +
+            ggplot2::geom_density(
+                ggplot2::aes(y = ggplot2::after_stat(count)),
+                fill = "lightgray"
+            ) +
             ggplot2::geom_vline(
-                ggplot2::aes(xintercept = base::mean(data[[x]][stats::complete.cases(data[[x]])])),
+                ggplot2::aes(
+                    xintercept = base::mean(
+                        data[[x]][stats::complete.cases(data[[x]])]
+                    )
+                ),
                 linetype = "dashed",
                 linewidth = 0.6,
                 color = "#FC4E07"
@@ -239,7 +316,16 @@ freqdist_plot_from_df <- function(data, log_2, bool_plot, it = NULL, hcobject) {
 
         safe_sample <- gsub("[^A-Za-z0-9._-]+", "_", sample_name)
         .hc_export_ggplot_file(
-            file = base::file.path(out_path, base::paste0("Sample_distribution_freq_", it, "_", safe_sample, ".pdf")),
+            file = base::file.path(
+                out_path,
+                base::paste0(
+                    "Sample_distribution_freq_",
+                    it,
+                    "_",
+                    safe_sample,
+                    ".pdf"
+                )
+            ),
             plot = p,
             width = 7,
             height = 5

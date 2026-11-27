@@ -9,10 +9,12 @@
     if (!"database" %in% base::colnames(out) && "DB" %in% base::colnames(out)) {
         out$database <- base::as.character(out$DB)
     }
-    if (!"cluster" %in% base::colnames(out) && "color" %in% base::colnames(out)) {
+    if (!"cluster" %in% base::colnames(out) &&
+        "color" %in% base::colnames(out)) {
         out$cluster <- base::as.character(out$color)
     }
-    if (!"term" %in% base::colnames(out) && "Description" %in% base::colnames(out)) {
+    if (!"term" %in% base::colnames(out) &&
+        "Description" %in% base::colnames(out)) {
         out$term <- base::as.character(out$Description)
     }
     if (!"qvalue" %in% base::colnames(out)) {
@@ -27,7 +29,8 @@
     if (!"rank" %in% base::colnames(out)) {
         out$rank <- NA_integer_
     }
-    if (!"module_label" %in% base::colnames(out) && "module" %in% base::colnames(out)) {
+    if (!"module_label" %in% base::colnames(out) &&
+        "module" %in% base::colnames(out)) {
         out$module_label <- base::as.character(out$module)
     }
     if (!"geneID" %in% base::colnames(out)) {
@@ -58,7 +61,15 @@
         return(NULL)
     }
 
-    cols <- c("database", "cluster", "module_label", "term", "rank", "qvalue", "geneID")
+    cols <- c(
+        "database",
+        "cluster",
+        "module_label",
+        "term",
+        "rank",
+        "qvalue",
+        "geneID"
+    )
     miss <- cols[!cols %in% base::colnames(out)]
     if (base::length(miss) > 0) {
         for (nm in miss) {
@@ -72,8 +83,14 @@
 
 #' Resolve enrichment summary table from satellite storage
 #' @noRd
-.hc_collect_enrichment_summary <- function(hc,
-                                           enrichment_table = c("selected", "all", "significant")) {
+.hc_collect_enrichment_summary <- function(
+    hc,
+    enrichment_table = c(
+        "selected",
+        "all",
+        "significant"
+    )
+) {
     enrichment_table <- base::match.arg(enrichment_table)
     sat <- as.list(hc@satellite)
     store <- sat[["enrichments"]]
@@ -97,8 +114,11 @@
         collected[[base::length(collected) + 1L]] <- direct
     }
 
-    if (identical(enrichment_table, "selected") && base::is.list(store[["top_all_dbs"]])) {
-        top_all <- .hc_normalize_enrichment_summary(store[["top_all_dbs"]][["result"]])
+    if (identical(enrichment_table, "selected") &&
+        base::is.list(store[["top_all_dbs"]])) {
+        top_all <- .hc_normalize_enrichment_summary(
+            store[["top_all_dbs"]][["result"]]
+        )
         if (!base::is.null(top_all) && base::nrow(top_all) > 0) {
             collected[[base::length(collected) + 1L]] <- top_all
         }
@@ -110,7 +130,10 @@
         significant = "significant_enrichments"
     )
     per_db_keys <- base::grep("^top_", base::names(store), value = TRUE)
-    per_db_keys <- per_db_keys[!per_db_keys %in% c("top_all_dbs", "top_all_dbs_mixed")]
+    per_db_keys <- per_db_keys[!per_db_keys %in% c(
+        "top_all_dbs",
+        "top_all_dbs_mixed"
+    )]
     if (base::length(per_db_keys) == 0) {
         return(NULL)
     }
@@ -122,12 +145,18 @@
         }
         .hc_normalize_enrichment_summary(ent[[subkey]])
     })
-    collected <- collected[!base::vapply(collected, base::is.null, FUN.VALUE = base::logical(1))]
+    collected <- collected[!base::vapply(
+        collected,
+        base::is.null,
+        FUN.VALUE = base::logical(1)
+    )]
     if (base::length(collected) == 0) {
         return(NULL)
     }
     out <- base::do.call(base::rbind, collected)
-    out <- out[!base::duplicated(base::do.call(base::paste, c(out, sep = "\r"))), , drop = FALSE]
+    out <- out[!base::duplicated(
+        base::do.call(base::paste, c(out, sep = "\r"))
+    ), , drop = FALSE]
     base::rownames(out) <- NULL
     out
 }
@@ -163,8 +192,12 @@
     rank_label <- base::as.character(rank_label)
     term_display <- base::as.character(term_display)
 
-    module[base::is.na(module) | !base::nzchar(base::trimws(module))] <- "Module"
-    rank_label[base::is.na(rank_label) | !base::nzchar(base::trimws(rank_label))] <- "Top"
+    module[base::is.na(module) | !base::nzchar(
+        base::trimws(module)
+    )] <- "Module"
+    rank_label[base::is.na(rank_label) | !base::nzchar(
+        base::trimws(rank_label)
+    )] <- "Top"
     term_display[base::is.na(term_display) | !base::nzchar(base::trimws(term_display))] <- "Term unavailable"
 
     base::paste0(module, ": ", rank_label, "\n", term_display)
@@ -172,10 +205,21 @@
 
 #' Rebuild contiguous per-module top-term ranks after downstream filtering
 #' @noRd
-.hc_longitudinal_rank_lookup <- function(top_df,
-                                         wrap_term,
-                                         valid_terms = NULL) {
-    out_cols <- c("module", "term", "term_rank", "term_rank_label", "term_label", "module_color", "rank", "qvalue")
+.hc_longitudinal_rank_lookup <- function(
+    top_df,
+    wrap_term,
+    valid_terms = NULL
+) {
+    out_cols <- c(
+        "module",
+        "term",
+        "term_rank",
+        "term_rank_label",
+        "term_label",
+        "module_color",
+        "rank",
+        "qvalue"
+    )
     empty <- stats::setNames(
         base::vector("list", base::length(out_cols)),
         out_cols
@@ -195,7 +239,10 @@
         return(empty)
     }
 
-    miss <- base::setdiff(c("module", "term", "module_color", "rank", "qvalue"), base::colnames(top_df))
+    miss <- base::setdiff(
+        c("module", "term", "module_color", "rank", "qvalue"),
+        base::colnames(top_df)
+    )
     if (base::length(miss) > 0) {
         for (nm in miss) {
             top_df[[nm]] <- NA
@@ -206,8 +253,12 @@
     top_df$term <- base::as.character(top_df$term)
     top_df$module_color <- base::as.character(top_df$module_color)
     top_df <- top_df[
-        !base::is.na(top_df$module) & base::nzchar(base::trimws(top_df$module)) &
-            !base::is.na(top_df$term) & base::nzchar(base::trimws(top_df$term)), ,
+        !base::is.na(top_df$module) & base::nzchar(
+            base::trimws(top_df$module)
+        ) &
+            !base::is.na(top_df$term) & base::nzchar(
+            base::trimws(top_df$term)
+        ), ,
         drop = FALSE
     ]
     if (base::nrow(top_df) == 0) {
@@ -215,11 +266,19 @@
     }
 
     if (!base::is.null(valid_terms)) {
-        valid_terms <- base::as.data.frame(valid_terms, stringsAsFactors = FALSE)
-        if (base::nrow(valid_terms) == 0 || !base::all(c("module", "term") %in% base::colnames(valid_terms))) {
+        valid_terms <- base::as.data.frame(
+            valid_terms,
+            stringsAsFactors = FALSE
+        )
+        if (base::nrow(valid_terms) == 0 ||
+            !base::all(c("module", "term") %in% base::colnames(valid_terms))) {
             return(empty)
         }
-        valid_key <- base::paste(base::as.character(valid_terms$module), base::as.character(valid_terms$term), sep = "\r")
+        valid_key <- base::paste(
+            base::as.character(valid_terms$module),
+            base::as.character(valid_terms$term),
+            sep = "\r"
+        )
         top_key <- base::paste(top_df$module, top_df$term, sep = "\r")
         top_df <- top_df[top_key %in% valid_key, , drop = FALSE]
         if (base::nrow(top_df) == 0) {
@@ -241,28 +300,48 @@
         ]
         x$term_rank <- base::seq_len(base::nrow(x))
         x$term_rank_label <- base::paste0("Top ", x$term_rank)
-        x$term_label <- .hc_safe_longitudinal_term_label(x$term, wrap_term = wrap_term)
+        x$term_label <- .hc_safe_longitudinal_term_label(
+            x$term,
+            wrap_term = wrap_term
+        )
         x
     })
-    out <- out[!base::vapply(out, function(x) base::is.null(x) || base::nrow(x) == 0, FUN.VALUE = base::logical(1))]
+    out <- out[!base::vapply(
+        out,
+        function(x) base::is.null(x) || base::nrow(x) == 0,
+        FUN.VALUE = base::logical(1)
+    )]
     if (base::length(out) == 0) {
         return(empty)
     }
     out <- base::do.call(base::rbind, out)
-    out <- out[, c("module", "term", "term_rank", "term_rank_label", "term_label", "module_color", "rank_num", "q_num"), drop = FALSE]
+    out <- out[, c(
+        "module",
+        "term",
+        "term_rank",
+        "term_rank_label",
+        "term_label",
+        "module_color",
+        "rank_num",
+        "q_num"
+    ), drop = FALSE]
     base::colnames(out)[base::colnames(out) == "rank_num"] <- "rank"
     base::colnames(out)[base::colnames(out) == "q_num"] <- "qvalue"
-    out <- out[!base::duplicated(base::paste(out$module, out$term, sep = "\r")), , drop = FALSE]
+    out <- out[!base::duplicated(
+        base::paste(out$module, out$term, sep = "\r")
+    ), , drop = FALSE]
     base::rownames(out) <- NULL
     out
 }
 
 #' Try GSVA-based ssGSEA scoring across API variants
 #' @noRd
-.hc_try_gsva_ssgsea <- function(expr_mat,
-                                gene_sets,
-                                alpha = 0.25,
-                                normalize = TRUE) {
+.hc_try_gsva_ssgsea <- function(
+    expr_mat,
+    gene_sets,
+    alpha = 0.25,
+    normalize = TRUE
+) {
     if (!requireNamespace("GSVA", quietly = TRUE)) {
         return(NULL)
     }
@@ -316,7 +395,11 @@
                         )
                     },
                     error = function(e2) {
-                        err_state$message <- base::paste(conditionMessage(e1), conditionMessage(e2), sep = " | ")
+                        err_state$message <- base::paste(
+                            conditionMessage(e1),
+                            conditionMessage(e2),
+                            sep = " | "
+                        )
                         NULL
                     }
                 )
@@ -385,7 +468,11 @@
                         )
                     },
                     error = function(e2) {
-                        err_state$message <- base::paste(conditionMessage(e1), conditionMessage(e2), sep = " | ")
+                        err_state$message <- base::paste(
+                            conditionMessage(e1),
+                            conditionMessage(e2),
+                            sep = " | "
+                        )
                         NULL
                     }
                 )
@@ -406,16 +493,24 @@
 
 #' Z-scale scores within groups for plotting
 #' @noRd
-.hc_add_groupwise_zscores <- function(df,
-                                      value_col = "score",
-                                      group_cols = c("module", "term"),
-                                      out_col = "score_plot") {
+.hc_add_groupwise_zscores <- function(
+    df,
+    value_col = "score",
+    group_cols = c("module", "term"),
+    out_col = "score_plot"
+) {
     if (!base::is.data.frame(df) || base::nrow(df) == 0) {
         df[[out_col]] <- numeric(0)
         return(df)
     }
     if (!base::all(c(value_col, group_cols) %in% base::colnames(df))) {
-        stop("Missing columns needed for grouped z-scaling: ", base::paste(base::setdiff(c(value_col, group_cols), base::colnames(df)), collapse = ", "))
+        stop(
+            "Missing columns needed for grouped z-scaling: ",
+            base::paste(
+                base::setdiff(c(value_col, group_cols), base::colnames(df)),
+                collapse = ", "
+            )
+        )
     }
 
     df[[out_col]] <- .hc_as_numeric_safely(df[[value_col]])
@@ -430,7 +525,9 @@
             df[[out_col]][idx] <- NA_real_
             next
         }
-        if (base::sum(keep) <= 1 || !base::is.finite(stats::sd(vals[keep])) || stats::sd(vals[keep]) <= 0) {
+        if (base::sum(keep) <= 1 ||
+            !base::is.finite(stats::sd(vals[keep])) ||
+            stats::sd(vals[keep]) <= 0) {
             z <- base::rep(NA_real_, base::length(vals))
             z[keep] <- 0
             df[[out_col]][idx] <- z
@@ -483,7 +580,10 @@
         if (base::length(idx) == 0) {
             next
         }
-        out[i, ] <- (base::colMeans(ranks[idx, , drop = FALSE], na.rm = TRUE) - center) / denom
+        out[i, ] <- (base::colMeans(
+            ranks[idx, , drop = FALSE],
+            na.rm = TRUE
+        ) - center) / denom
     }
     out
 }
@@ -511,7 +611,8 @@
 #'   `"contains"`, or `"regex"`.
 #' @param enrichment_table Which enrichment table to use:
 #'   `"selected"` (default), `"all"`, or `"significant"`.
-#' @param score_method One of `"ssgsea"` (default), `"zscore"`, or `"rank_mean"`.
+#' @param score_method One of `"ssgsea"` (default), `"zscore"`, or
+#'   `"rank_mean"`.
 #' @param score_scale Plot-only scaling: `"none"` (default) or `"z"` to
 #'   z-standardize scores within each module-term before plotting.
 #' @param layer Optional layer selector (index/id/name). If `NULL`, uses
@@ -557,30 +658,49 @@
 #' )
 #' waves$top_terms
 #' @export
-hc_plot_longitudinal_enrichment_waves <- function(hc,
-                                                  slot_name = "longitudinal_module_means",
-                                                  databases = "Kegg",
-                                                  top = 5,
-                                                  custom_terms = NULL,
-                                                  term_match = c("exact", "contains", "regex"),
-                                                  enrichment_table = c("selected", "all", "significant"),
-                                                  score_method = c("ssgsea", "zscore", "rank_mean"),
-                                                  score_scale = c("none", "z"),
-                                                  layer = NULL,
-                                                  donor_col = NULL,
-                                                  time_col = NULL,
-                                                  time_levels = NULL,
-                                                  min_term_genes = 5,
-                                                  impute_missing = c("auto", "linear", "locf", "none"),
-                                                  qvalue_max = NULL,
-                                                  show_donor_lines = TRUE,
-                                                  facet_ncol = 4,
-                                                  free_y = TRUE,
-                                                  save_pdf = TRUE,
-                                                  file_prefix = "Longitudinal_Enrichment_Waves",
-                                                  save_width = 13,
-                                                  save_height = 9,
-                                                  export_excel = TRUE) {
+hc_plot_longitudinal_enrichment_waves <- function(
+    hc,
+    slot_name = "longitudinal_module_means",
+    databases = "Kegg",
+    top = 5,
+    custom_terms = NULL,
+    term_match = c(
+        "exact",
+        "contains",
+        "regex"
+    ),
+    enrichment_table = c(
+        "selected",
+        "all",
+        "significant"
+    ),
+    score_method = c(
+        "ssgsea",
+        "zscore",
+        "rank_mean"
+    ),
+    score_scale = c("none", "z"),
+    layer = NULL,
+    donor_col = NULL,
+    time_col = NULL,
+    time_levels = NULL,
+    min_term_genes = 5,
+    impute_missing = c(
+        "auto",
+        "linear",
+        "locf",
+        "none"
+    ),
+    qvalue_max = NULL,
+    show_donor_lines = TRUE,
+    facet_ncol = 4,
+    free_y = TRUE,
+    save_pdf = TRUE,
+    file_prefix = "Longitudinal_Enrichment_Waves",
+    save_width = 13,
+    save_height = 9,
+    export_excel = TRUE
+) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -590,7 +710,10 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
     impute_missing <- base::match.arg(impute_missing)
     term_match <- base::match.arg(term_match)
 
-    if (!base::is.numeric(top) || base::length(top) != 1 || !base::is.finite(top) || top < 1) {
+    if (!base::is.numeric(top) ||
+        base::length(top) != 1 ||
+        !base::is.finite(top) ||
+        top < 1) {
         stop("`top` must be a single numeric value >= 1.")
     }
     top <- base::as.integer(base::round(top))
@@ -618,24 +741,37 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
     if (base::is.null(module_lookup)) {
         stop("No `module_lookup` available in slot `", slot_name, "`.")
     }
-    module_lookup <- base::as.data.frame(module_lookup, stringsAsFactors = FALSE)
+    module_lookup <- base::as.data.frame(
+        module_lookup,
+        stringsAsFactors = FALSE
+    )
     if (!base::all(c("module", "module_color") %in% base::colnames(module_lookup))) {
         stop("`module_lookup` must contain `module` and `module_color`.")
     }
     module_lookup$module <- base::as.character(module_lookup$module)
     module_lookup$module_color <- base::as.character(module_lookup$module_color)
     module_levels <- module_lookup$module
-    module_col <- .hc_module_color_map(module_lookup = module_lookup, module_levels = module_levels)
-    color_to_module <- stats::setNames(module_lookup$module, module_lookup$module_color)
+    module_col <- .hc_module_color_map(
+        module_lookup = module_lookup,
+        module_levels = module_levels
+    )
+    color_to_module <- stats::setNames(
+        module_lookup$module,
+        module_lookup$module_color
+    )
 
     donor_col <- if (base::is.null(donor_col)) base_obj$donor_col else donor_col
     time_col <- if (base::is.null(time_col)) base_obj$time_col else time_col
     if (base::is.null(donor_col) || base::is.null(time_col)) {
-        stop("`donor_col`/`time_col` missing. Provide them or run `hc_longitudinal_module_means()` first.")
+        stop(
+            "`donor_col`/`time_col` missing. Provide them or run ",
+            "`hc_longitudinal_module_means()` first."
+        )
     }
 
     layer_id <- if (base::is.null(layer)) base_obj$layer_id else .hc_resolve_layer_id(hc = hc, layer = layer)
-    if (base::is.null(layer_id) || !base::nzchar(base::as.character(layer_id[[1]]))) {
+    if (base::is.null(layer_id) ||
+        !base::nzchar(base::as.character(layer_id[[1]]))) {
         layer_id <- .hc_resolve_layer_id(hc = hc, layer = NULL)
     }
     layer_id <- base::as.character(layer_id[[1]])
@@ -651,11 +787,15 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
             dimnames = base::dimnames(expr_mat)
         )
     }
-    if (base::is.null(base::rownames(expr_mat)) || base::is.null(base::colnames(expr_mat))) {
+    if (base::is.null(base::rownames(expr_mat)) ||
+        base::is.null(base::colnames(expr_mat))) {
         stop("Selected layer must have gene row names and sample column names.")
     }
 
-    anno <- base::as.data.frame(SummarizedExperiment::colData(se), stringsAsFactors = FALSE)
+    anno <- base::as.data.frame(
+        SummarizedExperiment::colData(se),
+        stringsAsFactors = FALSE
+    )
     if (base::is.null(base::rownames(anno))) {
         base::rownames(anno) <- base::colnames(expr_mat)
     }
@@ -701,32 +841,51 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
 
     if (identical(impute_missing, "auto")) {
         impute_mode <- base_obj$impute_missing
-        if (base::is.null(impute_mode) || !impute_mode %in% c("none", "linear", "locf")) {
+        if (base::is.null(impute_mode) ||
+            !impute_mode %in% c("none", "linear", "locf")) {
             impute_mode <- "none"
         }
     } else {
         impute_mode <- impute_missing
     }
 
-    enrich_df <- .hc_collect_enrichment_summary(hc = hc, enrichment_table = enrichment_table)
+    enrich_df <- .hc_collect_enrichment_summary(
+        hc = hc,
+        enrichment_table = enrichment_table
+    )
     if (base::is.null(enrich_df) || base::nrow(enrich_df) == 0) {
-        stop("No enrichment summary found. Run `hc_functional_enrichment()` first.")
+        stop(
+            "No enrichment summary found. Run ",
+            "`hc_functional_enrichment()` first."
+        )
     }
     module_lookup <- .hc_harmonize_module_lookup_with_enrichment(
         module_lookup = module_lookup,
         enrich_df = enrich_df
     )
     module_levels <- module_lookup$module
-    module_col <- .hc_module_color_map(module_lookup = module_lookup, module_levels = module_levels)
-    color_to_module <- stats::setNames(module_lookup$module, module_lookup$module_color)
+    module_col <- .hc_module_color_map(
+        module_lookup = module_lookup,
+        module_levels = module_levels
+    )
+    color_to_module <- stats::setNames(
+        module_lookup$module,
+        module_lookup$module_color
+    )
 
     databases <- base::unique(base::trimws(base::as.character(databases)))
     databases <- databases[!base::is.na(databases) & databases != ""]
     available_db <- base::unique(base::as.character(enrich_df$database))
-    db_use <- available_db[base::match(base::tolower(databases), base::tolower(available_db))]
+    db_use <- available_db[base::match(
+        base::tolower(databases),
+        base::tolower(available_db)
+    )]
     db_use <- base::unique(db_use[!base::is.na(db_use)])
     if (base::length(db_use) == 0) {
-        stop("None of the requested databases are available in enrichment outputs.")
+        stop(
+            "None of the requested databases are available in enrichment ",
+            "outputs."
+        )
     }
 
     if (!base::is.null(qvalue_max)) {
@@ -760,22 +919,34 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
         }
 
         module_from_cluster <- color_to_module[db_tbl$cluster]
-        module_from_label <- base::trimws(base::as.character(db_tbl$module_label))
+        module_from_label <- base::trimws(
+            base::as.character(db_tbl$module_label)
+        )
         use_label <- !base::is.na(module_from_label) &
             base::nzchar(module_from_label) &
-            !base::vapply(module_from_label, .hc_is_color_token, FUN.VALUE = base::logical(1))
+            !base::vapply(
+                module_from_label,
+                .hc_is_color_token,
+                FUN.VALUE = base::logical(1)
+            )
         module_id <- module_from_label
         use_cluster <- base::is.na(module_id) | !base::nzchar(module_id)
-        module_id[use_cluster] <- base::as.character(module_from_cluster[use_cluster])
+        module_id[use_cluster] <- base::as.character(
+            module_from_cluster[use_cluster]
+        )
         db_tbl$module <- base::as.character(module_id)
-        db_tbl <- db_tbl[!base::is.na(db_tbl$module) & db_tbl$module != "", , drop = FALSE]
+        db_tbl <- db_tbl[!base::is.na(
+            db_tbl$module
+        ) & db_tbl$module != "", , drop = FALSE]
         if (base::nrow(db_tbl) == 0) {
             next
         }
         db_tbl$module_color_resolved <- base::as.character(db_tbl$cluster)
         fill_mod_col <- base::is.na(db_tbl$module_color_resolved) | !base::nzchar(base::trimws(db_tbl$module_color_resolved))
         if (base::any(fill_mod_col)) {
-            db_tbl$module_color_resolved[fill_mod_col] <- base::as.character(module_col[db_tbl$module[fill_mod_col]])
+            db_tbl$module_color_resolved[fill_mod_col] <- base::as.character(
+                module_col[db_tbl$module[fill_mod_col]]
+            )
         }
         db_tbl$module_color_resolved[base::is.na(db_tbl$module_color_resolved) | !base::nzchar(base::trimws(db_tbl$module_color_resolved))] <- "grey60"
 
@@ -802,7 +973,10 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
             }
         }
 
-        top_rows <- base::lapply(base::split(db_tbl, db_tbl$module), function(x) {
+        top_rows <- base::lapply(base::split(
+            db_tbl,
+            db_tbl$module
+        ), function(x) {
             x <- x[!base::is.na(x$term) & x$term != "", , drop = FALSE]
             if (base::nrow(x) == 0) {
                 return(NULL)
@@ -820,33 +994,57 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
                 x[base::seq_len(base::min(top, base::nrow(x))), , drop = FALSE]
             }
         })
-        top_rows <- top_rows[!base::vapply(top_rows, base::is.null, FUN.VALUE = base::logical(1))]
+        top_rows <- top_rows[!base::vapply(
+            top_rows,
+            base::is.null,
+            FUN.VALUE = base::logical(1)
+        )]
         if (base::length(top_rows) == 0) {
             next
         }
         top_df <- base::do.call(base::rbind, top_rows)
         top_df$module <- base::as.character(top_df$module)
         module_col_db <- db_tbl[!base::duplicated(db_tbl$module), c("module", "module_color_resolved"), drop = FALSE]
-        module_col_db <- stats::setNames(base::as.character(module_col_db$module_color_resolved), base::as.character(module_col_db$module))
+        module_col_db <- stats::setNames(
+            base::as.character(module_col_db$module_color_resolved),
+            base::as.character(module_col_db$module)
+        )
         top_df$module_color <- module_col_db[top_df$module]
-        fill_top_col <- base::is.na(top_df$module_color) | !base::nzchar(base::trimws(top_df$module_color))
+        fill_top_col <- base::is.na(top_df$module_color) | !base::nzchar(
+            base::trimws(top_df$module_color)
+        )
         if (base::any(fill_top_col)) {
-            top_df$module_color[fill_top_col] <- base::as.character(module_col[top_df$module[fill_top_col]])
+            top_df$module_color[fill_top_col] <- base::as.character(
+                module_col[top_df$module[fill_top_col]]
+            )
         }
         top_df$module_color[base::is.na(top_df$module_color) | !base::nzchar(base::trimws(top_df$module_color))] <- "grey60"
         base::rownames(top_df) <- NULL
 
         term_ids <- base::unique(base::as.character(top_df$term))
         ref_idx <- base::match(base::tolower(db_nm), base::tolower(ref_names))
-        ref_db <- if (base::is.na(ref_idx)) NA_character_ else ref_names[[ref_idx]]
+        ref_db <- if (base::is.na(
+            ref_idx
+        )) {
+            NA_character_
+        } else {
+            ref_names[[ref_idx]]
+        }
         term_genes <- list()
         if (!base::is.na(ref_db)) {
             ref_df <- refs[[ref_db]]
-            if (base::is.data.frame(ref_df) && base::all(c("term", "gene") %in% base::colnames(ref_df))) {
+            if (base::is.data.frame(ref_df) &&
+                base::all(c("term", "gene") %in% base::colnames(ref_df))) {
                 ref_df <- base::as.data.frame(ref_df, stringsAsFactors = FALSE)
-                ref_df <- ref_df[ref_df$term %in% term_ids, c("term", "gene"), drop = FALSE]
+                ref_df <- ref_df[ref_df$term %in% term_ids, c(
+                    "term",
+                    "gene"
+                ), drop = FALSE]
                 if (base::nrow(ref_df) > 0) {
-                    term_genes <- base::split(base::as.character(ref_df$gene), base::as.character(ref_df$term))
+                    term_genes <- base::split(
+                        base::as.character(ref_df$gene),
+                        base::as.character(ref_df$term)
+                    )
                 }
             }
         }
@@ -856,7 +1054,14 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
                 ids <- top_df$geneID[top_df$term == tm]
                 ids <- ids[!base::is.na(ids) & ids != ""]
                 if (base::length(ids) == 0) next
-                g <- base::unlist(base::strsplit(base::paste(ids, collapse = "/"), "/", fixed = TRUE), use.names = FALSE)
+                g <- base::unlist(
+                    base::strsplit(
+                        base::paste(ids, collapse = "/"),
+                        "/",
+                        fixed = TRUE
+                    ),
+                    use.names = FALSE
+                )
                 g <- base::trimws(base::as.character(g))
                 g <- g[g != ""]
                 if (base::length(g) > 0) term_genes[[tm]] <- base::unique(g)
@@ -876,26 +1081,45 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
         if (base::length(term_gene_sets) == 0) {
             next
         }
-        top_df <- top_df[top_df$term %in% base::names(term_gene_sets), , drop = FALSE]
+        top_df <- top_df[top_df$term %in% base::names(
+            term_gene_sets
+        ), , drop = FALSE]
         if (base::nrow(top_df) == 0) {
             next
         }
 
         method_now <- score_method
         if (identical(score_method, "ssgsea")) {
-            score_mat <- .hc_try_gsva_ssgsea(expr_mat = expr_mat, gene_sets = term_gene_sets, alpha = 0.25, normalize = TRUE)
+            score_mat <- .hc_try_gsva_ssgsea(
+                expr_mat = expr_mat,
+                gene_sets = term_gene_sets,
+                alpha = 0.25,
+                normalize = TRUE
+            )
             if (base::is.null(score_mat)) {
-                score_mat <- .hc_rank_mean_scores(expr_mat = expr_mat, gene_sets = term_gene_sets)
+                score_mat <- .hc_rank_mean_scores(
+                    expr_mat = expr_mat,
+                    gene_sets = term_gene_sets
+                )
                 method_now <- "rank_mean"
             }
         } else if (identical(score_method, "zscore")) {
-            score_mat <- .hc_try_gsva_zscore(expr_mat = expr_mat, gene_sets = term_gene_sets)
+            score_mat <- .hc_try_gsva_zscore(
+                expr_mat = expr_mat,
+                gene_sets = term_gene_sets
+            )
             if (base::is.null(score_mat)) {
-                score_mat <- .hc_rank_mean_scores(expr_mat = expr_mat, gene_sets = term_gene_sets)
+                score_mat <- .hc_rank_mean_scores(
+                    expr_mat = expr_mat,
+                    gene_sets = term_gene_sets
+                )
                 method_now <- "rank_mean"
             }
         } else {
-            score_mat <- .hc_rank_mean_scores(expr_mat = expr_mat, gene_sets = term_gene_sets)
+            score_mat <- .hc_rank_mean_scores(
+                expr_mat = expr_mat,
+                gene_sets = term_gene_sets
+            )
             method_now <- "rank_mean"
         }
 
@@ -904,13 +1128,42 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
             next
         }
 
-        score_long <- base::as.data.frame(base::as.table(score_mat), stringsAsFactors = FALSE)
+        score_long <- base::as.data.frame(
+            base::as.table(score_mat),
+            stringsAsFactors = FALSE
+        )
         base::colnames(score_long) <- c("term", "sample_id", "score")
-        score_long <- base::merge(score_long, anno_df, by = "sample_id", all.x = TRUE, sort = FALSE)
+        score_long <- base::merge(
+            score_long,
+            anno_df,
+            by = "sample_id",
+            all.x = TRUE,
+            sort = FALSE
+        )
 
-        top_annot <- top_df[, c("database", "module", "module_color", "term", "rank_num", "q_num"), drop = FALSE]
-        base::colnames(top_annot) <- c("database", "module", "module_color", "term", "rank", "qvalue")
-        plot_df <- base::merge(top_annot, score_long, by = "term", all.x = TRUE, sort = FALSE)
+        top_annot <- top_df[, c(
+            "database",
+            "module",
+            "module_color",
+            "term",
+            "rank_num",
+            "q_num"
+        ), drop = FALSE]
+        base::colnames(top_annot) <- c(
+            "database",
+            "module",
+            "module_color",
+            "term",
+            "rank",
+            "qvalue"
+        )
+        plot_df <- base::merge(
+            top_annot,
+            score_long,
+            by = "term",
+            all.x = TRUE,
+            sort = FALSE
+        )
         if (base::nrow(plot_df) == 0) {
             next
         }
@@ -923,30 +1176,77 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
         agg$score[!base::is.finite(agg$score)] <- NA_real_
 
         donors <- base::sort(base::unique(anno_df$donor))
-        comb <- base::unique(agg[, c("database", "module", "module_color", "term", "rank", "qvalue"), drop = FALSE])
+        comb <- base::unique(
+            agg[, c(
+                "database",
+                "module",
+                "module_color",
+                "term",
+                "rank",
+                "qvalue"
+            ), drop = FALSE]
+        )
         grid_rows <- base::lapply(base::seq_len(base::nrow(comb)), function(i) {
-            g <- base::expand.grid(donor = donors, time = time_levels, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
-            cbind(g, comb[base::rep(i, base::nrow(g)), , drop = FALSE], stringsAsFactors = FALSE)
+            g <- base::expand.grid(
+                donor = donors,
+                time = time_levels,
+                KEEP.OUT.ATTRS = FALSE,
+                stringsAsFactors = FALSE
+            )
+            cbind(
+                g,
+                comb[base::rep(i, base::nrow(g)), , drop = FALSE],
+                stringsAsFactors = FALSE
+            )
         })
         full_df <- base::do.call(base::rbind, grid_rows)
         full_df <- base::merge(
             full_df,
             agg,
-            by = c("donor", "time", "database", "module", "module_color", "term", "rank", "qvalue"),
+            by = c(
+                "donor",
+                "time",
+                "database",
+                "module",
+                "module_color",
+                "term",
+                "rank",
+                "qvalue"
+            ),
             all.x = TRUE,
             sort = FALSE
         )
-        full_df$time <- base::factor(base::as.character(full_df$time), levels = time_levels, ordered = TRUE)
-        full_df$module <- base::factor(base::as.character(full_df$module), levels = module_levels)
+        full_df$time <- base::factor(
+            base::as.character(full_df$time),
+            levels = time_levels,
+            ordered = TRUE
+        )
+        full_df$module <- base::factor(
+            base::as.character(full_df$module),
+            levels = module_levels
+        )
         full_df <- full_df[!base::is.na(full_df$module), , drop = FALSE]
-        full_df <- full_df[base::order(full_df$module, full_df$term, full_df$donor, full_df$time), , drop = FALSE]
+        full_df <- full_df[base::order(
+            full_df$module,
+            full_df$term,
+            full_df$donor,
+            full_df$time
+        ), , drop = FALSE]
         if (!identical(impute_mode, "none")) {
             split_idx <- base::split(
                 base::seq_len(base::nrow(full_df)),
-                base::paste(full_df$donor, full_df$module, full_df$term, sep = "||")
+                base::paste(
+                    full_df$donor,
+                    full_df$module,
+                    full_df$term,
+                    sep = "||"
+                )
             )
             for (idv in split_idx) {
-                full_df$score[idv] <- .hc_impute_series(full_df$score[idv], method = impute_mode)
+                full_df$score[idv] <- .hc_impute_series(
+                    full_df$score[idv],
+                    method = impute_mode
+                )
             }
         }
         full_df$score_plot <- full_df$score
@@ -970,23 +1270,50 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
             data = full_df,
             FUN = function(x) base::mean(base::as.numeric(x), na.rm = TRUE)
         )
-        mean_plot_df$score_plot[!base::is.finite(mean_plot_df$score_plot)] <- NA_real_
+        mean_plot_df$score_plot[!base::is.finite(
+            mean_plot_df$score_plot
+        )] <- NA_real_
 
         ord_df <- top_annot
-        ord_df$module <- base::factor(base::as.character(ord_df$module), levels = module_levels)
-        ord_df <- ord_df[base::order(ord_df$module, ord_df$rank, ord_df$term), , drop = FALSE]
+        ord_df$module <- base::factor(
+            base::as.character(ord_df$module),
+            levels = module_levels
+        )
+        ord_df <- ord_df[base::order(
+            ord_df$module,
+            ord_df$rank,
+            ord_df$term
+        ), , drop = FALSE]
         term_levels <- base::unique(base::as.character(ord_df$term))
-        term_labels <- base::make.unique(base::vapply(term_levels, wrap_term, FUN.VALUE = base::character(1)), sep = " ")
+        term_labels <- base::make.unique(
+            base::vapply(
+                term_levels,
+                wrap_term,
+                FUN.VALUE = base::character(1)
+            ),
+            sep = " "
+        )
         term_map <- stats::setNames(term_labels, term_levels)
-        full_df$term_display <- base::factor(term_map[base::as.character(full_df$term)], levels = term_labels)
-        mean_df$term_display <- base::factor(term_map[base::as.character(mean_df$term)], levels = term_labels)
-        mean_plot_df$term_display <- base::factor(term_map[base::as.character(mean_plot_df$term)], levels = term_labels)
+        full_df$term_display <- base::factor(
+            term_map[base::as.character(full_df$term)],
+            levels = term_labels
+        )
+        mean_df$term_display <- base::factor(
+            term_map[base::as.character(mean_df$term)],
+            levels = term_labels
+        )
+        mean_plot_df$term_display <- base::factor(
+            term_map[base::as.character(mean_plot_df$term)],
+            levels = term_labels
+        )
         term_pal <- .hc_distinct_palette(base::length(term_labels))
         base::names(term_pal) <- term_labels
 
         module_levels_db <- .hc_order_module_levels(
             base::c(
-                module_levels[module_levels %in% base::unique(base::as.character(full_df$module))],
+                module_levels[module_levels %in% base::unique(
+                    base::as.character(full_df$module)
+                )],
                 base::unique(base::as.character(full_df$module))
             )
         )
@@ -1090,7 +1417,10 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
         if (isTRUE(save_pdf)) {
             out_dir <- .hc_resolve_output_dir(hc)
             .hc_ggsave_pdf_png(
-                filename = base::file.path(out_dir, base::paste0(file_prefix, "_", db_token, ".pdf")),
+                filename = base::file.path(
+                    out_dir,
+                    base::paste0(file_prefix, "_", db_token, ".pdf")
+                ),
                 plot = p,
                 width = save_width,
                 height = save_height,
@@ -1100,17 +1430,27 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
         }
 
         top_export <- top_annot
-        top_export$n_genes_used <- as.integer(term_n[base::as.character(top_export$term)])
+        top_export$n_genes_used <- as.integer(
+            term_n[base::as.character(top_export$term)]
+        )
         top_export$score_method <- method_now
         top_export$score_scale <- score_scale
         top_export$enrichment_table <- enrichment_table
         top_export <- top_export[
-            base::order(base::match(base::as.character(top_export$module), module_levels), top_export$rank, top_export$term), ,
+            base::order(
+                base::match(
+                    base::as.character(top_export$module),
+                    module_levels
+                ),
+                top_export$rank,
+                top_export$term
+            ), ,
             drop = FALSE
         ]
         base::rownames(top_export) <- NULL
 
-        if (isTRUE(export_excel) && requireNamespace("openxlsx", quietly = TRUE)) {
+        if (isTRUE(export_excel) &&
+            requireNamespace("openxlsx", quietly = TRUE)) {
             out_dir <- .hc_resolve_output_dir(hc)
             .hc_write_xlsx_atomic(
                 x = list(
@@ -1119,7 +1459,10 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
                     mean_trajectories_plot = mean_plot_df,
                     donor_trajectories = full_df
                 ),
-                file = base::file.path(out_dir, base::paste0(file_prefix, "_", db_token, ".xlsx")),
+                file = base::file.path(
+                    out_dir,
+                    base::paste0(file_prefix, "_", db_token, ".xlsx")
+                ),
                 overwrite = TRUE
             )
         }
@@ -1130,7 +1473,16 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
         mean_df <- base::merge(
             mean_df,
             mean_plot_df,
-            by = c("database", "module", "module_color", "term", "rank", "qvalue", "time", "term_display"),
+            by = c(
+                "database",
+                "module",
+                "module_color",
+                "term",
+                "rank",
+                "qvalue",
+                "time",
+                "term_display"
+            ),
             all.x = TRUE,
             sort = FALSE
         )
@@ -1241,36 +1593,58 @@ hc_plot_longitudinal_enrichment_waves <- function(hc,
 #'     export_excel = FALSE
 #' )
 #' @export
-hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
-                                                       slot_name = "longitudinal_endotypes",
-                                                       databases = "Kegg",
-                                                       top = 3,
-                                                       custom_terms = NULL,
-                                                       term_match = c("exact", "contains", "regex"),
-                                                       enrichment_table = c("all", "selected", "significant"),
-                                                       score_method = c("ssgsea", "zscore", "rank_mean"),
-                                                       score_scale = c("none", "z"),
-                                                       layer = NULL,
-                                                       donor_col = NULL,
-                                                       time_col = NULL,
-                                                       time_levels = NULL,
-                                                       min_term_genes = 5,
-                                                       impute_missing = c("auto", "linear", "locf", "none"),
-                                                       qvalue_max = NULL,
-                                                       show_donor_lines = TRUE,
-                                                       donor_alpha = 0.04,
-                                                       donor_linewidth = 0.18,
-                                                       mean_linewidth = 2.0,
-                                                       mean_point_size = 1.8,
-                                                       show_ci = FALSE,
-                                                       ci_level = 0.95,
-                                                       ci_alpha = 0.12,
-                                                       free_y = TRUE,
-                                                       save_pdf = TRUE,
-                                                       file_prefix = "Longitudinal_Enrichment_MetaWaves",
-                                                       save_width = 12,
-                                                       save_height = 12,
-                                                       export_excel = TRUE) {
+hc_plot_longitudinal_enrichment_meta_waves <- function(
+    hc,
+    slot_name = "longitudinal_endotypes",
+    databases = "Kegg",
+    top = 3,
+    custom_terms = NULL,
+    term_match = c(
+        "exact",
+        "contains",
+        "regex"
+    ),
+    enrichment_table = c(
+        "all",
+        "selected",
+        "significant"
+    ),
+    score_method = c(
+        "ssgsea",
+        "zscore",
+        "rank_mean"
+    ),
+    score_scale = c(
+        "none",
+        "z"
+    ),
+    layer = NULL,
+    donor_col = NULL,
+    time_col = NULL,
+    time_levels = NULL,
+    min_term_genes = 5,
+    impute_missing = c(
+        "auto",
+        "linear",
+        "locf",
+        "none"
+    ),
+    qvalue_max = NULL,
+    show_donor_lines = TRUE,
+    donor_alpha = 0.04,
+    donor_linewidth = 0.18,
+    mean_linewidth = 2.0,
+    mean_point_size = 1.8,
+    show_ci = FALSE,
+    ci_level = 0.95,
+    ci_alpha = 0.12,
+    free_y = TRUE,
+    save_pdf = TRUE,
+    file_prefix = "Longitudinal_Enrichment_MetaWaves",
+    save_width = 12,
+    save_height = 12,
+    export_excel = TRUE
+) {
     hc <- .hc_longitudinal_unwrap_hc(hc)
     enrichment_table <- base::match.arg(enrichment_table)
     score_method <- base::match.arg(score_method)
@@ -1287,7 +1661,10 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         stop("`ci_alpha` must be a numeric value between 0 and 1.")
     }
 
-    target_slots <- .hc_longitudinal_step3_target_slots(hc = hc, slot_name = slot_name)
+    target_slots <- .hc_longitudinal_step3_target_slots(
+        hc = hc,
+        slot_name = slot_name
+    )
     requested_slot_family <- .hc_longitudinal_requested_slot_family(slot_name)
     if (base::length(target_slots) > 1) {
         slot_results <- list()
@@ -1301,8 +1678,13 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
                     next
                 }
                 comp_names <- base::names(comp)
-                if (base::is.null(comp_names) || base::any(!base::nzchar(comp_names))) {
-                    comp_names <- base::paste0(field, "_", base::seq_along(comp))
+                if (base::is.null(comp_names) ||
+                    base::any(!base::nzchar(comp_names))) {
+                    comp_names <- base::paste0(
+                        field,
+                        "_",
+                        base::seq_along(comp)
+                    )
                 }
                 base::names(comp) <- base::paste0(nm, "__", comp_names)
                 out <- base::c(out, comp)
@@ -1318,7 +1700,8 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
                 requested_slot_name = slot_name
             )
             output_name <- slot_ctx$output_name
-            if (!base::nzchar(output_name) || output_name %in% base::names(slot_results)) {
+            if (!base::nzchar(output_name) ||
+                output_name %in% base::names(slot_results)) {
                 output_name <- slot_i
             }
 
@@ -1349,7 +1732,11 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
                 ci_alpha = ci_alpha,
                 free_y = free_y,
                 save_pdf = save_pdf,
-                file_prefix = base::paste0(file_prefix, "_", slot_ctx$file_suffix),
+                file_prefix = base::paste0(
+                    file_prefix,
+                    "_",
+                    slot_ctx$file_suffix
+                ),
                 save_width = save_width,
                 save_height = save_height,
                 export_excel = export_excel
@@ -1369,9 +1756,18 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         return(list(
             plots = flatten_component(slot_results, "plots"),
             top_terms = flatten_component(slot_results, "top_terms"),
-            donor_trajectories = flatten_component(slot_results, "donor_trajectories"),
-            mean_trajectories = flatten_component(slot_results, "mean_trajectories"),
-            score_method_used = flatten_component(slot_results, "score_method_used"),
+            donor_trajectories = flatten_component(
+                slot_results,
+                "donor_trajectories"
+            ),
+            mean_trajectories = flatten_component(
+                slot_results,
+                "mean_trajectories"
+            ),
+            score_method_used = flatten_component(
+                slot_results,
+                "score_method_used"
+            ),
             results_by_slot = slot_results,
             slot_info = base::do.call(base::rbind, slot_info)
         ))
@@ -1386,7 +1782,10 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         slot_name <- target_slots[[1]]
         if (!base::is.null(slot_ctx$file_suffix) &&
             base::nzchar(slot_ctx$file_suffix) &&
-            !base::grepl(base::paste0("_", slot_ctx$file_suffix, "$"), file_prefix)) {
+            !base::grepl(
+                base::paste0("_", slot_ctx$file_suffix, "$"),
+                file_prefix
+            )) {
             file_prefix <- base::paste0(file_prefix, "_", slot_ctx$file_suffix)
         }
     }
@@ -1400,12 +1799,22 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
 
     sat <- as.list(hc@satellite)
     obj <- sat[[slot_name]]
-    if (base::is.null(obj) || !base::is.list(obj) || base::is.null(obj$meta_cluster)) {
-        stop("Slot `", slot_name, "` must contain `meta_cluster`. Run `hc_longitudinal_step2_meta_clustering()` first.")
+    if (base::is.null(obj) ||
+        !base::is.list(obj) ||
+        base::is.null(obj$meta_cluster)) {
+        stop(
+            "Slot `",
+            slot_name,
+            "` must contain `meta_cluster`. Run ",
+            "`hc_longitudinal_step2_meta_clustering()` first."
+        )
     }
     meta_tbl <- base::as.data.frame(obj$meta_cluster, stringsAsFactors = FALSE)
     if (!base::all(c("donor", "meta_cluster") %in% base::colnames(meta_tbl))) {
-        stop("`meta_cluster` table must contain columns `donor` and `meta_cluster`.")
+        stop(
+            "`meta_cluster` table must contain columns `donor` and ",
+            "`meta_cluster`."
+        )
     }
     meta_tbl$donor <- base::as.character(meta_tbl$donor)
     meta_tbl$meta_cluster <- base::as.character(meta_tbl$meta_cluster)
@@ -1459,8 +1868,14 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
     }
 
     for (db_nm in base::names(base_out$donor_trajectories)) {
-        donor_df <- base::as.data.frame(base_out$donor_trajectories[[db_nm]], stringsAsFactors = FALSE)
-        top_df <- base::as.data.frame(base_out$top_terms[[db_nm]], stringsAsFactors = FALSE)
+        donor_df <- base::as.data.frame(
+            base_out$donor_trajectories[[db_nm]],
+            stringsAsFactors = FALSE
+        )
+        top_df <- base::as.data.frame(
+            base_out$top_terms[[db_nm]],
+            stringsAsFactors = FALSE
+        )
         if (base::nrow(donor_df) == 0 || base::nrow(top_df) == 0) {
             next
         }
@@ -1475,13 +1890,19 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
             all.x = TRUE,
             sort = FALSE
         )
-        donor_df <- donor_df[!base::is.na(donor_df$meta_cluster), , drop = FALSE]
+        donor_df <- donor_df[!base::is.na(
+            donor_df$meta_cluster
+        ), , drop = FALSE]
         if (base::nrow(donor_df) == 0) {
             next
         }
 
         pair_key <- function(module, term) {
-            base::paste(base::as.character(module), base::as.character(term), sep = "\r")
+            base::paste(
+                base::as.character(module),
+                base::as.character(term),
+                sep = "\r"
+            )
         }
 
         valid_terms <- if ("score" %in% base::colnames(donor_df)) {
@@ -1511,15 +1932,30 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         }
 
         drop_cols <- base::intersect(
-            c("term_rank", "term_rank_label", "term_label", "term_display", "panel_label"),
+            c(
+                "term_rank",
+                "term_rank_label",
+                "term_label",
+                "term_display",
+                "panel_label"
+            ),
             base::colnames(donor_df)
         )
         if (base::length(drop_cols) > 0) {
-            donor_df <- donor_df[, base::setdiff(base::colnames(donor_df), drop_cols), drop = FALSE]
+            donor_df <- donor_df[, base::setdiff(
+                base::colnames(donor_df),
+                drop_cols
+            ), drop = FALSE]
         }
         donor_df <- base::merge(
             donor_df,
-            rank_lookup[, c("module", "term", "term_rank", "term_rank_label", "term_label"), drop = FALSE],
+            rank_lookup[, c(
+                "module",
+                "term",
+                "term_rank",
+                "term_rank_label",
+                "term_label"
+            ), drop = FALSE],
             by = c("module", "term"),
             all.x = TRUE,
             sort = FALSE
@@ -1529,7 +1965,8 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
             next
         }
 
-        # Keep one canonical module color column even if upstream tables changed.
+        # Keep one canonical module color column even if upstream tables
+        # changed.
         module_col_src <- rank_lookup[!base::duplicated(base::as.character(rank_lookup$module)), c("module", "module_color"), drop = FALSE]
         module_col_lookup <- stats::setNames(
             base::as.character(module_col_src$module_color),
@@ -1538,9 +1975,13 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         if ("module_color" %in% base::colnames(donor_df)) {
             donor_df$module_color <- base::as.character(donor_df$module_color)
         } else {
-            donor_df$module_color <- module_col_lookup[base::as.character(donor_df$module)]
+            donor_df$module_color <- module_col_lookup[base::as.character(
+                donor_df$module
+            )]
         }
-        fill_idx <- base::is.na(donor_df$module_color) | donor_df$module_color == ""
+        fill_idx <- base::is.na(
+            donor_df$module_color
+        ) | donor_df$module_color == ""
         if (base::any(fill_idx)) {
             donor_df$module_color[fill_idx] <- module_col_lookup[base::as.character(donor_df$module[fill_idx])]
         }
@@ -1548,23 +1989,44 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
 
         # Ordering
         module_levels <- .hc_order_module_levels(rank_lookup$module)
-        module_col <- stats::setNames(base::as.character(rank_lookup$module_color), base::as.character(rank_lookup$module))
+        module_col <- stats::setNames(
+            base::as.character(rank_lookup$module_color),
+            base::as.character(rank_lookup$module)
+        )
         module_col <- module_col[module_levels]
-        module_col[base::is.na(module_col) | !base::nzchar(module_col)] <- "grey60"
+        module_col[base::is.na(
+            module_col
+        ) | !base::nzchar(module_col)] <- "grey60"
 
         ord_df <- rank_lookup
-        ord_df$module <- base::factor(base::as.character(ord_df$module), levels = module_levels)
-        ord_df <- ord_df[base::order(ord_df$module, ord_df$term_rank, ord_df$term), , drop = FALSE]
+        ord_df$module <- base::factor(
+            base::as.character(ord_df$module),
+            levels = module_levels
+        )
+        ord_df <- ord_df[base::order(
+            ord_df$module,
+            ord_df$term_rank,
+            ord_df$term
+        ), , drop = FALSE]
         ord_keys <- pair_key(ord_df$module, ord_df$term)
-        term_labels <- base::make.unique(base::as.character(ord_df$term_label), sep = " ")
+        term_labels <- base::make.unique(
+            base::as.character(ord_df$term_label),
+            sep = " "
+        )
         term_map <- stats::setNames(term_labels, ord_keys)
-        rank_label_map <- stats::setNames(base::as.character(ord_df$term_rank_label), ord_keys)
+        rank_label_map <- stats::setNames(
+            base::as.character(ord_df$term_rank_label),
+            ord_keys
+        )
         safe_term_display <- function(module, term) {
             keys <- pair_key(module, term)
             out <- term_map[keys]
             fill_idx <- base::is.na(out) | !base::nzchar(base::trimws(out))
             if (base::any(fill_idx)) {
-                out[fill_idx] <- .hc_safe_longitudinal_term_label(term[fill_idx], wrap_term = wrap_term)
+                out[fill_idx] <- .hc_safe_longitudinal_term_label(
+                    term[fill_idx],
+                    wrap_term = wrap_term
+                )
             }
             out
         }
@@ -1574,8 +2036,14 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         }
 
         donor_keys <- pair_key(donor_df$module, donor_df$term)
-        donor_df$term_display <- safe_term_display(donor_df$module, donor_df$term)
-        donor_df$term_display <- base::factor(base::as.character(donor_df$term_display), levels = base::unique(term_labels))
+        donor_df$term_display <- safe_term_display(
+            donor_df$module,
+            donor_df$term
+        )
+        donor_df$term_display <- base::factor(
+            base::as.character(donor_df$term_display),
+            levels = base::unique(term_labels)
+        )
         donor_df$term_rank_label <- rank_label_map[donor_keys]
         donor_df$panel_label <- .hc_longitudinal_panel_label(
             module = donor_df$module,
@@ -1585,13 +2053,23 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
 
         if (base::is.factor(donor_df$time)) {
             t_levels <- base::levels(donor_df$time)
-        } else if (!base::is.null(time_levels) && base::length(time_levels) > 0) {
+        } else if (!base::is.null(time_levels) &&
+            base::length(time_levels) > 0) {
             t_levels <- base::as.character(time_levels)
         } else {
-            t_levels <- base::sort(base::unique(base::as.character(donor_df$time)))
+            t_levels <- base::sort(
+                base::unique(base::as.character(donor_df$time))
+            )
         }
-        donor_df$time <- base::factor(base::as.character(donor_df$time), levels = t_levels, ordered = TRUE)
-        donor_df$module <- base::factor(base::as.character(donor_df$module), levels = module_levels)
+        donor_df$time <- base::factor(
+            base::as.character(donor_df$time),
+            levels = t_levels,
+            ordered = TRUE
+        )
+        donor_df$module <- base::factor(
+            base::as.character(donor_df$module),
+            levels = module_levels
+        )
         donor_df$score_plot <- donor_df$score
         if (identical(score_scale, "z")) {
             donor_df <- .hc_add_groupwise_zscores(
@@ -1602,8 +2080,13 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
             )
         }
 
-        meta_levels <- base::sort(base::unique(base::as.character(donor_df$meta_cluster)))
-        donor_df$meta_cluster <- base::factor(base::as.character(donor_df$meta_cluster), levels = meta_levels)
+        meta_levels <- base::sort(
+            base::unique(base::as.character(donor_df$meta_cluster))
+        )
+        donor_df$meta_cluster <- base::factor(
+            base::as.character(donor_df$meta_cluster),
+            levels = meta_levels
+        )
         meta_pal <- .hc_distinct_palette(base::length(meta_levels))
         base::names(meta_pal) <- meta_levels
         mean_agg <- stats::aggregate(
@@ -1614,11 +2097,20 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
                 xv <- xv[base::is.finite(xv)]
                 n <- base::length(xv)
                 if (n == 0) {
-                    return(c(mean = NA_real_, lower = NA_real_, upper = NA_real_, n = 0))
+                    return(
+                        c(
+                            mean = NA_real_,
+                            lower = NA_real_,
+                            upper = NA_real_,
+                            n = 0
+                        )
+                    )
                 }
                 m <- base::mean(xv)
                 if (n == 1) {
-                    return(c(mean = m, lower = NA_real_, upper = NA_real_, n = 1))
+                    return(
+                        c(mean = m, lower = NA_real_, upper = NA_real_, n = 1)
+                    )
                 }
                 se <- stats::sd(xv) / base::sqrt(n)
                 err <- stats::qt((1 + ci_level) / 2, df = n - 1) * se
@@ -1646,11 +2138,20 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
                 xv <- xv[base::is.finite(xv)]
                 n <- base::length(xv)
                 if (n == 0) {
-                    return(c(mean = NA_real_, lower = NA_real_, upper = NA_real_, n = 0))
+                    return(
+                        c(
+                            mean = NA_real_,
+                            lower = NA_real_,
+                            upper = NA_real_,
+                            n = 0
+                        )
+                    )
                 }
                 m <- base::mean(xv)
                 if (n == 1) {
-                    return(c(mean = m, lower = NA_real_, upper = NA_real_, n = 1))
+                    return(
+                        c(mean = m, lower = NA_real_, upper = NA_real_, n = 1)
+                    )
                 }
                 se <- stats::sd(xv) / base::sqrt(n)
                 err <- stats::qt((1 + ci_level) / 2, df = n - 1) * se
@@ -1659,13 +2160,27 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         )
         mean_plot_df <- mean_plot_agg
         score_plot_stats <- mean_plot_agg$score_plot
-        mean_plot_df$score_plot <- .hc_as_numeric_safely(score_plot_stats[, "mean"])
-        mean_plot_df$ci_lower_plot <- .hc_as_numeric_safely(score_plot_stats[, "lower"])
-        mean_plot_df$ci_upper_plot <- .hc_as_numeric_safely(score_plot_stats[, "upper"])
-        mean_plot_df$n_donor_plot <- .hc_as_integer_safely(score_plot_stats[, "n"])
-        mean_plot_df$score_plot[!base::is.finite(mean_plot_df$score_plot)] <- NA_real_
-        mean_plot_df$ci_lower_plot[!base::is.finite(mean_plot_df$ci_lower_plot)] <- NA_real_
-        mean_plot_df$ci_upper_plot[!base::is.finite(mean_plot_df$ci_upper_plot)] <- NA_real_
+        mean_plot_df$score_plot <- .hc_as_numeric_safely(
+            score_plot_stats[, "mean"]
+        )
+        mean_plot_df$ci_lower_plot <- .hc_as_numeric_safely(
+            score_plot_stats[, "lower"]
+        )
+        mean_plot_df$ci_upper_plot <- .hc_as_numeric_safely(
+            score_plot_stats[, "upper"]
+        )
+        mean_plot_df$n_donor_plot <- .hc_as_integer_safely(
+            score_plot_stats[, "n"]
+        )
+        mean_plot_df$score_plot[!base::is.finite(
+            mean_plot_df$score_plot
+        )] <- NA_real_
+        mean_plot_df$ci_lower_plot[!base::is.finite(
+            mean_plot_df$ci_lower_plot
+        )] <- NA_real_
+        mean_plot_df$ci_upper_plot[!base::is.finite(
+            mean_plot_df$ci_upper_plot
+        )] <- NA_real_
         mean_keys <- pair_key(mean_df$module, mean_df$term)
         mean_plot_keys <- pair_key(mean_plot_df$module, mean_plot_df$term)
         mean_df$term_display <- base::factor(
@@ -1689,8 +2204,18 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
             term_display = mean_plot_df$term_display
         )
 
-        panel_lookup <- ord_df[, c("module", "module_color", "term", "term_rank", "term_rank_label", "term_label"), drop = FALSE]
-        panel_lookup$term_display <- safe_term_display(panel_lookup$module, panel_lookup$term)
+        panel_lookup <- ord_df[, c(
+            "module",
+            "module_color",
+            "term",
+            "term_rank",
+            "term_rank_label",
+            "term_label"
+        ), drop = FALSE]
+        panel_lookup$term_display <- safe_term_display(
+            panel_lookup$module,
+            panel_lookup$term
+        )
         panel_lookup <- panel_lookup[
             is_valid_panel_field(panel_lookup$module) &
                 is_valid_panel_field(panel_lookup$term) &
@@ -1707,7 +2232,10 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         panel_lookup <- panel_lookup[panel_lookup$key %in% present_keys, , drop = FALSE]
         if (base::nrow(panel_lookup) > 0) {
             empty_panel_lookup <- panel_lookup[0, , drop = FALSE]
-            panel_lookup <- base::lapply(base::split(panel_lookup, panel_lookup$module), function(x) {
+            panel_lookup <- base::lapply(base::split(
+                panel_lookup,
+                panel_lookup$module
+            ), function(x) {
                 x <- x[base::order(x$term_rank, x$term), , drop = FALSE]
                 x <- x[!base::duplicated(x$term), , drop = FALSE]
                 x$term_rank <- base::seq_len(base::nrow(x))
@@ -1719,7 +2247,11 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
                 )
                 x
             })
-            panel_lookup <- panel_lookup[!base::vapply(panel_lookup, function(x) base::is.null(x) || base::nrow(x) == 0, FUN.VALUE = base::logical(1))]
+            panel_lookup <- panel_lookup[!base::vapply(
+                panel_lookup,
+                function(x) base::is.null(x) || base::nrow(x) == 0,
+                FUN.VALUE = base::logical(1)
+            )]
             if (base::length(panel_lookup) > 0) {
                 panel_lookup <- base::do.call(base::rbind, panel_lookup)
             } else {
@@ -1729,29 +2261,80 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         if (base::nrow(panel_lookup) == 0) {
             next
         }
-        panel_lookup <- panel_lookup[base::order(panel_lookup$module, panel_lookup$term_rank, panel_lookup$term), , drop = FALSE]
-        panel_lookup <- panel_lookup[is_valid_panel_field(panel_lookup$panel_label), , drop = FALSE]
+        panel_lookup <- panel_lookup[base::order(
+            panel_lookup$module,
+            panel_lookup$term_rank,
+            panel_lookup$term
+        ), , drop = FALSE]
+        panel_lookup <- panel_lookup[is_valid_panel_field(
+            panel_lookup$panel_label
+        ), , drop = FALSE]
         if (base::nrow(panel_lookup) == 0) {
             next
         }
-        lookup_cols <- c("term_rank", "term_rank_label", "term_display", "panel_label")
-        donor_df <- donor_df[, base::setdiff(base::colnames(donor_df), lookup_cols), drop = FALSE]
-        mean_df <- mean_df[, base::setdiff(base::colnames(mean_df), lookup_cols), drop = FALSE]
-        mean_plot_df <- mean_plot_df[, base::setdiff(base::colnames(mean_plot_df), lookup_cols), drop = FALSE]
-        panel_merge <- panel_lookup[, c("module", "term", "term_rank", "term_rank_label", "term_display", "panel_label"), drop = FALSE]
-        donor_df <- base::merge(donor_df, panel_merge, by = c("module", "term"), all.x = FALSE, sort = FALSE)
-        mean_df <- base::merge(mean_df, panel_merge, by = c("module", "term"), all.x = FALSE, sort = FALSE)
-        mean_plot_df <- base::merge(mean_plot_df, panel_merge, by = c("module", "term"), all.x = FALSE, sort = FALSE)
+        lookup_cols <- c(
+            "term_rank",
+            "term_rank_label",
+            "term_display",
+            "panel_label"
+        )
+        donor_df <- donor_df[, base::setdiff(
+            base::colnames(donor_df),
+            lookup_cols
+        ), drop = FALSE]
+        mean_df <- mean_df[, base::setdiff(
+            base::colnames(mean_df),
+            lookup_cols
+        ), drop = FALSE]
+        mean_plot_df <- mean_plot_df[, base::setdiff(
+            base::colnames(mean_plot_df),
+            lookup_cols
+        ), drop = FALSE]
+        panel_merge <- panel_lookup[, c(
+            "module",
+            "term",
+            "term_rank",
+            "term_rank_label",
+            "term_display",
+            "panel_label"
+        ), drop = FALSE]
+        donor_df <- base::merge(
+            donor_df,
+            panel_merge,
+            by = c("module", "term"),
+            all.x = FALSE,
+            sort = FALSE
+        )
+        mean_df <- base::merge(
+            mean_df,
+            panel_merge,
+            by = c("module", "term"),
+            all.x = FALSE,
+            sort = FALSE
+        )
+        mean_plot_df <- base::merge(
+            mean_plot_df,
+            panel_merge,
+            by = c("module", "term"),
+            all.x = FALSE,
+            sort = FALSE
+        )
         if (base::nrow(mean_df) == 0 || base::nrow(mean_plot_df) == 0) {
             next
         }
-        panel_levels <- base::unique(base::as.character(panel_lookup$panel_label))
+        panel_levels <- base::unique(
+            base::as.character(panel_lookup$panel_label)
+        )
         panel_levels <- panel_levels[is_valid_panel_field(panel_levels)]
         if (base::length(panel_levels) == 0) {
             next
         }
-        term_display_levels <- base::unique(base::as.character(panel_lookup$term_display))
-        term_display_levels <- term_display_levels[is_valid_panel_field(term_display_levels)]
+        term_display_levels <- base::unique(
+            base::as.character(panel_lookup$term_display)
+        )
+        term_display_levels <- term_display_levels[is_valid_panel_field(
+            term_display_levels
+        )]
         donor_df <- .hc_align_longitudinal_panel_factors(
             df = donor_df,
             panel_levels = panel_levels,
@@ -1767,7 +2350,9 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
             panel_levels = panel_levels,
             term_display_levels = term_display_levels
         )
-        if (base::nrow(donor_df) == 0 || base::nrow(mean_df) == 0 || base::nrow(mean_plot_df) == 0) {
+        if (base::nrow(donor_df) == 0 ||
+            base::nrow(mean_df) == 0 ||
+            base::nrow(mean_plot_df) == 0) {
             next
         }
         panels_per_module <- base::max(panel_lookup$term_rank, na.rm = TRUE)
@@ -1775,7 +2360,10 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
             panels_per_module <- 1
         }
         modules_per_row <- base::max(1L, as.integer(panels_per_module))
-        facet_ncol <- base::max(1L, as.integer(panels_per_module * modules_per_row))
+        facet_ncol <- base::max(
+            1L,
+            as.integer(panels_per_module * modules_per_row)
+        )
         panel_col <- stats::setNames(
             base::as.character(panel_lookup$module_color),
             base::as.character(panel_lookup$panel_label)
@@ -1783,17 +2371,39 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         panel_col[base::is.na(panel_col) | !base::nzchar(panel_col)] <- "grey60"
 
         panel_limits <- .hc_panel_mean_limits(
-            mean_df = if (identical(score_scale, "z")) mean_plot_df else mean_df,
+            mean_df = if (identical(
+                score_scale,
+                "z"
+            )) {
+                mean_plot_df
+            } else {
+                mean_df
+            },
             panel_col = "panel_label",
-            value_col = if (identical(score_scale, "z")) "score_plot" else "score",
-            lower_col = if (isTRUE(show_ci) && identical(score_scale, "z")) "ci_lower_plot" else if (isTRUE(show_ci)) "ci_lower" else NULL,
-            upper_col = if (isTRUE(show_ci) && identical(score_scale, "z")) "ci_upper_plot" else if (isTRUE(show_ci)) "ci_upper" else NULL,
+            value_col = if (identical(
+                score_scale,
+                "z"
+            )) {
+                "score_plot"
+            } else {
+                "score"
+            },
+            lower_col = if (isTRUE(show_ci) &&
+                identical(score_scale, "z")) {
+                "ci_lower_plot"
+            } else if (isTRUE(show_ci)) "ci_lower" else NULL,
+            upper_col = if (isTRUE(show_ci) &&
+                identical(score_scale, "z")) {
+                "ci_upper_plot"
+            } else if (isTRUE(show_ci)) "ci_upper" else NULL,
             pad_frac = 0.12,
             min_span = 0.04
         )
         if (base::nrow(panel_limits) > 0) {
             panel_limits <- panel_limits[
-                base::as.character(panel_limits$panel_label) %in% panel_levels, ,
+                base::as.character(
+                    panel_limits$panel_label
+                ) %in% panel_levels, ,
                 drop = FALSE
             ]
         }
@@ -1812,9 +2422,14 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
                 all.x = TRUE,
                 sort = FALSE
             )
-            lim_ok <- base::is.finite(donor_df$y_lower) & base::is.finite(donor_df$y_upper)
+            lim_ok <- base::is.finite(
+                donor_df$y_lower
+            ) & base::is.finite(donor_df$y_upper)
             donor_df$score_plot[lim_ok] <- base::pmin(
-                base::pmax(donor_df$score_plot[lim_ok], donor_df$y_lower[lim_ok]),
+                base::pmax(
+                    donor_df$score_plot[lim_ok],
+                    donor_df$y_lower[lim_ok]
+                ),
                 donor_df$y_upper[lim_ok]
             )
         } else {
@@ -1892,7 +2507,11 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
                 scales = if (isTRUE(free_y)) "free_y" else "fixed",
                 facets = ~panel_label
             ) +
-            ggplot2::scale_fill_manual(values = meta_pal, drop = FALSE, guide = "none") +
+            ggplot2::scale_fill_manual(
+                values = meta_pal,
+                drop = FALSE,
+                guide = "none"
+            ) +
             ggplot2::scale_color_manual(values = meta_pal, drop = FALSE) +
             .hc_theme_pub(base_size = 11) +
             ggplot2::theme(
@@ -1907,12 +2526,20 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
                 )
             ) +
             ggplot2::labs(
-                title = base::paste0(db_nm, " enrichment trajectories by meta-cluster"),
+                title = base::paste0(
+                    db_nm,
+                    " enrichment trajectories by meta-cluster"
+                ),
                 x = "Timepoint",
                 y = if (identical(score_scale, "z")) "Mean enrichment score (z-scaled)" else "Mean enrichment score"
             )
         if (!base::is.null(custom_terms)) {
-            p <- p + ggplot2::labs(title = base::paste0(db_nm, " selected-term enrichment trajectories by meta-cluster"))
+            p <- p + ggplot2::labs(
+                title = base::paste0(
+                    db_nm,
+                    " selected-term enrichment trajectories by meta-cluster"
+                )
+            )
         }
         p <- .hc_colorize_module_strips(
             p = p,
@@ -1929,7 +2556,10 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         if (isTRUE(save_pdf)) {
             out_dir <- .hc_resolve_output_dir(hc)
             .hc_ggsave_pdf_png(
-                filename = base::file.path(out_dir, base::paste0(file_prefix, "_", db_token, ".pdf")),
+                filename = base::file.path(
+                    out_dir,
+                    base::paste0(file_prefix, "_", db_token, ".pdf")
+                ),
                 plot = p,
                 width = save_width,
                 height = save_height,
@@ -1938,20 +2568,33 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
             )
         }
 
-        top_export <- rank_lookup[, c("module", "module_color", "term_rank", "term_rank_label", "term_label", "term", "rank", "qvalue"), drop = FALSE]
+        top_export <- rank_lookup[, c(
+            "module",
+            "module_color",
+            "term_rank",
+            "term_rank_label",
+            "term_label",
+            "term",
+            "rank",
+            "qvalue"
+        ), drop = FALSE]
         top_export$score_method <- base_out$score_method_used[[db_nm]]
         top_export$score_scale <- score_scale
         top_export$enrichment_table <- enrichment_table
         top_export <- top_export[
             base::order(
-                base::match(base::as.character(top_export$module), module_levels),
+                base::match(
+                    base::as.character(top_export$module),
+                    module_levels
+                ),
                 top_export$term_rank
             ), ,
             drop = FALSE
         ]
         base::rownames(top_export) <- NULL
 
-        if (isTRUE(export_excel) && requireNamespace("openxlsx", quietly = TRUE)) {
+        if (isTRUE(export_excel) &&
+            requireNamespace("openxlsx", quietly = TRUE)) {
             out_dir <- .hc_resolve_output_dir(hc)
             .hc_write_xlsx_atomic(
                 x = list(
@@ -1960,7 +2603,10 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
                     meta_mean_plot = mean_plot_df,
                     donor_traj = donor_df
                 ),
-                file = base::file.path(out_dir, base::paste0(file_prefix, "_", db_token, ".xlsx")),
+                file = base::file.path(
+                    out_dir,
+                    base::paste0(file_prefix, "_", db_token, ".xlsx")
+                ),
                 overwrite = TRUE
             )
         }
@@ -1971,7 +2617,18 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
         mean_df <- base::merge(
             mean_df,
             mean_plot_df,
-            by = c("module", "module_color", "term", "term_rank", "term_rank_label", "term_label", "time", "meta_cluster", "term_display", "panel_label"),
+            by = c(
+                "module",
+                "module_color",
+                "term",
+                "term_rank",
+                "term_rank_label",
+                "term_label",
+                "time",
+                "meta_cluster",
+                "term_display",
+                "panel_label"
+            ),
             all.x = TRUE,
             sort = FALSE
         )
@@ -1982,7 +2639,10 @@ hc_plot_longitudinal_enrichment_meta_waves <- function(hc,
     }
 
     if (base::length(out_plots) == 0) {
-        stop("No database produced plottable longitudinal enrichment meta-wave plots.")
+        stop(
+            "No database produced plottable longitudinal enrichment ",
+            "meta-wave plots."
+        )
     }
 
     list(

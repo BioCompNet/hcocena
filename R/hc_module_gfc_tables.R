@@ -96,15 +96,17 @@
 #' @seealso [hc_plot_cluster_heatmap()], which produces the group-level
 #'   `module_gfc_means` table.
 #' @export
-hc_module_gfc_tables <- function(hc,
-                                 layer = 1,
-                                 group_col = NULL,
-                                 modules = "all",
-                                 annotate = TRUE,
-                                 export_xlsx = TRUE,
-                                 out_dir = NULL,
-                                 file_name = "Module_GFC_group_and_sample.xlsx",
-                                 verbose = TRUE) {
+hc_module_gfc_tables <- function(
+    hc,
+    layer = 1,
+    group_col = NULL,
+    modules = "all",
+    annotate = TRUE,
+    export_xlsx = TRUE,
+    out_dir = NULL,
+    file_name = "Module_GFC_group_and_sample.xlsx",
+    verbose = TRUE
+) {
     if (!methods::is(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.", call. = FALSE)
     }
@@ -141,7 +143,8 @@ hc_module_gfc_tables <- function(hc,
     layer_results <- hc@layer_results
     if (base::is.null(layer_results) || base::length(layer_results) == 0) {
         stop(
-            "No layer results found. Run `hc_run_expression_analysis_1()` first.",
+            "No layer results found. Run ",
+            "`hc_run_expression_analysis_1()` first.",
             call. = FALSE
         )
     }
@@ -156,7 +159,8 @@ hc_module_gfc_tables <- function(hc,
     mat <- base::as.matrix(layer_results[[layer]]@part1[["topvar"]])
     if (base::is.null(mat) || base::nrow(mat) == 0) {
         stop(
-            "No `topvar` matrix in this layer. Run `hc_run_expression_analysis_1()` first.",
+            "No `topvar` matrix in this layer. Run ",
+            "`hc_run_expression_analysis_1()` first.",
             call. = FALSE
         )
     }
@@ -174,7 +178,8 @@ hc_module_gfc_tables <- function(hc,
     cluster_calc <- hc@integration@cluster
     cluster_info <- base::as.data.frame(cluster_calc[["cluster_information"]])
     if (base::nrow(cluster_info) == 0) {
-        stop("No cluster information found. Run `hc_cluster_calculation()` first.",
+        stop("No cluster information found. Run ",
+            "`hc_cluster_calculation()` first.",
             call. = FALSE
         )
     }
@@ -184,7 +189,9 @@ hc_module_gfc_tables <- function(hc,
     )
     module_label <- function(colour) {
         lbl <- if (!base::is.null(label_map)) label_map[[colour]] else NULL
-        if (base::is.null(lbl) || base::length(lbl) == 0 || base::is.na(lbl[[1]]) ||
+        if (base::is.null(lbl) ||
+            base::length(lbl) == 0 ||
+            base::is.na(lbl[[1]]) ||
             !base::nzchar(base::as.character(lbl[[1]]))) {
             colour
         } else {
@@ -203,7 +210,10 @@ hc_module_gfc_tables <- function(hc,
     )
     if (!base::identical(modules, "all")) {
         module_genes <- module_genes[
-            base::intersect(base::names(module_genes), base::as.character(modules))
+            base::intersect(
+                base::names(module_genes),
+                base::as.character(modules)
+            )
         ]
     }
     if (base::length(module_genes) == 0) {
@@ -234,7 +244,9 @@ hc_module_gfc_tables <- function(hc,
         )
         if (base::sum(is_ctrl) == 0) {
             stop(
-                "The control keyword '", control_keyword, "' does not match any sample group. ",
+                "The control keyword '",
+                control_keyword,
+                "' does not match any sample group. ",
                 "Available groups: ",
                 base::paste(base::colnames(group_means), collapse = ", "), ".",
                 call. = FALSE
@@ -242,13 +254,19 @@ hc_module_gfc_tables <- function(hc,
         }
         if (base::sum(is_ctrl) > 1) {
             stop(
-                "The control keyword '", control_keyword, "' matches more than one group: ",
-                base::paste(base::colnames(group_means)[is_ctrl], collapse = ", "), ".",
+                "The control keyword '",
+                control_keyword,
+                "' matches more than one group: ",
+                base::paste(
+                    base::colnames(group_means)[is_ctrl],
+                    collapse = ", "
+                ), ".",
                 call. = FALSE
             )
         }
         if (base::ncol(group_means) < 2) {
-            stop("Only one sample group present; no fold changes can be computed.",
+            stop("Only one sample group present; no fold changes can be ",
+                "computed.",
                 call. = FALSE
             )
         }
@@ -268,13 +286,17 @@ hc_module_gfc_tables <- function(hc,
                 base::colMeans(gfc_mat[genes, , drop = FALSE], na.rm = TRUE)
             }
         }, FUN.VALUE = base::numeric(base::ncol(gfc_mat)))
-        # `vapply()` drops to a plain vector when a single column is left (e.g. two
-        # groups with a control), which would transpose the table. Force the shape.
+        # `vapply()` drops to a plain vector when a single column is left (e.g.
+        # two groups with a control), which would transpose the table. Force the
+        # shape.
         out <- base::matrix(
             vals,
             nrow = base::ncol(gfc_mat),
             ncol = base::length(module_genes),
-            dimnames = base::list(base::colnames(gfc_mat), base::names(module_genes))
+            dimnames = base::list(
+                base::colnames(gfc_mat),
+                base::names(module_genes)
+            )
         )
         base::t(out)
     }
@@ -309,7 +331,10 @@ hc_module_gfc_tables <- function(hc,
 
     by_sample_long <- as_long(by_sample, "sample")
     if (base::isTRUE(annotate)) {
-        keep <- base::setdiff(base::colnames(anno), c("module", "sample", "gfc"))
+        keep <- base::setdiff(
+            base::colnames(anno),
+            c("module", "sample", "gfc")
+        )
         by_sample_long <- base::cbind(
             by_sample_long,
             anno[base::match(by_sample_long$sample, base::rownames(anno)), keep,
@@ -369,7 +394,10 @@ hc_module_gfc_tables <- function(hc,
             error = function(e) NULL
         )
         if (!base::is.null(stored)) {
-            common <- base::intersect(base::rownames(stored), base::rownames(by_group))
+            common <- base::intersect(
+                base::rownames(stored),
+                base::rownames(by_group)
+            )
             if (base::length(common) > 0) {
                 max_abs_diff <- base::max(base::abs(
                     stored[common, , drop = FALSE] - by_group[common, , drop = FALSE]
@@ -432,7 +460,10 @@ hc_module_gfc_tables <- function(hc,
         }
     }
 
-    sat <- tryCatch(base::as.list(hc@satellite), error = function(e) base::list())
+    sat <- tryCatch(
+        base::as.list(hc@satellite),
+        error = function(e) base::list()
+    )
     if (base::is.null(sat) || !base::is.list(sat)) {
         sat <- base::list()
     }

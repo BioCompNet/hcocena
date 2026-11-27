@@ -306,7 +306,7 @@ hc_plot_cluster_heatmap_view <- function(hc,
     heatmap_info <- tryCatch(.hc_heatmap_cache_info(cluster_calc), error = function(e) NULL)
     mat <- if (!base::is.null(heatmap_info)) heatmap_info$matrix else NULL
     if (!base::is.null(mat)) {
-        mat_num <- base::suppressWarnings(base::as.numeric(mat))
+        mat_num <- .hc_as_numeric_safely(base::as.vector(mat))
         mat_num <- mat_num[base::is.finite(mat_num)]
         if (base::length(mat_num) > 0) {
             lim <- base::max(base::abs(mat_num), na.rm = TRUE)

@@ -98,3 +98,25 @@
     }
     out
 }
+
+#' Run a file operation whose failure is checked by the caller
+#'
+#' `file.rename()`, `file.remove()` and `unzip()` signal a warning in addition
+#' to returning a failure value. The callers check the return value, so the
+#' warning is turned into `failure` instead of being shown.
+#' @noRd
+.hc_file_op <- function(expr, failure = FALSE) {
+    base::tryCatch(expr, warning = function(w) failure)
+}
+
+#' Evaluate `expr` without the warnings whose message matches `pattern`
+#'
+#' For known, harmless warnings of other packages; all other warnings pass.
+#' @noRd
+.hc_without_warning <- function(expr, pattern) {
+    base::withCallingHandlers(expr, warning = function(w) {
+        if (base::grepl(pattern, base::conditionMessage(w))) {
+            base::invokeRestart("muffleWarning")
+        }
+    })
+}

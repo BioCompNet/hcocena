@@ -1179,8 +1179,9 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
 
 .hc_llm_extract_column_ids <- function(heatmap_obj, mat) {
     col_ids <- colnames(mat)
-    ord <- suppressWarnings(
-        tryCatch(ComplexHeatmap::column_order(heatmap_obj), error = function(e) NULL)
+    ord <- .hc_without_warning(
+        tryCatch(ComplexHeatmap::column_order(heatmap_obj), error = function(e) NULL),
+        pattern = "has not been initialized"
     )
     if (is.list(ord) && length(ord) > 0) {
         ord <- ord[[1]]
@@ -1196,7 +1197,10 @@ print.hc_llm_heatmap_plot <- function(x, ...) {
 .hc_llm_extract_dendrogram <- function(heatmap_obj, which = c("row", "column")) {
     which <- match.arg(which)
     fn <- if (identical(which, "row")) ComplexHeatmap::row_dend else ComplexHeatmap::column_dend
-    out <- suppressWarnings(tryCatch(fn(heatmap_obj), error = function(e) NULL))
+    out <- .hc_without_warning(
+        tryCatch(fn(heatmap_obj), error = function(e) NULL),
+        pattern = "has not been initialized"
+    )
     if (is.list(out) && length(out) > 0) {
         out <- out[[1]]
     }

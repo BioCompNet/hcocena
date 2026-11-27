@@ -1400,7 +1400,10 @@ calc_pval <- function(x, mu, sigma, n) {
     # Analytic two-sided t p-values -- the exact formula Hmisc::rcorr uses.
     # (Constant columns give NaN here; they are overwritten with NA below.)
     df <- n - 2
-    tstat <- base::suppressWarnings(r * base::sqrt(df / (1 - r^2)))
+    # |r| can exceed 1 by rounding; the t statistic is then undefined (NaN).
+    ratio <- df / (1 - r^2)
+    ratio[!base::is.na(ratio) & ratio < 0] <- NaN
+    tstat <- r * base::sqrt(ratio)
     P <- 2 * stats::pt(-base::abs(tstat), df)
 
     base::diag(r) <- 1

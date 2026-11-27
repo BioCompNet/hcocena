@@ -337,7 +337,7 @@
     list(
         chunk = .hc_llm_rag_scalar(entry[["chunk"]]),
         section = .hc_llm_rag_scalar(entry[["section"]]),
-        relevance = suppressWarnings(base::as.numeric(.hc_llm_rag_scalar(entry[["relevance"]], NA))),
+        relevance = .hc_as_numeric_safely(.hc_llm_rag_scalar(entry[["relevance"]], NA)),
         paper = .hc_llm_normalize_rag_paper(entry[["paper"]])
     )
 }

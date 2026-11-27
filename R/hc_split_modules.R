@@ -930,7 +930,7 @@
             } else if (x_chr %in% names(label_to_color)) {
                 resolved <- as.character(label_to_color[[x_chr]])
             } else if (grepl("^[0-9]+$", x_chr)) {
-                idx <- suppressWarnings(as.integer(x_chr))
+                idx <- .hc_as_integer_safely(x_chr)
                 if (!is.na(idx) && idx >= 1 && idx <= length(module_order)) {
                     resolved <- module_order[[idx]]
                 } else {

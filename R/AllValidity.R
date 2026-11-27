@@ -74,7 +74,7 @@ setValidity("HCoCenaExperiment", function(object) {
             base::length(object@config@layer$layer_id)) {
             errors <- c(errors, "`cutoff` length in `config@layer` must match number of layers.")
         }
-        cutoffs <- suppressWarnings(base::as.numeric(object@config@layer$cutoff))
+        cutoffs <- .hc_as_numeric_safely(object@config@layer$cutoff)
         finite_cutoffs <- cutoffs[base::is.finite(cutoffs)]
         if (base::length(finite_cutoffs) > 0 &&
             (base::min(finite_cutoffs) < -1 || base::max(finite_cutoffs) > 1)) {

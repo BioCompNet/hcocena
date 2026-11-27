@@ -185,7 +185,7 @@
 
 .hc_xlsx_repair_dangling_parts <- function(path) {
     entries <- tryCatch(
-        base::suppressWarnings(utils::unzip(path, list = TRUE)$Name),
+        .hc_file_op(utils::unzip(path, list = TRUE)$Name, failure = base::character(0)),
         error = function(e) base::character(0)
     )
     dangling <- .hc_xlsx_dangling_relationships(path, entries)
@@ -237,7 +237,7 @@
         },
         add = TRUE
     )
-    extracted <- base::suppressWarnings(utils::unzip(path, exdir = extract_dir))
+    extracted <- .hc_file_op(utils::unzip(path, exdir = extract_dir), failure = base::character(0))
     if (base::length(extracted) == 0) {
         stop("Could not extract the XLSX package for validation.")
     }
@@ -277,7 +277,7 @@
         root = extract_dir,
         mode = "mirror"
     )
-    repaired_entries <- base::suppressWarnings(utils::unzip(repaired, list = TRUE)$Name)
+    repaired_entries <- .hc_file_op(utils::unzip(repaired, list = TRUE)$Name, failure = base::character(0))
     if (!.hc_xlsx_package_links_valid(repaired, repaired_entries)) {
         stop("Could not repair invalid XLSX package relationships.")
     }
@@ -286,7 +286,7 @@
     if (!base::isTRUE(removed)) {
         stop("Could not remove the invalid XLSX package after creating its repaired replacement.")
     }
-    moved <- base::suppressWarnings(base::file.rename(repaired, path))
+    moved <- .hc_file_op(base::file.rename(repaired, path))
     if (!base::isTRUE(moved)) {
         moved <- base::file.copy(repaired, path, overwrite = FALSE)
         if (base::isTRUE(moved)) {
@@ -548,7 +548,7 @@
     }
     if (base::identical(ext, "xlsx")) {
         entries <- tryCatch(
-            base::suppressWarnings(utils::unzip(path, list = TRUE)$Name),
+            .hc_file_op(utils::unzip(path, list = TRUE)$Name, failure = base::character(0)),
             error = function(e) character(0)
         )
         return(
@@ -622,7 +622,7 @@
                     if (base::file.exists(final_path)) {
                         base::try(base::file.remove(final_path), silent = TRUE)
                     }
-                    restored <- base::suppressWarnings(base::file.rename(backup_path, final_path))
+                    restored <- .hc_file_op(base::file.rename(backup_path, final_path))
                     if (!isTRUE(restored)) {
                         restored <- base::file.copy(backup_path, final_path, overwrite = TRUE)
                         if (isTRUE(restored)) {
@@ -672,16 +672,16 @@
         replacement_started <- TRUE
     }
 
-    moved <- base::suppressWarnings(base::file.rename(tmp_path, final_path))
+    moved <- .hc_file_op(base::file.rename(tmp_path, final_path))
     if (!isTRUE(moved)) {
         if (base::file.exists(final_path)) {
-            removed <- base::suppressWarnings(base::file.remove(final_path))
+            removed <- .hc_file_op(base::file.remove(final_path))
             if (!isTRUE(removed)) {
                 stop("Could not replace the existing output '", final_path, "'.")
             }
             replacement_started <- TRUE
         }
-        moved <- base::suppressWarnings(base::file.rename(tmp_path, final_path))
+        moved <- .hc_file_op(base::file.rename(tmp_path, final_path))
         if (!isTRUE(moved)) {
             moved <- base::file.copy(tmp_path, final_path, overwrite = FALSE)
         }

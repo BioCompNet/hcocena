@@ -1433,7 +1433,7 @@ test_that("regression: enrichment panel storage defaults to memory-saving for mu
 
 
 test_that("regression: large result stores are no longer mirrored across legacy slots", {
-    fun_enrich_src <- paste(deparse(get(".hc_functional_enrichment_driver", asNamespace("hcocena"))), collapse = "\n")
+    fun_enrich_src <- hc_test_source(".hc_functional_enrichment_driver", "^\\.hc_fe_")
     heatmap_src <- paste(deparse(get(".hc_plot_cluster_heatmap_driver", asNamespace("hcocena"))), collapse = "\n")
     # plot_cluster_heatmap_new() and its .hc_hm_* helpers
     hm_funs <- c(
@@ -1444,8 +1444,8 @@ test_that("regression: large result stores are no longer mirrored across legacy 
         unlist(lapply(hm_funs, function(f) deparse(get(f, asNamespace("hcocena"))))),
         collapse = "\n"
     )
-    upstream_src <- paste(deparse(get(".hc_upstream_inference_driver", asNamespace("hcocena"))), collapse = "\n")
-    knowledge_src <- paste(deparse(get(".hc_plot_enrichment_upstream_network_driver", asNamespace("hcocena"))), collapse = "\n")
+    upstream_src <- hc_test_source(".hc_upstream_inference_driver", "^\\.hc_ui_")
+    knowledge_src <- hc_test_source(".hc_plot_enrichment_upstream_network_driver", "^\\.hc_kn_")
     network_plot_src <- paste(
         deparse(get(".hc_plot_integrated_network_driver", asNamespace("hcocena"))),
         collapse = "\n"
@@ -1866,8 +1866,8 @@ test_that("regression: duplicate heatmap condition labels get layer prefixes and
 
 
 test_that("regression: enrichment-related heatmap legends use standard font settings", {
-    fun_enrich_src <- paste(deparse(get(".hc_functional_enrichment_driver", asNamespace("hcocena"))), collapse = "\n")
-    upstream_src <- paste(deparse(get(".hc_upstream_inference_driver", asNamespace("hcocena"))), collapse = "\n")
+    fun_enrich_src <- hc_test_source(".hc_functional_enrichment_driver", "^\\.hc_fe_")
+    upstream_src <- hc_test_source(".hc_upstream_inference_driver", "^\\.hc_ui_")
     replot_src <- paste(deparse(get("replot_cluster_heatmap", asNamespace("hcocena"))), collapse = "\n")
 
     expect_false(grepl('fontfamily = "mono"', fun_enrich_src, fixed = TRUE))

@@ -139,59 +139,8 @@
         stop("`cluster_columns` must be TRUE or FALSE.")
     }
 
-    normalize_scale_limits <- function(x) {
-        if (base::is.null(x)) {
-            return(NULL)
-        }
-        x <- .hc_as_numeric_safely(x)
-        if (base::length(x) == 1) {
-            if (!base::is.finite(x) || x <= 0) {
-                stop("`gfc_scale_limits` as single value must be finite and > 0.")
-            }
-            return(c(-base::abs(x), base::abs(x)))
-        }
-        if (base::length(x) != 2 || any(!base::is.finite(x))) {
-            stop("`gfc_scale_limits` must be NULL, one positive number, or a numeric vector of length 2.")
-        }
-        x <- base::sort(x)
-        if (x[1] == x[2]) {
-            stop("`gfc_scale_limits` must have different min/max values.")
-        }
-        x
-    }
-    compute_scale_ticks <- function(lims) {
-        br <- pretty(lims, n = 5)
-        br <- br[
-            br >= lims[1] - .Machine$double.eps^0.5 &
-                br <= lims[2] + .Machine$double.eps^0.5
-        ]
-        if (!any(base::abs(br) < .Machine$double.eps^0.5)) {
-            br <- base::sort(base::unique(base::c(br, 0)))
-        }
-        if (base::length(br) < 3) {
-            br <- base::seq(lims[1], lims[2], length.out = 5)
-        }
-        tick_labels <- base::formatC(br, format = "fg", digits = 3)
-        tick_labels <- base::trimws(tick_labels)
-        tick_label_width <- base::max(base::nchar(tick_labels), na.rm = TRUE)
-        tick_labels <- base::format(tick_labels, width = tick_label_width, justify = "right")
-        list(
-            breaks = br,
-            labels = tick_labels
-        )
-    }
-
-    check_optional_limit <- function(x, arg) {
-        if (base::is.null(x)) {
-            return(NULL)
-        }
-        if (!base::is.numeric(x) || base::length(x) != 1 || base::is.na(x) || x < 1) {
-            stop("`", arg, "` must be NULL or a positive integer.")
-        }
-        base::as.integer(x)
-    }
-    max_enrichment_per_module <- check_optional_limit(max_enrichment_per_module, "max_enrichment_per_module")
-    max_upstream_per_module <- check_optional_limit(max_upstream_per_module, "max_upstream_per_module")
+    max_enrichment_per_module <- .hc_kn_check_optional_limit(max_enrichment_per_module, "max_enrichment_per_module")
+    max_upstream_per_module <- .hc_kn_check_optional_limit(max_upstream_per_module, "max_upstream_per_module")
 
     file_prefix <- base::paste0(
         hcobject[["working_directory"]][["dir_output"]],
@@ -267,189 +216,57 @@
             )
         )
     }
+    part <- .hc_kn_load_inputs(module_label_map, cluster_order, hcobject, enrichment_mode, file_prefix, upstream_mode, gfc_scale_limits, cluster_calc)
+    module_label_map <- part$module_label_map
+    enrich_df <- part$enrich_df
+    upstream_df <- part$upstream_df
+    upstream_settings <- part$upstream_settings
+    upstream_activity_input <- part$upstream_activity_input
+    upstream_module_heatmap_mat <- part$upstream_module_heatmap_mat
+    upstream_module_heatmap_col_order <- part$upstream_module_heatmap_col_order
+    upstream_module_heatmap_name <- part$upstream_module_heatmap_name
+    resolved_gfc_scale_limits <- part$resolved_gfc_scale_limits
+    resolved_gfc_scale_ticks <- part$resolved_gfc_scale_ticks
+
+    part <- .hc_kn_fc_module_heatmap(hcobject, upstream_activity_input, upstream_module_heatmap_name, upstream_module_heatmap_mat, upstream_settings, cluster_order, cluster_info, enrich_df, upstream_df, upstream_module_heatmap_col_order)
+    upstream_module_heatmap_name <- part$upstream_module_heatmap_name
+    upstream_module_heatmap_mat <- part$upstream_module_heatmap_mat
+    upstream_module_heatmap_col_order <- part$upstream_module_heatmap_col_order
+    enrich_df <- part$enrich_df
+    upstream_df <- part$upstream_df
+    part <- .hc_kn_nodes_and_edges(enrich_df, upstream_df, collapse_redundant_terms, max_enrichment_per_module, max_upstream_per_module, cluster_order, module_label_map, link_min_share)
+    enrich_df <- part$enrich_df
+    upstream_df <- part$upstream_df
+    module_nodes <- part$module_nodes
+    enrich_nodes <- part$enrich_nodes
+    enrich_edges <- part$enrich_edges
+    links <- part$links
+    upstream_nodes <- part$upstream_nodes
+    edges <- part$edges
+
+    part <- .hc_kn_heatmap_and_layout(hcobject, cluster_calc, cluster_order, module_label_map, cluster_info, stored_hm, main_heatmap_col_order, col_order, cluster_columns, upstream_module_heatmap_mat, upstream_module_heatmap_col_order, upstream_module_heatmap_name, resolved_gfc_scale_limits, resolved_gfc_scale_ticks, module_nodes, enrich_edges, edges, heatmap_cluster_columns, overall_plot_scale, enrich_df, upstream_df)
+    hc_heatmap_data <- part$hc_heatmap_data
+    cluster_order <- part$cluster_order
+    module_label_map <- part$module_label_map
+    module_nodes <- part$module_nodes
+    edges <- part$edges
+    page_column_layout <- part$page_column_layout
+    page_column_labels <- part$page_column_labels
+    enrich_page <- part$enrich_page
+    upstream_page <- part$upstream_page
+    overview_title <- part$overview_title
+    part <- .hc_kn_pages_and_export(hc_heatmap_data, page_column_labels, page_column_layout, enrich_page, cluster_order, upstream_page, links, overview_title, module_label_map, overall_plot_scale, pdf_width, pdf_height, save_pdf, file_prefix, pdf_name, pdf_pointsize, show_plot, module_nodes, enrich_nodes, upstream_nodes, edges, enrichment_mode, upstream_mode, upstream_activity_input, label_mode, max_enrichment_per_module, max_upstream_per_module)
+    output <- part$output
+    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "knowledge_network"), output)
+    .hc_legacy_out(hcobject, output)
+}
+
+#' Stored enrichment and upstream results and the heatmap settings
+#' Part of .hc_plot_enrichment_upstream_network_driver().
+#' @noRd
+.hc_kn_load_inputs <- function(module_label_map, cluster_order, hcobject, enrichment_mode, file_prefix, upstream_mode, gfc_scale_limits, cluster_calc) {
+    on.exit(base::rm(hcobject), add = TRUE)
     module_label_map <- module_label_map[cluster_order]
-
-    read_xlsx_sheet <- function(file, sheet) {
-        if (!requireNamespace("openxlsx", quietly = TRUE)) {
-            return(NULL)
-        }
-        if (!base::file.exists(file)) {
-            return(NULL)
-        }
-        out <- tryCatch(
-            openxlsx::read.xlsx(xlsxFile = file, sheet = sheet),
-            error = function(e) NULL
-        )
-        if (base::is.null(out) || !base::is.data.frame(out) || base::nrow(out) == 0) {
-            return(NULL)
-        }
-        out
-    }
-    read_enrichment_xlsx_by_mode <- function(file, mode = c("selected", "significant")) {
-        mode <- base::match.arg(mode)
-        if (!requireNamespace("openxlsx", quietly = TRUE)) {
-            return(NULL)
-        }
-        if (!base::file.exists(file)) {
-            return(NULL)
-        }
-        sheet_names <- tryCatch(openxlsx::getSheetNames(file), error = function(e) NULL)
-        if (base::is.null(sheet_names) || base::length(sheet_names) == 0) {
-            return(NULL)
-        }
-        if (identical(mode, "selected")) {
-            top_like <- base::grep("^top_[0-9]+_enrichments_all_dbs$", sheet_names, value = TRUE)
-            if (base::length(top_like) > 1) {
-                ord <- base::order(
-                    .hc_as_integer_safely(base::sub("^top_([0-9]+)_.*$", "\\1", top_like)),
-                    decreasing = TRUE,
-                    na.last = TRUE
-                )
-                top_like <- top_like[ord]
-            }
-            candidate_sheets <- base::unique(base::c("selected_enrichments_all_dbs", top_like))
-        } else {
-            candidate_sheets <- "significant_enrichments_all_dbs"
-        }
-        for (nm in candidate_sheets) {
-            if (!(nm %in% sheet_names)) {
-                next
-            }
-            tmp <- read_xlsx_sheet(file = file, sheet = nm)
-            if (!base::is.null(tmp) && base::nrow(tmp) > 0) {
-                return(tmp)
-            }
-        }
-        NULL
-    }
-
-    normalize_enrichment_df <- function(df) {
-        if (base::is.null(df) || !base::is.data.frame(df) || base::nrow(df) == 0) {
-            return(NULL)
-        }
-        out <- base::as.data.frame(df, stringsAsFactors = FALSE)
-        if (!("database" %in% base::colnames(out))) {
-            if ("DB" %in% base::colnames(out)) {
-                out$database <- base::as.character(out$DB)
-            } else {
-                out$database <- NA_character_
-            }
-        }
-        if (!("cluster" %in% base::colnames(out))) {
-            return(NULL)
-        }
-        if (!("term" %in% base::colnames(out))) {
-            if ("Description" %in% base::colnames(out)) {
-                out$term <- base::as.character(out$Description)
-            } else {
-                return(NULL)
-            }
-        }
-        if (!("qvalue" %in% base::colnames(out))) {
-            if ("p.adjust" %in% base::colnames(out)) {
-                out$qvalue <- .hc_as_numeric_safely(out$p.adjust)
-            } else if ("pvalue" %in% base::colnames(out)) {
-                out$qvalue <- .hc_as_numeric_safely(out$pvalue)
-            } else {
-                out$qvalue <- NA_real_
-            }
-        }
-        out$database <- base::as.character(out$database)
-        out$cluster <- base::as.character(out$cluster)
-        out$term <- base::as.character(out$term)
-        out$qvalue <- .hc_as_numeric_safely(out$qvalue)
-        out <- out[!base::is.na(out$cluster) & !base::is.na(out$term) & out$term != "", , drop = FALSE]
-        if (base::nrow(out) == 0) {
-            return(NULL)
-        }
-        out
-    }
-
-    normalize_upstream_df <- function(df) {
-        if (base::is.null(df) || !base::is.data.frame(df) || base::nrow(df) == 0) {
-            return(NULL)
-        }
-        out <- base::as.data.frame(df, stringsAsFactors = FALSE)
-        if (!("resource" %in% base::colnames(out))) {
-            if ("Resource" %in% base::colnames(out)) {
-                out$resource <- base::as.character(out$Resource)
-            } else {
-                out$resource <- NA_character_
-            }
-        }
-        if (!("cluster" %in% base::colnames(out))) {
-            return(NULL)
-        }
-        if (!("term" %in% base::colnames(out))) {
-            if ("source" %in% base::colnames(out)) {
-                out$term <- base::as.character(out$source)
-            } else {
-                return(NULL)
-            }
-        }
-        if (!("qvalue" %in% base::colnames(out))) {
-            if ("p.adjust" %in% base::colnames(out)) {
-                out$qvalue <- .hc_as_numeric_safely(out$p.adjust)
-            } else if ("pvalue" %in% base::colnames(out)) {
-                out$qvalue <- .hc_as_numeric_safely(out$pvalue)
-            } else {
-                out$qvalue <- NA_real_
-            }
-        }
-        if (!("direction" %in% base::colnames(out))) {
-            out$direction <- NA_character_
-        }
-        out$resource <- base::as.character(out$resource)
-        out$resource[base::tolower(out$resource) == "pathway"] <- "Pathway"
-        out$resource[base::tolower(out$resource) == "tf"] <- "TF"
-        out$cluster <- base::as.character(out$cluster)
-        out$term <- base::as.character(out$term)
-        out$qvalue <- .hc_as_numeric_safely(out$qvalue)
-        out$direction <- base::as.character(out$direction)
-        out <- out[!base::is.na(out$cluster) & !base::is.na(out$term) & out$term != "", , drop = FALSE]
-        if (base::nrow(out) == 0) {
-            return(NULL)
-        }
-        out
-    }
-
-    resolve_enrichment_df <- function(store, mode) {
-        key <- if (identical(mode, "selected")) "selected_enrichments_all_dbs" else "significant_enrichments_all_dbs"
-        direct <- normalize_enrichment_df(store[[key]])
-        if (!base::is.null(direct) && base::nrow(direct) > 0) {
-            return(direct)
-        }
-        if (identical(mode, "selected") && base::is.list(store[["top_all_dbs"]])) {
-            cand <- normalize_enrichment_df(store[["top_all_dbs"]][["result"]])
-            if (!base::is.null(cand) && base::nrow(cand) > 0) {
-                return(cand)
-            }
-        }
-        per_db_keys <- base::grep("^top_", base::names(store), value = TRUE)
-        per_db_keys <- per_db_keys[!per_db_keys %in% c("top_all_dbs", "top_all_dbs_mixed")]
-        if (base::length(per_db_keys) > 0) {
-            collected <- base::lapply(per_db_keys, function(k) {
-                entry <- store[[k]]
-                if (!base::is.list(entry)) {
-                    return(NULL)
-                }
-                subkey <- if (identical(mode, "selected")) "selected_enrichments" else "significant_enrichments"
-                normalize_enrichment_df(entry[[subkey]])
-            })
-            collected <- collected[!base::vapply(collected, base::is.null, FUN.VALUE = base::logical(1))]
-            if (base::length(collected) > 0) {
-                out <- base::do.call(base::rbind, collected)
-                base::rownames(out) <- NULL
-                return(out)
-            }
-        }
-        NULL
-    }
-
-    resolve_upstream_df <- function(store, mode) {
-        key <- if (identical(mode, "selected")) "selected_upstream_all" else "significant_upstream_all"
-        normalize_upstream_df(store[[key]])
-    }
 
     enrich_store <- hcobject[["integrated_output"]][["enrichments"]]
     if (base::is.null(enrich_store)) {
@@ -458,10 +275,10 @@
     if (base::is.null(enrich_store)) {
         enrich_store <- list()
     }
-    enrich_df <- resolve_enrichment_df(enrich_store, enrichment_mode)
+    enrich_df <- .hc_kn_resolve_enrichment_df(enrich_store, enrichment_mode)
     if (base::is.null(enrich_df) || base::nrow(enrich_df) == 0) {
         enrich_file <- base::paste0(file_prefix, "/Enrichment_Selected_All_DBs.xlsx")
-        enrich_df <- normalize_enrichment_df(read_enrichment_xlsx_by_mode(enrich_file, enrichment_mode))
+        enrich_df <- .hc_kn_normalize_enrichment_df(.hc_kn_read_enrichment_xlsx_by_mode(enrich_file, enrichment_mode))
     }
     if (base::is.null(enrich_df) || base::nrow(enrich_df) == 0) {
         stop("Missing enrichment results. Run `.hc_functional_enrichment_driver()` first.")
@@ -475,10 +292,10 @@
         upstream_store <- list()
     }
     upstream_key <- if (identical(upstream_mode, "selected")) "selected_upstream_all" else "significant_upstream_all"
-    upstream_df <- resolve_upstream_df(upstream_store, upstream_mode)
+    upstream_df <- .hc_kn_resolve_upstream_df(upstream_store, upstream_mode)
     if (base::is.null(upstream_df) || base::nrow(upstream_df) == 0) {
         upstream_file <- base::paste0(file_prefix, "/Upstream_Inference.xlsx")
-        upstream_df <- normalize_upstream_df(read_xlsx_sheet(upstream_file, upstream_key))
+        upstream_df <- .hc_kn_normalize_upstream_df(.hc_kn_read_xlsx_sheet(upstream_file, upstream_key))
     }
     if (base::is.null(upstream_df) || base::nrow(upstream_df) == 0) {
         stop("Missing upstream results. Run `.hc_upstream_inference_driver()` first.")
@@ -512,18 +329,18 @@
         upstream_module_heatmap_name <- if (identical(upstream_activity_input, "fc")) "FC" else "GFC"
     }
     upstream_module_heatmap_name <- base::as.character(upstream_module_heatmap_name[[1]])
-    resolved_gfc_scale_limits <- normalize_scale_limits(gfc_scale_limits)
+    resolved_gfc_scale_limits <- .hc_kn_normalize_scale_limits(gfc_scale_limits)
     if (base::is.null(resolved_gfc_scale_limits) &&
         base::is.list(upstream_settings) &&
         "gfc_scale_limits" %in% base::names(upstream_settings)) {
         resolved_gfc_scale_limits <- tryCatch(
-            normalize_scale_limits(upstream_settings[["gfc_scale_limits"]]),
+            .hc_kn_normalize_scale_limits(upstream_settings[["gfc_scale_limits"]]),
             error = function(e) NULL
         )
     }
     if (base::is.null(resolved_gfc_scale_limits)) {
         resolved_gfc_scale_limits <- tryCatch(
-            normalize_scale_limits(cluster_calc[["gfc_scale_limits"]]),
+            .hc_kn_normalize_scale_limits(cluster_calc[["gfc_scale_limits"]]),
             error = function(e) NULL
         )
     }
@@ -534,8 +351,26 @@
         }
         resolved_gfc_scale_limits <- c(-base::abs(fallback_lim), base::abs(fallback_lim))
     }
-    resolved_gfc_scale_ticks <- compute_scale_ticks(resolved_gfc_scale_limits)
+    resolved_gfc_scale_ticks <- .hc_kn_compute_scale_ticks(resolved_gfc_scale_limits)
+    list(
+        module_label_map = module_label_map,
+        enrich_df = enrich_df,
+        upstream_df = upstream_df,
+        upstream_settings = upstream_settings,
+        upstream_activity_input = upstream_activity_input,
+        upstream_module_heatmap_mat = upstream_module_heatmap_mat,
+        upstream_module_heatmap_col_order = upstream_module_heatmap_col_order,
+        upstream_module_heatmap_name = upstream_module_heatmap_name,
+        resolved_gfc_scale_limits = resolved_gfc_scale_limits,
+        resolved_gfc_scale_ticks = resolved_gfc_scale_ticks
+    )
+}
 
+#' Module heatmap from the fold-change comparisons stored by the upstream inference
+#' Part of .hc_plot_enrichment_upstream_network_driver().
+#' @noRd
+.hc_kn_fc_module_heatmap <- function(hcobject, upstream_activity_input, upstream_module_heatmap_name, upstream_module_heatmap_mat, upstream_settings, cluster_order, cluster_info, enrich_df, upstream_df, upstream_module_heatmap_col_order) {
+    on.exit(base::rm(hcobject), add = TRUE)
     build_fc_module_heatmap_from_settings <- function(fc_comparisons, cluster_order, cluster_info) {
         if (base::is.null(fc_comparisons) || base::length(fc_comparisons) == 0) {
             stop(
@@ -763,37 +598,28 @@
 
     enrich_df <- enrich_df[base::as.character(enrich_df$cluster) %in% cluster_order, , drop = FALSE]
     upstream_df <- upstream_df[base::as.character(upstream_df$cluster) %in% cluster_order, , drop = FALSE]
+    list(
+        upstream_module_heatmap_name = upstream_module_heatmap_name,
+        upstream_module_heatmap_mat = upstream_module_heatmap_mat,
+        upstream_module_heatmap_col_order = upstream_module_heatmap_col_order,
+        enrich_df = enrich_df,
+        upstream_df = upstream_df
+    )
+}
+
+#' Term, module and regulator nodes, their edges and the term-regulator links
+#' Part of .hc_plot_enrichment_upstream_network_driver().
+#' @noRd
+.hc_kn_nodes_and_edges <- function(enrich_df, upstream_df, collapse_redundant_terms, max_enrichment_per_module, max_upstream_per_module, cluster_order, module_label_map, link_min_share) {
     if (base::nrow(enrich_df) == 0 && base::nrow(upstream_df) == 0) {
         stop("No enrichment/upstream rows remain after applying cluster filter.")
-    }
-
-    clamp_q <- function(x) {
-        x <- .hc_as_numeric_safely(x)
-        x[base::is.na(x) | x <= 0] <- 1e-300
-        x
-    }
-
-    limit_per_module <- function(df, cluster_col, q_col, n_max) {
-        if (base::is.null(n_max) || base::nrow(df) == 0) {
-            return(df)
-        }
-        split_idx <- base::split(base::seq_len(base::nrow(df)), base::as.character(df[[cluster_col]]))
-        kept <- base::lapply(split_idx, function(idx) {
-            sub <- df[idx, , drop = FALSE]
-            qv <- clamp_q(sub[[q_col]])
-            ord <- base::order(qv)
-            sub[ord[base::seq_len(base::min(base::length(ord), n_max))], , drop = FALSE]
-        })
-        out <- base::do.call(base::rbind, kept)
-        base::rownames(out) <- NULL
-        out
     }
 
     if (isTRUE(collapse_redundant_terms) && base::nrow(enrich_df) > 0) {
         enrich_df <- .hc_kn_collapse_terms(enrich_df, contained = 0.8)
     }
-    enrich_df <- limit_per_module(enrich_df, "cluster", "qvalue", max_enrichment_per_module)
-    upstream_df <- limit_per_module(upstream_df, "cluster", "qvalue", max_upstream_per_module)
+    enrich_df <- .hc_kn_limit_per_module(enrich_df, "cluster", "qvalue", max_enrichment_per_module)
+    upstream_df <- .hc_kn_limit_per_module(upstream_df, "cluster", "qvalue", max_upstream_per_module)
     if (base::nrow(enrich_df) == 0 && base::nrow(upstream_df) == 0) {
         stop("No rows remain after applying per-module limits.")
     }
@@ -814,37 +640,6 @@
         stringsAsFactors = FALSE
     )
     module_y_map <- stats::setNames(module_nodes$y, module_nodes$key)
-
-    interleaved_order <- function(meta_df, group_col) {
-        if (base::is.null(meta_df) || base::nrow(meta_df) == 0) {
-            return(base::character(0))
-        }
-        group_levels <- base::unique(base::as.character(meta_df[[group_col]]))
-        bucket_levels <- base::sort(base::unique(meta_df$first_cluster_idx))
-        ordered <- base::character(0)
-        for (b in bucket_levels) {
-            bucket <- meta_df[meta_df$first_cluster_idx == b, , drop = FALSE]
-            group_lists <- base::lapply(group_levels, function(g) {
-                x <- bucket[base::as.character(bucket[[group_col]]) == g, , drop = FALSE]
-                if (base::nrow(x) == 0) {
-                    return(base::character(0))
-                }
-                x <- x[base::order(x$best_q, -x$hit_count, x$mean_cluster_idx, x$term), , drop = FALSE]
-                x$node_key
-            })
-            base::names(group_lists) <- group_levels
-            max_len <- base::max(base::lengths(group_lists))
-            for (k in base::seq_len(max_len)) {
-                for (g in group_levels) {
-                    if (base::length(group_lists[[g]]) >= k) {
-                        ordered <- base::c(ordered, group_lists[[g]][k])
-                    }
-                }
-            }
-        }
-        ordered <- base::unique(ordered)
-        base::c(ordered, base::setdiff(meta_df$node_key, ordered))
-    }
 
     enrich_nodes <- base::data.frame(
         id = base::character(0),
@@ -876,7 +671,7 @@
         enrich_df$database <- base::as.character(enrich_df$database)
         enrich_df$cluster <- base::as.character(enrich_df$cluster)
         enrich_df$term <- base::as.character(enrich_df$term)
-        enrich_df$qvalue <- clamp_q(enrich_df$qvalue)
+        enrich_df$qvalue <- .hc_kn_clamp_q(enrich_df$qvalue)
         enrich_df$cluster_idx <- cluster_idx_map[enrich_df$cluster]
         enrich_df$cluster_idx[base::is.na(enrich_df$cluster_idx)] <- base::length(cluster_order) + 1
         enrich_df$node_key <- base::paste(enrich_df$database, enrich_df$term, sep = "||")
@@ -897,7 +692,7 @@
             )
         }))
         enrich_meta <- enrich_meta[base::order(enrich_meta$first_cluster_idx, enrich_meta$best_q, -enrich_meta$hit_count, enrich_meta$term), , drop = FALSE]
-        en_order <- interleaved_order(enrich_meta, "database")
+        en_order <- .hc_kn_interleaved_order(enrich_meta, "database")
         enrich_meta <- enrich_meta[base::match(en_order, enrich_meta$node_key), , drop = FALSE]
         n_en <- base::nrow(enrich_meta)
         y_en <- if (n_en <= 1) {
@@ -978,7 +773,7 @@
         if (!"regulator_module" %in% base::colnames(upstream_df)) {
             upstream_df$regulator_module <- NA_character_
         }
-        upstream_df$qvalue <- clamp_q(upstream_df$qvalue)
+        upstream_df$qvalue <- .hc_kn_clamp_q(upstream_df$qvalue)
         upstream_df$cluster_idx <- cluster_idx_map[upstream_df$cluster]
         upstream_df$cluster_idx[base::is.na(upstream_df$cluster_idx)] <- base::length(cluster_order) + 1
         upstream_df$node_key <- base::paste(upstream_df$resource, upstream_df$term, sep = "||")
@@ -1004,7 +799,7 @@
             )
         }))
         upstream_meta <- upstream_meta[base::order(upstream_meta$first_cluster_idx, upstream_meta$best_q, -upstream_meta$hit_count, upstream_meta$term), , drop = FALSE]
-        up_order <- interleaved_order(upstream_meta, "resource")
+        up_order <- .hc_kn_interleaved_order(upstream_meta, "resource")
         upstream_meta <- upstream_meta[base::match(up_order, upstream_meta$node_key), , drop = FALSE]
         n_up <- base::nrow(upstream_meta)
         y_up <- if (n_up <= 1) {
@@ -1078,38 +873,17 @@
         stop("No edges to plot after filtering.")
     }
 
-    edges$qvalue <- clamp_q(edges$qvalue)
+    edges$qvalue <- .hc_kn_clamp_q(edges$qvalue)
     edges$neglog10_q <- -base::log10(base::pmax(edges$qvalue, 1e-300))
     edges$neglog10_q[!base::is.finite(edges$neglog10_q)] <- 0
     edges$neglog10_q <- base::pmin(12, edges$neglog10_q)
     edges$edge_alpha <- 0.24 + (0.56 * base::pmin(1, edges$neglog10_q / 6))
 
-    normalize_db <- function(x) {
-        x <- base::as.character(x)
-        low <- base::tolower(x)
-        out <- x
-        out[low %in% c("go", "gobp", "go_bp")] <- "Go"
-        out[low %in% c("kegg")] <- "Kegg"
-        out[low %in% c("hallmark")] <- "Hallmark"
-        out[low %in% c("reactome")] <- "Reactome"
-        out
-    }
-    edges$edge_subtype <- normalize_db(edges$edge_subtype)
-
-    to_dir <- function(x) {
-        x <- base::tolower(base::as.character(x))
-        if (x %in% c("activated", "up", "positive")) {
-            return("activated")
-        }
-        if (x %in% c("inhibited", "down", "negative")) {
-            return("inhibited")
-        }
-        ""
-    }
+    edges$edge_subtype <- .hc_kn_normalize_db(edges$edge_subtype)
 
     edges$direction_class <- ifelse(
         edges$edge_type == "upstream",
-        base::vapply(edges$direction, to_dir, FUN.VALUE = base::character(1)),
+        base::vapply(edges$direction, .hc_kn_to_dir, FUN.VALUE = base::character(1)),
         ""
     )
 
@@ -1162,7 +936,23 @@
         line_group_order[line_group_order %in% base::names(line_color_map)],
         base::setdiff(base::names(line_color_map), line_group_order)
     )
+    list(
+        enrich_df = enrich_df,
+        upstream_df = upstream_df,
+        module_nodes = module_nodes,
+        enrich_nodes = enrich_nodes,
+        enrich_edges = enrich_edges,
+        links = links,
+        upstream_nodes = upstream_nodes,
+        edges = edges
+    )
+}
 
+#' Module heatmap data and the alignment of heatmap rows, modules and links
+#' Part of .hc_plot_enrichment_upstream_network_driver().
+#' @noRd
+.hc_kn_heatmap_and_layout <- function(hcobject, cluster_calc, cluster_order, module_label_map, cluster_info, stored_hm, main_heatmap_col_order, col_order, cluster_columns, upstream_module_heatmap_mat, upstream_module_heatmap_col_order, upstream_module_heatmap_name, resolved_gfc_scale_limits, resolved_gfc_scale_ticks, module_nodes, enrich_edges, edges, heatmap_cluster_columns, overall_plot_scale, enrich_df, upstream_df) {
+    on.exit(base::rm(hcobject), add = TRUE)
     build_hc_heatmap_data <- function(cluster_order,
                                       module_label_map,
                                       cluster_info,
@@ -1178,7 +968,7 @@
         if (base::is.null(gfc_scale_ticks) ||
             !base::is.list(gfc_scale_ticks) ||
             !all(c("breaks", "labels") %in% base::names(gfc_scale_ticks))) {
-            gfc_scale_ticks <- compute_scale_ticks(gfc_scale_limits)
+            gfc_scale_ticks <- .hc_kn_compute_scale_ticks(gfc_scale_limits)
         }
 
         extract_heatmap <- function(stored_hm, cluster_info, cluster_order, module_label_map, override_mat) {
@@ -1387,6 +1177,24 @@
         )
     }
     overview_title <- "Module knowledge network"
+    list(
+        hc_heatmap_data = hc_heatmap_data,
+        cluster_order = cluster_order,
+        module_label_map = module_label_map,
+        module_nodes = module_nodes,
+        edges = edges,
+        page_column_layout = page_column_layout,
+        page_column_labels = page_column_labels,
+        enrich_page = enrich_page,
+        upstream_page = upstream_page,
+        overview_title = overview_title
+    )
+}
+
+#' Overview and per-module pages, PDF/PNG export and the stored result list
+#' Part of .hc_plot_enrichment_upstream_network_driver().
+#' @noRd
+.hc_kn_pages_and_export <- function(hc_heatmap_data, page_column_labels, page_column_layout, enrich_page, cluster_order, upstream_page, links, overview_title, module_label_map, overall_plot_scale, pdf_width, pdf_height, save_pdf, file_prefix, pdf_name, pdf_pointsize, show_plot, module_nodes, enrich_nodes, upstream_nodes, edges, enrichment_mode, upstream_mode, upstream_activity_input, label_mode, max_enrichment_per_module, max_upstream_per_module) {
     build_page <- function(focus_cluster = NULL) {
         .hc_kn_page_plot(
             hm = hc_heatmap_data,
@@ -1510,9 +1318,350 @@
             max_upstream_per_module = max_upstream_per_module
         )
     )
-    hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "knowledge_network"), output)
-    .hc_legacy_out(hcobject, output)
+    list(
+        output = output
+    )
 }
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_normalize_scale_limits <- function(x) {
+    if (base::is.null(x)) {
+        return(NULL)
+    }
+    x <- .hc_as_numeric_safely(x)
+    if (base::length(x) == 1) {
+        if (!base::is.finite(x) || x <= 0) {
+            stop("`gfc_scale_limits` as single value must be finite and > 0.")
+        }
+        return(c(-base::abs(x), base::abs(x)))
+    }
+    if (base::length(x) != 2 || any(!base::is.finite(x))) {
+        stop("`gfc_scale_limits` must be NULL, one positive number, or a numeric vector of length 2.")
+    }
+    x <- base::sort(x)
+    if (x[1] == x[2]) {
+        stop("`gfc_scale_limits` must have different min/max values.")
+    }
+    x
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_compute_scale_ticks <- function(lims) {
+    br <- pretty(lims, n = 5)
+    br <- br[
+        br >= lims[1] - .Machine$double.eps^0.5 &
+            br <= lims[2] + .Machine$double.eps^0.5
+    ]
+    if (!any(base::abs(br) < .Machine$double.eps^0.5)) {
+        br <- base::sort(base::unique(base::c(br, 0)))
+    }
+    if (base::length(br) < 3) {
+        br <- base::seq(lims[1], lims[2], length.out = 5)
+    }
+    tick_labels <- base::formatC(br, format = "fg", digits = 3)
+    tick_labels <- base::trimws(tick_labels)
+    tick_label_width <- base::max(base::nchar(tick_labels), na.rm = TRUE)
+    tick_labels <- base::format(tick_labels, width = tick_label_width, justify = "right")
+    list(
+        breaks = br,
+        labels = tick_labels
+    )
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_check_optional_limit <- function(x, arg) {
+    if (base::is.null(x)) {
+        return(NULL)
+    }
+    if (!base::is.numeric(x) || base::length(x) != 1 || base::is.na(x) || x < 1) {
+        stop("`", arg, "` must be NULL or a positive integer.")
+    }
+    base::as.integer(x)
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_read_xlsx_sheet <- function(file, sheet) {
+    if (!requireNamespace("openxlsx", quietly = TRUE)) {
+        return(NULL)
+    }
+    if (!base::file.exists(file)) {
+        return(NULL)
+    }
+    out <- tryCatch(
+        openxlsx::read.xlsx(xlsxFile = file, sheet = sheet),
+        error = function(e) NULL
+    )
+    if (base::is.null(out) || !base::is.data.frame(out) || base::nrow(out) == 0) {
+        return(NULL)
+    }
+    out
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_read_enrichment_xlsx_by_mode <- function(file, mode = c("selected", "significant")) {
+    mode <- base::match.arg(mode)
+    if (!requireNamespace("openxlsx", quietly = TRUE)) {
+        return(NULL)
+    }
+    if (!base::file.exists(file)) {
+        return(NULL)
+    }
+    sheet_names <- tryCatch(openxlsx::getSheetNames(file), error = function(e) NULL)
+    if (base::is.null(sheet_names) || base::length(sheet_names) == 0) {
+        return(NULL)
+    }
+    if (identical(mode, "selected")) {
+        top_like <- base::grep("^top_[0-9]+_enrichments_all_dbs$", sheet_names, value = TRUE)
+        if (base::length(top_like) > 1) {
+            ord <- base::order(
+                .hc_as_integer_safely(base::sub("^top_([0-9]+)_.*$", "\\1", top_like)),
+                decreasing = TRUE,
+                na.last = TRUE
+            )
+            top_like <- top_like[ord]
+        }
+        candidate_sheets <- base::unique(base::c("selected_enrichments_all_dbs", top_like))
+    } else {
+        candidate_sheets <- "significant_enrichments_all_dbs"
+    }
+    for (nm in candidate_sheets) {
+        if (!(nm %in% sheet_names)) {
+            next
+        }
+        tmp <- .hc_kn_read_xlsx_sheet(file = file, sheet = nm)
+        if (!base::is.null(tmp) && base::nrow(tmp) > 0) {
+            return(tmp)
+        }
+    }
+    NULL
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_normalize_enrichment_df <- function(df) {
+    if (base::is.null(df) || !base::is.data.frame(df) || base::nrow(df) == 0) {
+        return(NULL)
+    }
+    out <- base::as.data.frame(df, stringsAsFactors = FALSE)
+    if (!("database" %in% base::colnames(out))) {
+        if ("DB" %in% base::colnames(out)) {
+            out$database <- base::as.character(out$DB)
+        } else {
+            out$database <- NA_character_
+        }
+    }
+    if (!("cluster" %in% base::colnames(out))) {
+        return(NULL)
+    }
+    if (!("term" %in% base::colnames(out))) {
+        if ("Description" %in% base::colnames(out)) {
+            out$term <- base::as.character(out$Description)
+        } else {
+            return(NULL)
+        }
+    }
+    if (!("qvalue" %in% base::colnames(out))) {
+        if ("p.adjust" %in% base::colnames(out)) {
+            out$qvalue <- .hc_as_numeric_safely(out$p.adjust)
+        } else if ("pvalue" %in% base::colnames(out)) {
+            out$qvalue <- .hc_as_numeric_safely(out$pvalue)
+        } else {
+            out$qvalue <- NA_real_
+        }
+    }
+    out$database <- base::as.character(out$database)
+    out$cluster <- base::as.character(out$cluster)
+    out$term <- base::as.character(out$term)
+    out$qvalue <- .hc_as_numeric_safely(out$qvalue)
+    out <- out[!base::is.na(out$cluster) & !base::is.na(out$term) & out$term != "", , drop = FALSE]
+    if (base::nrow(out) == 0) {
+        return(NULL)
+    }
+    out
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_normalize_upstream_df <- function(df) {
+    if (base::is.null(df) || !base::is.data.frame(df) || base::nrow(df) == 0) {
+        return(NULL)
+    }
+    out <- base::as.data.frame(df, stringsAsFactors = FALSE)
+    if (!("resource" %in% base::colnames(out))) {
+        if ("Resource" %in% base::colnames(out)) {
+            out$resource <- base::as.character(out$Resource)
+        } else {
+            out$resource <- NA_character_
+        }
+    }
+    if (!("cluster" %in% base::colnames(out))) {
+        return(NULL)
+    }
+    if (!("term" %in% base::colnames(out))) {
+        if ("source" %in% base::colnames(out)) {
+            out$term <- base::as.character(out$source)
+        } else {
+            return(NULL)
+        }
+    }
+    if (!("qvalue" %in% base::colnames(out))) {
+        if ("p.adjust" %in% base::colnames(out)) {
+            out$qvalue <- .hc_as_numeric_safely(out$p.adjust)
+        } else if ("pvalue" %in% base::colnames(out)) {
+            out$qvalue <- .hc_as_numeric_safely(out$pvalue)
+        } else {
+            out$qvalue <- NA_real_
+        }
+    }
+    if (!("direction" %in% base::colnames(out))) {
+        out$direction <- NA_character_
+    }
+    out$resource <- base::as.character(out$resource)
+    out$resource[base::tolower(out$resource) == "pathway"] <- "Pathway"
+    out$resource[base::tolower(out$resource) == "tf"] <- "TF"
+    out$cluster <- base::as.character(out$cluster)
+    out$term <- base::as.character(out$term)
+    out$qvalue <- .hc_as_numeric_safely(out$qvalue)
+    out$direction <- base::as.character(out$direction)
+    out <- out[!base::is.na(out$cluster) & !base::is.na(out$term) & out$term != "", , drop = FALSE]
+    if (base::nrow(out) == 0) {
+        return(NULL)
+    }
+    out
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_resolve_enrichment_df <- function(store, mode) {
+    key <- if (identical(mode, "selected")) "selected_enrichments_all_dbs" else "significant_enrichments_all_dbs"
+    direct <- .hc_kn_normalize_enrichment_df(store[[key]])
+    if (!base::is.null(direct) && base::nrow(direct) > 0) {
+        return(direct)
+    }
+    if (identical(mode, "selected") && base::is.list(store[["top_all_dbs"]])) {
+        cand <- .hc_kn_normalize_enrichment_df(store[["top_all_dbs"]][["result"]])
+        if (!base::is.null(cand) && base::nrow(cand) > 0) {
+            return(cand)
+        }
+    }
+    per_db_keys <- base::grep("^top_", base::names(store), value = TRUE)
+    per_db_keys <- per_db_keys[!per_db_keys %in% c("top_all_dbs", "top_all_dbs_mixed")]
+    if (base::length(per_db_keys) > 0) {
+        collected <- base::lapply(per_db_keys, function(k) {
+            entry <- store[[k]]
+            if (!base::is.list(entry)) {
+                return(NULL)
+            }
+            subkey <- if (identical(mode, "selected")) "selected_enrichments" else "significant_enrichments"
+            .hc_kn_normalize_enrichment_df(entry[[subkey]])
+        })
+        collected <- collected[!base::vapply(collected, base::is.null, FUN.VALUE = base::logical(1))]
+        if (base::length(collected) > 0) {
+            out <- base::do.call(base::rbind, collected)
+            base::rownames(out) <- NULL
+            return(out)
+        }
+    }
+    NULL
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_resolve_upstream_df <- function(store, mode) {
+    key <- if (identical(mode, "selected")) "selected_upstream_all" else "significant_upstream_all"
+    .hc_kn_normalize_upstream_df(store[[key]])
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_clamp_q <- function(x) {
+    x <- .hc_as_numeric_safely(x)
+    x[base::is.na(x) | x <= 0] <- 1e-300
+    x
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_limit_per_module <- function(df, cluster_col, q_col, n_max) {
+    if (base::is.null(n_max) || base::nrow(df) == 0) {
+        return(df)
+    }
+    split_idx <- base::split(base::seq_len(base::nrow(df)), base::as.character(df[[cluster_col]]))
+    kept <- base::lapply(split_idx, function(idx) {
+        sub <- df[idx, , drop = FALSE]
+        qv <- .hc_kn_clamp_q(sub[[q_col]])
+        ord <- base::order(qv)
+        sub[ord[base::seq_len(base::min(base::length(ord), n_max))], , drop = FALSE]
+    })
+    out <- base::do.call(base::rbind, kept)
+    base::rownames(out) <- NULL
+    out
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_interleaved_order <- function(meta_df, group_col) {
+    if (base::is.null(meta_df) || base::nrow(meta_df) == 0) {
+        return(base::character(0))
+    }
+    group_levels <- base::unique(base::as.character(meta_df[[group_col]]))
+    bucket_levels <- base::sort(base::unique(meta_df$first_cluster_idx))
+    ordered <- base::character(0)
+    for (b in bucket_levels) {
+        bucket <- meta_df[meta_df$first_cluster_idx == b, , drop = FALSE]
+        group_lists <- base::lapply(group_levels, function(g) {
+            x <- bucket[base::as.character(bucket[[group_col]]) == g, , drop = FALSE]
+            if (base::nrow(x) == 0) {
+                return(base::character(0))
+            }
+            x <- x[base::order(x$best_q, -x$hit_count, x$mean_cluster_idx, x$term), , drop = FALSE]
+            x$node_key
+        })
+        base::names(group_lists) <- group_levels
+        max_len <- base::max(base::lengths(group_lists))
+        for (k in base::seq_len(max_len)) {
+            for (g in group_levels) {
+                if (base::length(group_lists[[g]]) >= k) {
+                    ordered <- base::c(ordered, group_lists[[g]][k])
+                }
+            }
+        }
+    }
+    ordered <- base::unique(ordered)
+    base::c(ordered, base::setdiff(meta_df$node_key, ordered))
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_normalize_db <- function(x) {
+    x <- base::as.character(x)
+    low <- base::tolower(x)
+    out <- x
+    out[low %in% c("go", "gobp", "go_bp")] <- "Go"
+    out[low %in% c("kegg")] <- "Kegg"
+    out[low %in% c("hallmark")] <- "Hallmark"
+    out[low %in% c("reactome")] <- "Reactome"
+    out
+}
+
+#' Helper of .hc_plot_enrichment_upstream_network_driver()
+#' @noRd
+.hc_kn_to_dir <- function(x) {
+    x <- base::tolower(base::as.character(x))
+    if (x %in% c("activated", "up", "positive")) {
+        return("activated")
+    }
+    if (x %in% c("inhibited", "down", "negative")) {
+        return("inhibited")
+    }
+    ""
+}
+
 
 
 # Within each module, drop enrichment terms whose genes lie mostly (share

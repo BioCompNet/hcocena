@@ -269,34 +269,13 @@
     activity_input <- base::match.arg(activity_input, choices = c("gfc", "fc"))
     heatmap_side <- base::match.arg(base::tolower(base::as.character(heatmap_side)), choices = c("left", "right"))
 
-    normalize_scale_limits <- function(x) {
-        if (base::is.null(x)) {
-            return(NULL)
-        }
-        x <- .hc_as_numeric_safely(x)
-        if (base::length(x) == 1) {
-            if (!base::is.finite(x) || x <= 0) {
-                stop("`gfc_scale_limits` as single value must be finite and > 0.")
-            }
-            return(c(-base::abs(x), base::abs(x)))
-        }
-        if (base::length(x) != 2 || any(!base::is.finite(x))) {
-            stop("`gfc_scale_limits` must be NULL, one positive number, or a numeric vector of length 2.")
-        }
-        x <- base::sort(x)
-        if (x[1] == x[2]) {
-            stop("`gfc_scale_limits` must have different min/max values.")
-        }
-        x
-    }
-
     resolve_gfc_scale_limits <- function(input_limits) {
-        lims <- normalize_scale_limits(input_limits)
+        lims <- .hc_ui_normalize_scale_limits(input_limits)
         if (!base::is.null(lims)) {
             return(lims)
         }
         stored <- tryCatch(
-            normalize_scale_limits(hcobject[["integrated_output"]][["cluster_calc"]][["gfc_scale_limits"]]),
+            .hc_ui_normalize_scale_limits(hcobject[["integrated_output"]][["cluster_calc"]][["gfc_scale_limits"]]),
             error = function(e) NULL
         )
         if (!base::is.null(stored)) {
@@ -309,30 +288,8 @@
         c(-base::abs(fallback_lim), base::abs(fallback_lim))
     }
 
-    compute_scale_ticks <- function(lims) {
-        br <- pretty(lims, n = 5)
-        br <- br[
-            br >= lims[1] - .Machine$double.eps^0.5 &
-                br <= lims[2] + .Machine$double.eps^0.5
-        ]
-        if (!any(base::abs(br) < .Machine$double.eps^0.5)) {
-            br <- base::sort(base::unique(base::c(br, 0)))
-        }
-        if (base::length(br) < 3) {
-            br <- base::seq(lims[1], lims[2], length.out = 5)
-        }
-        tick_labels <- base::formatC(br, format = "fg", digits = 3)
-        tick_labels <- base::trimws(tick_labels)
-        tick_label_width <- base::max(base::nchar(tick_labels), na.rm = TRUE)
-        tick_labels <- base::format(tick_labels, width = tick_label_width, justify = "right")
-        list(
-            breaks = br,
-            labels = tick_labels
-        )
-    }
-
     gfc_scale_limits <- resolve_gfc_scale_limits(gfc_scale_limits)
-    gfc_scale_ticks <- compute_scale_ticks(gfc_scale_limits)
+    gfc_scale_ticks <- .hc_ui_compute_scale_ticks(gfc_scale_limits)
 
     if (base::is.null(hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]])) {
         stop("No cluster information found. Run `hc_cluster_calculation()` first.")
@@ -412,46 +369,66 @@
     module_label_map_current <- module_label_map[cluster_order]
 
     gfc_all <- hcobject[["integrated_output"]][["GFC_all_layers"]]
+    part <- .hc_ui_activity_inputs(gfc_all, hcobject, activity_input, fc_comparisons, cluster_info, cluster_order, custom_pathway_gmt)
+    fc_summary <- part$fc_summary
+    activity_mat <- part$activity_mat
+    module_heatmap_mat <- part$module_heatmap_mat
+    module_heatmap_col_order <- part$module_heatmap_col_order
+    module_heatmap_name <- part$module_heatmap_name
+    activity_module_heatmap_mat <- part$activity_module_heatmap_mat
+    condition_levels <- part$condition_levels
+    organism <- part$organism
+    tf_network <- part$tf_network
+    tf_database_label <- part$tf_database_label
+    pathway_network <- part$pathway_network
+    pathway_database_label <- part$pathway_database_label
+    custom_pathway_network <- part$custom_pathway_network
+    custom_pathway_paths <- part$custom_pathway_paths
+    custom_pathway_databases <- part$custom_pathway_databases
+    universe_genes <- part$universe_genes
+    module_genes <- part$module_genes
+
+    part <- .hc_ui_load_networks(resources, organism, tf_resource, tf_confidence, universe_genes, progeny_top, custom_pathway_network, tf_network, tf_database_label, pathway_network, pathway_database_label)
+    tf_network <- part$tf_network
+    tf_database_label <- part$tf_database_label
+    pathway_network <- part$pathway_network
+    pathway_database_label <- part$pathway_database_label
+
+    part <- .hc_ui_run_resources(cluster_order, module_label_map_current, module_genes, universe_genes, minsize, padj, activity_mat, activity_module_heatmap_mat, condition_levels, qval, min_overlap, redundancy_jaccard, collapse_redundant, top, tf_database_label, tf_network, pathway_database_label, pathway_network)
+    tf_out <- part$tf_out
+    pathway_out <- part$pathway_out
+    selected_all <- part$selected_all
+    significant_all <- part$significant_all
+    all_by_condition_all <- part$all_by_condition_all
+    selected_by_condition_all <- part$selected_by_condition_all
+    significant_by_condition_all <- part$significant_by_condition_all
+    term_order_all <- part$term_order_all
+    term_order_by_condition_all <- part$term_order_by_condition_all
+    term_order_tf <- part$term_order_tf
+    term_order_pathway <- part$term_order_pathway
+    part <- .hc_ui_overview_plots(selected_all, significant_all, selected_by_condition_all, significant_by_condition_all, tf_out, pathway_out, hcobject, all_by_condition_all, cluster_order, module_label_map_current, term_order_all, overall_plot_scale, cluster_info, gfc_all, stored_hm, main_heatmap_col_order, cluster_columns, col_order, module_heatmap_mat, module_heatmap_col_order, module_heatmap_name, gfc_scale_limits, gfc_scale_ticks, heatmap_side, term_order_tf, term_order_pathway)
+    activity_score_limit <- part$activity_score_limit
+    excel_path <- part$excel_path
+    pdf_path <- part$pdf_path
+    dot_plot <- part$dot_plot
+    heatmap_plot <- part$heatmap_plot
+    combined_plot <- part$combined_plot
+    combined_plot_tf <- part$combined_plot_tf
+    combined_plot_pathway <- part$combined_plot_pathway
+
+    part <- .hc_ui_plots_and_exports(plot_per_comparison, selected_by_condition_all, condition_levels, significant_by_condition_all, consistent_terms, term_order_by_condition_all, term_order_all, cluster_order, activity_module_heatmap_mat, module_label_map_current, cluster_info, gfc_all, stored_hm, main_heatmap_col_order, cluster_columns, col_order, module_heatmap_name, gfc_scale_limits, gfc_scale_ticks, heatmap_side, activity_score_limit, overall_plot_scale, hcobject, combined_plot, combined_plot_tf, combined_plot_pathway, dot_plot, heatmap_plot, excel_path, save_pdf, selected_all, pdf_width, pdf_height, pdf_path, pdf_pointsize, plot, significant_all, all_by_condition_all, tf_out, pathway_out, module_heatmap_mat, module_heatmap_col_order, activity_input, fc_summary, custom_pathway_paths, pathway_database_label, custom_pathway_databases, resources, method, tf_resource, tf_database_label, tf_confidence, progeny_top, universe_genes, minsize, min_overlap, collapse_redundant, redundancy_jaccard, qval, padj)
+    output <- part$output
+    hcobject <- part$hcobject
+    .hc_legacy_out(hcobject, output)
+}
+
+#' Activity matrix (GFC or fold changes), module means, test universe
+#' Part of .hc_upstream_inference_driver().
+#' @noRd
+.hc_ui_activity_inputs <- function(gfc_all, hcobject, activity_input, fc_comparisons, cluster_info, cluster_order, custom_pathway_gmt) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (base::is.null(gfc_all) || base::nrow(gfc_all) == 0 || base::ncol(gfc_all) < 2) {
         stop("Missing or invalid `integrated_output$GFC_all_layers`.")
-    }
-    .hc_ui_collapse_duplicate_rows <- function(mat) {
-        if (!base::anyDuplicated(base::rownames(mat))) {
-            return(mat)
-        }
-        split_idx <- base::split(base::seq_len(base::nrow(mat)), base::rownames(mat))
-        out <- base::t(base::vapply(
-            split_idx,
-            function(idx) {
-                vals <- base::colMeans(mat[idx, , drop = FALSE], na.rm = TRUE)
-                vals[base::is.nan(vals)] <- NA_real_
-                vals
-            },
-            FUN.VALUE = base::numeric(base::ncol(mat))
-        ))
-        out <- out %>% base::as.matrix()
-        out
-    }
-    .hc_ui_collapse_duplicate_columns <- function(mat) {
-        if (!base::anyDuplicated(base::colnames(mat))) {
-            return(mat)
-        }
-        split_idx <- base::split(base::seq_len(base::ncol(mat)), base::colnames(mat))
-        out <- base::vapply(
-            split_idx,
-            function(idx) {
-                if (base::length(idx) == 1) {
-                    return(mat[, idx])
-                }
-                vals <- base::rowMeans(mat[, idx, drop = FALSE], na.rm = TRUE)
-                vals[base::is.nan(vals)] <- NA_real_
-                vals
-            },
-            FUN.VALUE = base::numeric(base::nrow(mat))
-        )
-        out <- out %>% base::as.matrix()
-        base::rownames(out) <- base::rownames(mat)
-        out
     }
     .hc_ui_get_integrated_net_genes <- function() {
         merged_net <- hcobject[["integrated_output"]][["merged_net"]]
@@ -517,76 +494,6 @@
         base::colnames(set_mean_mat) <- grp_levels
         base::rownames(set_mean_mat) <- base::rownames(expr_mat)
         set_mean_mat
-    }
-    .hc_ui_parse_fc_comparisons <- function(fc_comparisons) {
-        if (base::is.null(fc_comparisons) || base::length(fc_comparisons) == 0) {
-            stop(
-                "`fc_comparisons` must be provided when `activity_input = 'fc'`. ",
-                "Use entries like 'groupA_vs_groupB'."
-            )
-        }
-        parse_one <- function(x) {
-            x <- base::trimws(base::as.character(x))
-            if (base::is.na(x) || x == "") {
-                return(NULL)
-            }
-            parts <- base::strsplit(x, "\\s*_vs_\\s*", perl = TRUE)[[1]]
-            if (base::length(parts) != 2) {
-                parts <- base::strsplit(x, "\\s+vs\\s+", perl = TRUE)[[1]]
-            }
-            if (base::length(parts) != 2) {
-                stop(
-                    "Invalid `fc_comparisons` entry: '", x, "'. ",
-                    "Use format 'groupA_vs_groupB'."
-                )
-            }
-            num <- base::trimws(parts[[1]])
-            den <- base::trimws(parts[[2]])
-            if (num == "" || den == "") {
-                stop(
-                    "Invalid `fc_comparisons` entry: '", x, "'. ",
-                    "Both groups must be non-empty."
-                )
-            }
-            base::data.frame(
-                comparison = base::paste0(num, "_vs_", den),
-                numerator = num,
-                denominator = den,
-                stringsAsFactors = FALSE
-            )
-        }
-        out <- base::lapply(fc_comparisons, parse_one)
-        out <- out[!base::vapply(out, base::is.null, FUN.VALUE = base::logical(1))]
-        if (base::length(out) == 0) {
-            stop("No valid entries in `fc_comparisons`.")
-        }
-        out <- base::do.call(base::rbind, out)
-        out <- out[!duplicated(out$comparison), , drop = FALSE]
-        base::rownames(out) <- NULL
-        out
-    }
-    .hc_ui_prepare_activity_matrix_from_gfc <- function(gfc_df) {
-        gene_col <- if ("Gene" %in% base::colnames(gfc_df)) "Gene" else base::colnames(gfc_df)[base::ncol(gfc_df)]
-        # By index, not by name: `GFC_all_layers` repeats its condition columns
-        # when the layers share group names, and setdiff() on the names would
-        # collapse those duplicates - silently dropping every layer after the
-        # first.
-        value_idx <- base::setdiff(
-            base::seq_len(base::ncol(gfc_df)),
-            base::which(base::colnames(gfc_df) %in% gene_col)
-        )
-        value_cols <- base::colnames(gfc_df)[value_idx]
-        mat <- gfc_df[, value_idx, drop = FALSE] %>% base::as.matrix()
-        base::colnames(mat) <- value_cols
-        mode(mat) <- "numeric"
-        base::rownames(mat) <- base::as.character(gfc_df[[gene_col]])
-        keep_rows <- base::rowSums(!base::is.na(mat)) > 0
-        mat <- mat[keep_rows, , drop = FALSE]
-        if (base::nrow(mat) == 0) {
-            stop("No non-missing rows available in GFC matrix.")
-        }
-        mat <- .hc_ui_collapse_duplicate_rows(mat)
-        mat
     }
     .hc_ui_resolve_group_labels <- function(info_dataset) {
         info_dataset <- info_dataset %>% base::as.data.frame(stringsAsFactors = FALSE)
@@ -678,29 +585,6 @@
             missing = missing_labels
         )
     }
-    .hc_ui_module_means_from_gene_matrix <- function(gene_mat, cluster_info, cluster_order) {
-        out_list <- list()
-        for (cl in cluster_order) {
-            genes <- dplyr::filter(cluster_info, color == cl) %>%
-                dplyr::pull(., "gene_n") %>%
-                base::strsplit(split = ",") %>%
-                base::unlist()
-            genes <- base::unique(base::as.character(genes))
-            genes <- base::intersect(genes, base::rownames(gene_mat))
-            if (base::length(genes) == 0) {
-                next
-            }
-            vals <- gene_mat[genes, , drop = FALSE]
-            out <- base::colMeans(vals, na.rm = TRUE)
-            out[base::is.nan(out)] <- NA_real_
-            out_list[[cl]] <- out
-        }
-        if (base::length(out_list) == 0) {
-            return(NULL)
-        }
-        out_mat <- base::do.call(base::rbind, out_list)
-        out_mat %>% base::as.matrix()
-    }
 
     fc_summary <- NULL
     activity_mat <- NULL
@@ -782,7 +666,31 @@
             base::unlist()
         base::intersect(base::unique(base::as.character(genes)), universe_genes)
     }), cluster_order)
+    list(
+        fc_summary = fc_summary,
+        activity_mat = activity_mat,
+        module_heatmap_mat = module_heatmap_mat,
+        module_heatmap_col_order = module_heatmap_col_order,
+        module_heatmap_name = module_heatmap_name,
+        activity_module_heatmap_mat = activity_module_heatmap_mat,
+        condition_levels = condition_levels,
+        organism = organism,
+        tf_network = tf_network,
+        tf_database_label = tf_database_label,
+        pathway_network = pathway_network,
+        pathway_database_label = pathway_database_label,
+        custom_pathway_network = custom_pathway_network,
+        custom_pathway_paths = custom_pathway_paths,
+        custom_pathway_databases = custom_pathway_databases,
+        universe_genes = universe_genes,
+        module_genes = module_genes
+    )
+}
 
+#' Regulator networks: CollecTRI/DoRothEA for TFs, PROGENy or custom GMTs for pathways
+#' Part of .hc_upstream_inference_driver().
+#' @noRd
+.hc_ui_load_networks <- function(resources, organism, tf_resource, tf_confidence, universe_genes, progeny_top, custom_pathway_network, tf_network, tf_database_label, pathway_network, pathway_database_label) {
     if ("TF" %in% resources) {
         tf_network <- .hc_ui_load_tf_network(
             organism = organism,
@@ -855,7 +763,18 @@
             }
         }
     }
+    list(
+        tf_network = tf_network,
+        tf_database_label = tf_database_label,
+        pathway_network = pathway_network,
+        pathway_database_label = pathway_database_label
+    )
+}
 
+#' Over-representation, target scores and activities for the TF and pathway resources
+#' Part of .hc_upstream_inference_driver().
+#' @noRd
+.hc_ui_run_resources <- function(cluster_order, module_label_map_current, module_genes, universe_genes, minsize, padj, activity_mat, activity_module_heatmap_mat, condition_levels, qval, min_overlap, redundancy_jaccard, collapse_redundant, top, tf_database_label, tf_network, pathway_database_label, pathway_network) {
     summary_cols <- c(
         "resource",
         "database",
@@ -1162,6 +1081,26 @@
     )
     term_order_tf <- term_order_all[grepl("\\[TF\\]$", term_order_all)]
     term_order_pathway <- term_order_all[grepl("\\[Pathway\\]$", term_order_all)]
+    list(
+        tf_out = tf_out,
+        pathway_out = pathway_out,
+        selected_all = selected_all,
+        significant_all = significant_all,
+        all_by_condition_all = all_by_condition_all,
+        selected_by_condition_all = selected_by_condition_all,
+        significant_by_condition_all = significant_by_condition_all,
+        term_order_all = term_order_all,
+        term_order_by_condition_all = term_order_by_condition_all,
+        term_order_tf = term_order_tf,
+        term_order_pathway = term_order_pathway
+    )
+}
+
+#' Score scale, export tables and the overview plots (dot plot, heatmaps)
+#' Part of .hc_upstream_inference_driver().
+#' @noRd
+.hc_ui_overview_plots <- function(selected_all, significant_all, selected_by_condition_all, significant_by_condition_all, tf_out, pathway_out, hcobject, all_by_condition_all, cluster_order, module_label_map_current, term_order_all, overall_plot_scale, cluster_info, gfc_all, stored_hm, main_heatmap_col_order, cluster_columns, col_order, module_heatmap_mat, module_heatmap_col_order, module_heatmap_name, gfc_scale_limits, gfc_scale_ticks, heatmap_side, term_order_tf, term_order_pathway) {
+    on.exit(base::rm(hcobject), add = TRUE)
     all_scores_for_scale <- .hc_as_numeric_safely(base::c(
         selected_all$score,
         significant_all$score,
@@ -1194,41 +1133,6 @@
     )
     excel_path <- base::paste0(file_prefix, "/Upstream_Inference.xlsx")
     pdf_path <- base::paste0(file_prefix, "/Upstream_Inference.pdf")
-
-    .hc_ui_excel_safe_sheet_names <- function(nms) {
-        if (base::is.null(nms) || base::length(nms) == 0) {
-            return(base::character(0))
-        }
-        out <- base::as.character(nms)
-        out <- gsub("[\\[\\]\\*\\?/\\\\:]", "_", out)
-        out[out == "" | base::is.na(out)] <- "sheet"
-        out <- base::substr(out, 1, 31)
-        used <- base::character(0)
-        for (i in base::seq_along(out)) {
-            nm <- out[[i]]
-            if (!(nm %in% used)) {
-                used <- base::c(used, nm)
-                next
-            }
-            base_nm <- nm
-            k <- 2L
-            repeat {
-                suffix <- base::paste0("_", k)
-                keep <- 31 - base::nchar(suffix)
-                if (keep < 1) {
-                    keep <- 1
-                }
-                cand <- base::paste0(base::substr(base_nm, 1, keep), suffix)
-                if (!(cand %in% used)) {
-                    out[[i]] <- cand
-                    used <- base::c(used, cand)
-                    break
-                }
-                k <- k + 1L
-            }
-        }
-        out
-    }
 
     export_tables <- list(
         selected_upstream_all = selected_all,
@@ -1338,7 +1242,23 @@
         show_horizontal_lines = FALSE,
         overall_plot_scale = overall_plot_scale, hcobject = hcobject
     )
+    list(
+        activity_score_limit = activity_score_limit,
+        excel_path = excel_path,
+        pdf_path = pdf_path,
+        dot_plot = dot_plot,
+        heatmap_plot = heatmap_plot,
+        combined_plot = combined_plot,
+        combined_plot_tf = combined_plot_tf,
+        combined_plot_pathway = combined_plot_pathway
+    )
+}
 
+#' Per-comparison plots, PDF/Excel export and the stored result list
+#' Part of .hc_upstream_inference_driver().
+#' @noRd
+.hc_ui_plots_and_exports <- function(plot_per_comparison, selected_by_condition_all, condition_levels, significant_by_condition_all, consistent_terms, term_order_by_condition_all, term_order_all, cluster_order, activity_module_heatmap_mat, module_label_map_current, cluster_info, gfc_all, stored_hm, main_heatmap_col_order, cluster_columns, col_order, module_heatmap_name, gfc_scale_limits, gfc_scale_ticks, heatmap_side, activity_score_limit, overall_plot_scale, hcobject, combined_plot, combined_plot_tf, combined_plot_pathway, dot_plot, heatmap_plot, excel_path, save_pdf, selected_all, pdf_width, pdf_height, pdf_path, pdf_pointsize, plot, significant_all, all_by_condition_all, tf_out, pathway_out, module_heatmap_mat, module_heatmap_col_order, activity_input, fc_summary, custom_pathway_paths, pathway_database_label, custom_pathway_databases, resources, method, tf_resource, tf_database_label, tf_confidence, progeny_top, universe_genes, minsize, min_overlap, collapse_redundant, redundancy_jaccard, qval, padj) {
+    on.exit(base::rm(hcobject), add = TRUE)
     combined_plots_by_condition <- list()
     if (isTRUE(plot_per_comparison) &&
         base::nrow(selected_by_condition_all) > 0 &&
@@ -1550,8 +1470,242 @@
         files = export_files
     )
     hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "upstream_inference"), output)
-    .hc_legacy_out(hcobject, output)
+    list(
+        output = output,
+        hcobject = hcobject
+    )
 }
+
+#' Helper of .hc_upstream_inference_driver()
+#' @noRd
+.hc_ui_normalize_scale_limits <- function(x) {
+    if (base::is.null(x)) {
+        return(NULL)
+    }
+    x <- .hc_as_numeric_safely(x)
+    if (base::length(x) == 1) {
+        if (!base::is.finite(x) || x <= 0) {
+            stop("`gfc_scale_limits` as single value must be finite and > 0.")
+        }
+        return(c(-base::abs(x), base::abs(x)))
+    }
+    if (base::length(x) != 2 || any(!base::is.finite(x))) {
+        stop("`gfc_scale_limits` must be NULL, one positive number, or a numeric vector of length 2.")
+    }
+    x <- base::sort(x)
+    if (x[1] == x[2]) {
+        stop("`gfc_scale_limits` must have different min/max values.")
+    }
+    x
+}
+
+#' Helper of .hc_upstream_inference_driver()
+#' @noRd
+.hc_ui_compute_scale_ticks <- function(lims) {
+    br <- pretty(lims, n = 5)
+    br <- br[
+        br >= lims[1] - .Machine$double.eps^0.5 &
+            br <= lims[2] + .Machine$double.eps^0.5
+    ]
+    if (!any(base::abs(br) < .Machine$double.eps^0.5)) {
+        br <- base::sort(base::unique(base::c(br, 0)))
+    }
+    if (base::length(br) < 3) {
+        br <- base::seq(lims[1], lims[2], length.out = 5)
+    }
+    tick_labels <- base::formatC(br, format = "fg", digits = 3)
+    tick_labels <- base::trimws(tick_labels)
+    tick_label_width <- base::max(base::nchar(tick_labels), na.rm = TRUE)
+    tick_labels <- base::format(tick_labels, width = tick_label_width, justify = "right")
+    list(
+        breaks = br,
+        labels = tick_labels
+    )
+}
+
+#' Helper of .hc_upstream_inference_driver()
+#' @noRd
+.hc_ui_collapse_duplicate_rows <- function(mat) {
+    if (!base::anyDuplicated(base::rownames(mat))) {
+        return(mat)
+    }
+    split_idx <- base::split(base::seq_len(base::nrow(mat)), base::rownames(mat))
+    out <- base::t(base::vapply(
+        split_idx,
+        function(idx) {
+            vals <- base::colMeans(mat[idx, , drop = FALSE], na.rm = TRUE)
+            vals[base::is.nan(vals)] <- NA_real_
+            vals
+        },
+        FUN.VALUE = base::numeric(base::ncol(mat))
+    ))
+    out <- out %>% base::as.matrix()
+    out
+}
+
+#' Helper of .hc_upstream_inference_driver()
+#' @noRd
+.hc_ui_collapse_duplicate_columns <- function(mat) {
+    if (!base::anyDuplicated(base::colnames(mat))) {
+        return(mat)
+    }
+    split_idx <- base::split(base::seq_len(base::ncol(mat)), base::colnames(mat))
+    out <- base::vapply(
+        split_idx,
+        function(idx) {
+            if (base::length(idx) == 1) {
+                return(mat[, idx])
+            }
+            vals <- base::rowMeans(mat[, idx, drop = FALSE], na.rm = TRUE)
+            vals[base::is.nan(vals)] <- NA_real_
+            vals
+        },
+        FUN.VALUE = base::numeric(base::nrow(mat))
+    )
+    out <- out %>% base::as.matrix()
+    base::rownames(out) <- base::rownames(mat)
+    out
+}
+
+#' Helper of .hc_upstream_inference_driver()
+#' @noRd
+.hc_ui_parse_fc_comparisons <- function(fc_comparisons) {
+    if (base::is.null(fc_comparisons) || base::length(fc_comparisons) == 0) {
+        stop(
+            "`fc_comparisons` must be provided when `activity_input = 'fc'`. ",
+            "Use entries like 'groupA_vs_groupB'."
+        )
+    }
+    parse_one <- function(x) {
+        x <- base::trimws(base::as.character(x))
+        if (base::is.na(x) || x == "") {
+            return(NULL)
+        }
+        parts <- base::strsplit(x, "\\s*_vs_\\s*", perl = TRUE)[[1]]
+        if (base::length(parts) != 2) {
+            parts <- base::strsplit(x, "\\s+vs\\s+", perl = TRUE)[[1]]
+        }
+        if (base::length(parts) != 2) {
+            stop(
+                "Invalid `fc_comparisons` entry: '", x, "'. ",
+                "Use format 'groupA_vs_groupB'."
+            )
+        }
+        num <- base::trimws(parts[[1]])
+        den <- base::trimws(parts[[2]])
+        if (num == "" || den == "") {
+            stop(
+                "Invalid `fc_comparisons` entry: '", x, "'. ",
+                "Both groups must be non-empty."
+            )
+        }
+        base::data.frame(
+            comparison = base::paste0(num, "_vs_", den),
+            numerator = num,
+            denominator = den,
+            stringsAsFactors = FALSE
+        )
+    }
+    out <- base::lapply(fc_comparisons, parse_one)
+    out <- out[!base::vapply(out, base::is.null, FUN.VALUE = base::logical(1))]
+    if (base::length(out) == 0) {
+        stop("No valid entries in `fc_comparisons`.")
+    }
+    out <- base::do.call(base::rbind, out)
+    out <- out[!duplicated(out$comparison), , drop = FALSE]
+    base::rownames(out) <- NULL
+    out
+}
+
+#' Helper of .hc_upstream_inference_driver()
+#' @noRd
+.hc_ui_prepare_activity_matrix_from_gfc <- function(gfc_df) {
+    gene_col <- if ("Gene" %in% base::colnames(gfc_df)) "Gene" else base::colnames(gfc_df)[base::ncol(gfc_df)]
+    # By index, not by name: `GFC_all_layers` repeats its condition columns
+    # when the layers share group names, and setdiff() on the names would
+    # collapse those duplicates - silently dropping every layer after the
+    # first.
+    value_idx <- base::setdiff(
+        base::seq_len(base::ncol(gfc_df)),
+        base::which(base::colnames(gfc_df) %in% gene_col)
+    )
+    value_cols <- base::colnames(gfc_df)[value_idx]
+    mat <- gfc_df[, value_idx, drop = FALSE] %>% base::as.matrix()
+    base::colnames(mat) <- value_cols
+    mode(mat) <- "numeric"
+    base::rownames(mat) <- base::as.character(gfc_df[[gene_col]])
+    keep_rows <- base::rowSums(!base::is.na(mat)) > 0
+    mat <- mat[keep_rows, , drop = FALSE]
+    if (base::nrow(mat) == 0) {
+        stop("No non-missing rows available in GFC matrix.")
+    }
+    mat <- .hc_ui_collapse_duplicate_rows(mat)
+    mat
+}
+
+#' Helper of .hc_upstream_inference_driver()
+#' @noRd
+.hc_ui_module_means_from_gene_matrix <- function(gene_mat, cluster_info, cluster_order) {
+    out_list <- list()
+    for (cl in cluster_order) {
+        genes <- dplyr::filter(cluster_info, color == cl) %>%
+            dplyr::pull(., "gene_n") %>%
+            base::strsplit(split = ",") %>%
+            base::unlist()
+        genes <- base::unique(base::as.character(genes))
+        genes <- base::intersect(genes, base::rownames(gene_mat))
+        if (base::length(genes) == 0) {
+            next
+        }
+        vals <- gene_mat[genes, , drop = FALSE]
+        out <- base::colMeans(vals, na.rm = TRUE)
+        out[base::is.nan(out)] <- NA_real_
+        out_list[[cl]] <- out
+    }
+    if (base::length(out_list) == 0) {
+        return(NULL)
+    }
+    out_mat <- base::do.call(base::rbind, out_list)
+    out_mat %>% base::as.matrix()
+}
+
+#' Helper of .hc_upstream_inference_driver()
+#' @noRd
+.hc_ui_excel_safe_sheet_names <- function(nms) {
+    if (base::is.null(nms) || base::length(nms) == 0) {
+        return(base::character(0))
+    }
+    out <- base::as.character(nms)
+    out <- gsub("[\\[\\]\\*\\?/\\\\:]", "_", out)
+    out[out == "" | base::is.na(out)] <- "sheet"
+    out <- base::substr(out, 1, 31)
+    used <- base::character(0)
+    for (i in base::seq_along(out)) {
+        nm <- out[[i]]
+        if (!(nm %in% used)) {
+            used <- base::c(used, nm)
+            next
+        }
+        base_nm <- nm
+        k <- 2L
+        repeat {
+            suffix <- base::paste0("_", k)
+            keep <- 31 - base::nchar(suffix)
+            if (keep < 1) {
+                keep <- 1
+            }
+            cand <- base::paste0(base::substr(base_nm, 1, keep), suffix)
+            if (!(cand %in% used)) {
+                out[[i]] <- cand
+                used <- base::c(used, cand)
+                break
+            }
+            k <- k + 1L
+        }
+    }
+    out
+}
+
 
 
 # TF regulons. CollecTRI (recommended by the decoupleR authors) comes from

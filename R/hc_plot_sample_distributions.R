@@ -10,6 +10,7 @@
 .hc_plot_sample_distributions_driver <- function(plot_type = "boxplot",
                                                  log_2 = TRUE,
                                                  plot = TRUE, hcobject) { # plot_type: one of "boxplot" or "freqdist"
+    on.exit(base::rm(hcobject), add = TRUE)
 
     data <- list()
 

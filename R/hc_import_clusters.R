@@ -8,6 +8,7 @@
 #' @noRd
 
 .hc_import_clusters_driver <- function(file, sep = "\t", header = TRUE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     gtc <- readr::read_delim(file = file, delim = sep, col_names = header)
     base::colnames(gtc) <- base::c("gene", "cluster")
     gtc[] <- base::lapply(gtc, base::as.character)

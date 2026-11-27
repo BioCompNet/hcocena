@@ -19,31 +19,25 @@ n_part <- function(hc, part) {
     length(as.list(methods::slot(hc@layer_results[[1L]], part)))
 }
 
-publish_layers <- function(hc, env = parent.frame(), mutate = identity) {
+layer_tables <- function(hc, mutate = identity) {
     legacy <- hcocena:::as_hcobject(hc)
-    for (nm in c("set1_counts", "set1_anno", "set2_counts", "set2_anno")) {
-        value <- legacy$data[[nm]]
-        if (grepl("_counts$", nm)) value <- mutate(value)
-        assign(nm, value, envir = env)
-    }
-    invisible(NULL)
+    lapply(c("set1", "set2"), function(lid) {
+        list(
+            counts = mutate(legacy$data[[paste0(lid, "_counts")]]),
+            anno = legacy$data[[paste0(lid, "_anno")]]
+        )
+    })
 }
 
 test_that("re-reading changed counts discards network and modules", {
     hc <- fixture()
-    env <- new.env(parent = globalenv())
     set.seed(4)
-    publish_layers(hc, env = env, mutate = function(m) {
+    tables <- layer_tables(hc, mutate = function(m) {
         m[] <- matrix(stats::runif(length(m), 5, 50), nrow = nrow(m))
         m
     })
 
-    changed <- suppressMessages(
-        hcocena:::.hc_read_data_impl(hc,
-            count_has_rn = TRUE, anno_has_rn = TRUE,
-            auto_setup_output = FALSE, source_env = env
-        )
-    )
+    changed <- suppressMessages(hcocena:::.hc_import_layer_tables(hc, tables))
     expect_false(has_network(changed))
     expect_false(has_modules(changed))
     expect_identical(n_part(changed, "part1"), 0L)
@@ -51,15 +45,7 @@ test_that("re-reading changed counts discards network and modules", {
 
 test_that("re-reading identical counts keeps the analysis", {
     hc <- fixture()
-    env <- new.env(parent = globalenv())
-    publish_layers(hc, env = env)
-
-    same <- suppressMessages(
-        hcocena:::.hc_read_data_impl(hc,
-            count_has_rn = TRUE, anno_has_rn = TRUE,
-            auto_setup_output = FALSE, source_env = env
-        )
-    )
+    same <- suppressMessages(hcocena:::.hc_import_layer_tables(hc, layer_tables(hc)))
     expect_true(has_network(same))
     expect_true(has_modules(same))
 })

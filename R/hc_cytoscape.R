@@ -37,6 +37,7 @@
 #' @noRd
 
 .hc_export_to_local_folder_driver <- function(file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]]), hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     network_df <- igraph::as_data_frame(network_filt(hcobject = hcobject))
     network_df$weight <- NULL
 
@@ -57,6 +58,7 @@
 #' @noRd
 
 .hc_export_to_cytoscape_driver <- function(name = "my igraph", docker_container = FALSE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     .hc_require_cytoscape("`hc_export_to_cytoscape()`")
 
     RCy3::createNetworkFromIgraph(network_filt(hcobject = hcobject), name)
@@ -69,6 +71,7 @@
 #' @noRd
 
 .hc_import_layout_from_cytoscape_driver <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     .hc_require_cytoscape("`hc_import_layout_from_cytoscape()`")
 
     l <- RCy3::getNodePosition() %>% as.matrix()
@@ -87,6 +90,7 @@
 #' @noRd
 
 .hc_import_layout_from_local_folder_driver <- function(file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/network_layout.csv"), hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (!base::file.exists(file)) {
         stop(
             "No layout file at `", file, "`. `hc_import_layout_from_local_folder()` ",

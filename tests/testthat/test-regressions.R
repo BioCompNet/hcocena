@@ -3027,3 +3027,46 @@ test_that("regression: htmlwidgets emit raw HTML only when explicitly opted in",
     expect_true(any(grepl("hcocena-test-widget html-widget", out, fixed = TRUE)))
     expect_true(any(grepl("<!doctype html>", tolower(out), fixed = TRUE)))
 })
+
+test_that("regression: stored plots do not carry a copy of the analysis object", {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    hc <- hc_example_data("clustered")
+    gmt <- system.file("extdata", "toy_celltype_markers.gmt", package = "hcocena")
+    hc <- suppressMessages(hc_plot_cluster_heatmap(hc, file_name = FALSE))
+    hc <- suppressMessages(hc_functional_enrichment(hc,
+        gene_sets = character(0), custom_gmt_files = c(CellTypes = gmt), universe = "network"
+    ))
+
+    seen <- new.env()
+    found <- 0L
+    walk <- function(x, depth = 0) {
+        if (depth > 30 || found > 0L) {
+            return(invisible())
+        }
+        if (is.environment(x)) {
+            if (isNamespace(x) || identical(x, globalenv()) || identical(x, emptyenv()) ||
+                identical(x, baseenv())) {
+                return(invisible())
+            }
+            key <- format(x)
+            if (exists(key, envir = seen, inherits = FALSE)) {
+                return(invisible())
+            }
+            assign(key, TRUE, envir = seen)
+            if (exists("hcobject", envir = x, inherits = FALSE)) found <<- found + 1L
+            for (n in ls(x, all.names = TRUE)) walk(get(n, envir = x), depth + 1)
+            walk(parent.env(x), depth + 1)
+        } else if (is.function(x)) {
+            walk(environment(x), depth + 1)
+        } else if (isS4(x)) {
+            for (s in methods::slotNames(x)) walk(methods::slot(x, s), depth + 1)
+        } else if (is.list(x)) {
+            for (el in x) walk(el, depth + 1)
+        }
+        invisible()
+    }
+    walk(as.list(hc@integration@cluster))
+    walk(as.list(hc@satellite))
+    expect_identical(found, 0L)
+})

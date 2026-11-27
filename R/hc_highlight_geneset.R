@@ -10,6 +10,7 @@
 #' @noRd
 
 .hc_highlight_geneset_driver <- function(gene_set, name = NULL, col = "black", label_offset = 3, plot = TRUE, save = TRUE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     g <- hcobject[["integrated_output"]][["merged_net"]]
     gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     colnames(gtc) <- c("name", "color")

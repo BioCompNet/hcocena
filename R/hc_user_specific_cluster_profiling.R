@@ -26,6 +26,7 @@
                                                        db = c("Go", "Kegg", "Hallmark"),
                                                        padj = "BH",
                                                        qval = 0.1, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     cluster_info <- hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]]
     output <- list()
     clusters <- base::unique(cluster_info$color)

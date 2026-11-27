@@ -40,6 +40,7 @@
 }
 
 .hc_resolve_custom_gmt_path <- function(path, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     path <- base::as.character(path[[1]])
     if (base::is.na(path) || base::trimws(path) == "") {
         stop("Invalid custom GMT path.")
@@ -75,6 +76,7 @@
                                           uppercase_genes = FALSE,
                                           add_database_prefix = FALSE,
                                           title_case_names = FALSE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     files <- .hc_normalize_custom_gmt_files(
         custom_gmt_files = custom_gmt_files,
         default_prefix = default_prefix
@@ -140,6 +142,7 @@
 
 .hc_load_custom_gmt_pathway_network <- function(custom_pathway_gmt,
                                                 default_prefix = "CustomPathway", hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     t2g_list <- .hc_load_custom_gmt_term2gene(
         custom_gmt_files = custom_pathway_gmt,
         default_prefix = default_prefix,

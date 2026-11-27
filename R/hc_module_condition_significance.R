@@ -66,6 +66,7 @@
                                                      export_excel = TRUE,
                                                      excel_file = "Module_condition_significance.xlsx",
                                                      slot_name = "module_condition_significance", hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (isTRUE(run_limma) && !requireNamespace("limma", quietly = TRUE)) {
         warning(
             "Package `limma` is not installed; skipping limma contrasts (`run_limma = FALSE`). ",
@@ -274,6 +275,7 @@
 }
 
 .hc_mc_parse_set_indices <- function(set = "all", hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     n_layers <- base::length(hcobject[["layers_names"]])
     if (n_layers == 0) {
         stop("No layers found in `hcobject`. Run data import first.")
@@ -298,6 +300,7 @@
                                          donor_col = NULL,
                                          time_col = NULL,
                                          standardize_modules = FALSE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     cluster_info <- hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]]
     if (base::is.null(cluster_info) || base::nrow(cluster_info) == 0) {
         stop("Missing `integrated_output$cluster_calc$cluster_information`.")

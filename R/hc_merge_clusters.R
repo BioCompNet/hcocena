@@ -23,6 +23,7 @@
                                       k_max = NULL,
                                       auto_parsimony_penalty = 1e-04,
                                       verbose = TRUE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     heatmap_info <- .hc_heatmap_cache_info(hcobject[["integrated_output"]][["cluster_calc"]])
     m <- heatmap_info$matrix
     if (is.null(m)) {

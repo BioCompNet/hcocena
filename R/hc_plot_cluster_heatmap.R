@@ -167,6 +167,7 @@
                                             module_significance_p_cutoffs = c(0.001, 0.01, 0.05),
                                             module_significance_annotation_name = "sig",
                                             write_module_tables = TRUE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     plot_cluster_heatmap_new(
         col_order = col_order,
         row_order = row_order,
@@ -823,6 +824,7 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                                      module_significance_p_cutoffs = c(0.001, 0.01, 0.05),
                                      module_significance_annotation_name = "sig",
                                      write_module_tables = TRUE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     pdf_width_is_default <- isTRUE(all.equal(as.numeric(pdf_width), 50))
     pdf_height_is_default <- isTRUE(all.equal(as.numeric(pdf_height), 30))
 

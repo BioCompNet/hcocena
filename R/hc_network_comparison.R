@@ -13,6 +13,7 @@
 #' @noRd
 
 .hc_network_comparison_1_driver <- function(gtc1_path, gtc2_path, sep = "\t", header = TRUE, cellsize = 18, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     gtc1 <- readr::read_delim(file = gtc1_path, delim = sep, col_names = header)
     base::colnames(gtc1) <- c("gene", "color")
     gtc2 <- readr::read_delim(file = gtc2_path, delim = sep, col_names = header)
@@ -99,6 +100,7 @@ calc_jaccard <- function(set1, set2) {
 #' @noRd
 
 .hc_network_comparison_2_driver <- function(net1, net2, as = "igraph", gene_vec, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     nodes1 <- igraph::V(net1)$name
     nodes1 <- nodes1[nodes1 %in% gene_vec]
     nodes2 <- igraph::V(net2)$name

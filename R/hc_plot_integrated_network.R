@@ -22,6 +22,7 @@
                                                save = TRUE,
                                                store_plot = FALSE,
                                                label_offset = 50, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     network <- hcobject[["integrated_output"]][["merged_net"]]
     sat <- hcobject[["satellite_outputs"]]
     if (base::is.null(sat) || !base::is.list(sat)) {

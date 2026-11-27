@@ -5,6 +5,7 @@
 #' @noRd
 
 .hc_export_clusters_driver <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     readr::write_delim(gtc,
         file = base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/gtc.txt"),

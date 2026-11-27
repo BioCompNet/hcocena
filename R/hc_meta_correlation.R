@@ -11,6 +11,7 @@
 
 
 .hc_meta_correlation_num_driver <- function(set, meta, p_val = 0.05, padj = "BH", hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     meta_data <- dplyr::select(hcobject[["data"]][[base::paste0("set", set, "_anno")]], dplyr::all_of(meta))
     counts <- sample_wise_cluster_expression(set = set, hcobject = hcobject)
     cors <- base::lapply(base::colnames(meta_data), function(x) {
@@ -94,6 +95,7 @@
 #' @noRd
 
 .hc_meta_correlation_cat_driver <- function(meta, set, p_val = 0.05, padj = "BH", hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     set_name <- base::paste0("set", set)
     gfc_all_genes <- hcobject[["layer_specific_outputs"]][[set_name]][["part2"]][["GFC_all_genes"]]
 

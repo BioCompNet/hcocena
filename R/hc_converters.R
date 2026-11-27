@@ -52,6 +52,7 @@
 }
 
 .hc_build_layer_config <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     layers <- hcobject[["layers"]] %||% list()
     if (base::length(layers) == 0) {
         return(S4Vectors::DataFrame())
@@ -99,6 +100,7 @@
 }
 
 .hc_build_mae <- function(hcobject, layer_config) {
+    on.exit(base::rm(hcobject), add = TRUE)
     data <- hcobject[["data"]] %||% list()
     if (base::length(data) == 0) {
         exps <- S4Vectors::SimpleList()
@@ -248,6 +250,7 @@
 #' @return A valid `HCoCenaExperiment`.
 #' @noRd
 as_hcocena <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (inherits(hcobject, "HCoCenaExperiment")) {
         return(hcobject)
     }

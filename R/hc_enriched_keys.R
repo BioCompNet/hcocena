@@ -1,6 +1,7 @@
 ############ NOT GONE THROUGH YET ############
 enriched_keys <- function(file = FALSE, path, enrichment_keys = NULL,
                           cluster_info = integrated_output$cluster_calc$cluster_information, db = "GO", hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     output <- list()
     clusters <- unique(cluster_info$color)
     clusters <- clusters[!clusters == "white"]

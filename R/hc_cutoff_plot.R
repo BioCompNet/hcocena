@@ -12,6 +12,7 @@
                                         "no_nodes" = NULL,
                                         "no_networks" = NULL
                                     ), hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     .hc_get_cutoff_tuning_marker <- function(layer_id, layer_index) {
         .as_num1 <- function(x) {
             y <- .hc_as_numeric_safely(x)

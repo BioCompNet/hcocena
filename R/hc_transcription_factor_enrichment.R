@@ -13,6 +13,7 @@
 #' @noRd
 
 .hc_TF_overrep_module_driver <- function(clusters = "all", topTF = 5, topTarget = 5, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     output <- list()
     gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     base::colnames(gtc) <- base::c("gene", "cluster")
@@ -295,6 +296,7 @@
 
 
 .hc_TF_overrep_network_driver <- function(topTF = 100, topTarget = 30, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     base::colnames(gtc) <- base::c("gene", "cluster")
     genes <- gtc$gene

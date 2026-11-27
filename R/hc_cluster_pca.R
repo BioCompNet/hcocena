@@ -11,6 +11,7 @@
 #' @noRd
 
 .hc_PCA_algo_compare_driver <- function(gtc = NULL, algo = NULL, cols = NULL, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # recycle clustering of all algos from alluvial function, if it exists, otherwise conduct clustering now:
     if (!"alluvials" %in% names(hcobject[["integrated_output"]])) {
         all_clusterings <- run_all_cluster_algos(hcobject = hcobject)

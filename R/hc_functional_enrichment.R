@@ -201,6 +201,7 @@
                                              pdf_pointsize = 11,
                                              overall_plot_scale = 1,
                                              store_panel_objects = c("auto", "always", "never"), hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     gfc_colors_was_missing <- missing(gfc_colors)
 
     supplementary_data <- hcobject[["supplementary_data"]]

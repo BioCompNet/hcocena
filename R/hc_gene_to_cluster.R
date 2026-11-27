@@ -7,6 +7,7 @@
 #' @noRd
 
 .hc_gene_to_cluster_impl <- function(cluster_information = hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]], hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # Nearly every downstream analysis starts here, so this is the right place to
     # notice that there are no modules - after an input or parameter change
     # discarded them, or before clustering has been run at all.

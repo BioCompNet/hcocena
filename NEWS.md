@@ -1,3 +1,49 @@
+# hcocena 0.99.13
+
+Changes from the first Bioconductor review round.
+
+## Bioconductor objects as input
+
+- `hc_define_layers()` accepts the layers as a `MultiAssayExperiment` (one
+  layer per experiment, sample annotation from its `colData()` and
+  `sampleMap()`), as a named list of `SummarizedExperiment` objects (new
+  arguments `assay` and `gene_symbol_col`), or as a named list of
+  `list(counts, annotation)` table pairs. Objects are imported directly;
+  `hc_read_data()` is only needed for file input.
+- Strings in `data_sets` are now always file names. Names of objects in the
+  session are no longer looked up with `get()`; pass the objects themselves.
+- `hc_set_paths()`: `dir_count_data`, `dir_annotation` and
+  `dir_reference_files` default to `FALSE`, so object input only needs
+  `dir_output`.
+
+## No package-level state
+
+- The internal functions no longer read and write an `hcobject` binding in
+  the package namespace. They take the list form of the object as an argument
+  and return the changed object; nothing is kept between calls.
+- Stored heatmaps no longer carry a copy of the analysis object in their
+  environments.
+
+## Accessors and display
+
+- `show()` method for `HCoCenaExperiment`: layers with dimensions and cutoffs,
+  grouping variable, network, modules and stored results.
+- `hc_global_settings()`, `hc_layer_settings()` and `hc_paths()` return the
+  settings; they replace `methods::slot(hc_config(hc), ...)`.
+- Package help page `?hcocena`.
+
+## Documentation
+
+- The vignette starts from `SummarizedExperiment` objects, compares hcocena
+  with related packages (WGCNA, CEMiTool, BioNERO, GWENA, MOFA2, mixOmics) and
+  lists which functions send data to external services.
+- NEWS of 0.99.12 corrected: DoRAG is kept as the optional `"rag"` evidence
+  source of `hc_llm_enrichment()`.
+
+## Code style
+
+- Code reformatted with styler (4-space indentation).
+
 # hcocena 0.99.12
 
 ## One simple function for LLM-based module interpretation

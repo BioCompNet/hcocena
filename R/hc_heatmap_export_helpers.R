@@ -865,6 +865,7 @@
 }
 
 .hc_output_root <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     out_dir <- tryCatch(hcobject[["working_directory"]][["dir_output"]], error = function(e) NULL)
     save_folder <- tryCatch(hcobject[["global_settings"]][["save_folder"]], error = function(e) NULL)
 
@@ -891,6 +892,7 @@
 }
 
 .hc_output_dir <- function(..., hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     parts <- base::list(...)
     path <- .hc_output_root(hcobject = hcobject)
     for (part in parts) {
@@ -906,6 +908,7 @@
 }
 
 .hc_output_file <- function(filename, ..., create_dirs = TRUE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     dir_path <- .hc_output_root(hcobject = hcobject)
     parts <- base::list(...)
     for (part in parts) {

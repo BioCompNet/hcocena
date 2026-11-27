@@ -150,92 +150,117 @@ test_that("hc_read_data auto-initializes output setup", {
     unlink(work_dir, recursive = TRUE, force = TRUE)
 })
 
-test_that("hc_read_data supports object sources with FALSE path settings", {
-    count_name <- paste0("hcocena_counts_obj_", as.integer(Sys.time()))
-    anno_name <- paste0("hcocena_anno_obj_", as.integer(Sys.time()))
+toy_se <- function(prefix) {
+    extdir <- system.file("extdata", package = "hcocena")
+    counts <- read.delim(file.path(extdir, paste0(prefix, "_counts.tsv")))
+    anno <- read.delim(file.path(extdir, paste0(prefix, "_anno.tsv")))
+    rownames(counts) <- counts$SYMBOL
+    rownames(anno) <- anno$SampleID
+    SummarizedExperiment::SummarizedExperiment(
+        assays = list(expr = as.matrix(counts[, anno$SampleID])),
+        colData = anno,
+        rowData = S4Vectors::DataFrame(symbol = counts$SYMBOL)
+    )
+}
 
-    assign(
-        count_name,
-        data.frame(
-            SYMBOL = c("G1", "G2"),
-            sample1 = c(10, 20),
-            sample2 = c(15, 25),
-            stringsAsFactors = FALSE,
-            check.names = FALSE
-        ),
-        envir = .GlobalEnv
-    )
-    assign(
-        anno_name,
-        data.frame(
-            SampleID = c("sample1", "sample2"),
-            merged = c("A", "B"),
-            stringsAsFactors = FALSE
-        ),
-        envir = .GlobalEnv
-    )
-    on.exit(
-        {
-            if (exists(count_name, envir = .GlobalEnv, inherits = FALSE)) {
-                rm(list = count_name, envir = .GlobalEnv)
-            }
-            if (exists(anno_name, envir = .GlobalEnv, inherits = FALSE)) {
-                rm(list = anno_name, envir = .GlobalEnv)
-            }
-        },
-        add = TRUE
-    )
-
-    hc <- hc_init()
-    hc <- hc_set_paths(
-        hc,
-        dir_count_data = FALSE,
-        dir_annotation = FALSE,
-        dir_reference_files = tempdir(),
+toy_from_files <- function() {
+    extdir <- system.file("extdata", package = "hcocena")
+    hc <- hc_set_paths(hc_init(),
+        dir_count_data = paste0(extdir, "/"), dir_annotation = paste0(extdir, "/"),
         dir_output = tempdir()
     )
-    hc <- hc_define_layers(hc, data_sets = list(Layer = c(count_name, anno_name)))
+    hc <- hc_define_layers(hc, data_sets = list(
+        Layer1 = c("toy_layer1_counts.tsv", "toy_layer1_anno.tsv"),
+        Layer2 = c("toy_layer2_counts.tsv", "toy_layer2_anno.tsv")
+    ))
+    suppressMessages(hc_read_data(hc,
+        gene_symbol_col = "SYMBOL", sample_col = "SampleID",
+        count_has_rn = FALSE, anno_has_rn = FALSE, auto_setup_output = FALSE
+    ))
+}
 
-    expect_error(
-        hc <- hc_read_data(
-            hc,
-            gene_symbol_col = "SYMBOL",
-            sample_col = "SampleID",
-            count_has_rn = FALSE,
-            anno_has_rn = FALSE
-        ),
-        NA
+same_layers <- function(a, b) {
+    ea <- MultiAssayExperiment::experiments(hc_mae(a))
+    eb <- MultiAssayExperiment::experiments(hc_mae(b))
+    expect_identical(names(ea), names(eb))
+    for (i in seq_along(ea)) {
+        expect_equal(SummarizedExperiment::assay(ea[[i]]), SummarizedExperiment::assay(eb[[i]]))
+        expect_equal(
+            as.data.frame(SummarizedExperiment::colData(ea[[i]])),
+            as.data.frame(SummarizedExperiment::colData(eb[[i]]))
+        )
+    }
+    expect_identical(
+        as.character(hc_layer_settings(a)$layer_name),
+        as.character(hc_layer_settings(b)$layer_name)
     )
+}
 
-    legacy <- hcocena:::as_hcobject(hc)
-    expect_true(all(c("set1_counts", "set1_anno") %in% names(legacy$data)))
-    expect_identical(rownames(legacy$data$set1_counts), c("G1", "G2"))
-    expect_identical(colnames(legacy$data$set1_counts), c("sample1", "sample2"))
+test_that("layers given as SummarizedExperiments equal the same data read from files", {
+    from_files <- toy_from_files()
+    from_se <- hc_define_layers(hc_init(), data_sets = list(
+        Layer1 = toy_se("toy_layer1"), Layer2 = toy_se("toy_layer2")
+    ))
+    same_layers(from_se, from_files)
+    expect_message(hc_read_data(from_se, auto_setup_output = FALSE), "already loaded")
+
+    by_symbol <- hc_define_layers(hc_init(),
+        data_sets = list(Layer1 = toy_se("toy_layer1"), Layer2 = toy_se("toy_layer2")),
+        assay = "expr", gene_symbol_col = "symbol"
+    )
+    same_layers(by_symbol, from_files)
 })
 
-test_that("hc_read_data reports missing object sources clearly with FALSE paths", {
-    hc <- hc_init()
-    hc <- hc_set_paths(
-        hc,
-        dir_count_data = FALSE,
-        dir_annotation = FALSE,
-        dir_reference_files = tempdir(),
-        dir_output = tempdir()
+test_that("a MultiAssayExperiment becomes one layer per experiment", {
+    se1 <- toy_se("toy_layer1")
+    se2 <- toy_se("toy_layer2")
+    primary <- data.frame(
+        donor = unique(c(se1$donor, se2$donor)),
+        row.names = unique(c(se1$donor, se2$donor))
     )
-    hc <- hc_define_layers(
-        hc,
-        data_sets = list(Layer = c("definitely_missing_counts", "definitely_missing_anno"))
+    smap <- rbind(
+        data.frame(assay = "Layer1", primary = se1$donor, colname = colnames(se1)),
+        data.frame(assay = "Layer2", primary = se2$donor, colname = colnames(se2))
     )
+    mae <- MultiAssayExperiment::MultiAssayExperiment(
+        experiments = list(Layer1 = se1, Layer2 = se2),
+        colData = primary, sampleMap = smap
+    )
+    hc <- hc_define_layers(hc_init(), data_sets = mae)
+    exps <- MultiAssayExperiment::experiments(hc_mae(hc))
+    expect_identical(names(exps), c("set1", "set2"))
+    expect_identical(as.character(hc_layer_settings(hc)$layer_name), c("Layer1", "Layer2"))
+    expect_equal(SummarizedExperiment::assay(exps[[1]]), SummarizedExperiment::assay(se1))
+    expect_true(all(c("donor", "group") %in% colnames(SummarizedExperiment::colData(exps[[1]]))))
+})
 
+test_that("layers given as table pairs are imported directly", {
+    se <- toy_se("toy_layer1")
+    hc <- hc_define_layers(hc_init(), data_sets = list(
+        Layer1 = list(SummarizedExperiment::assay(se), as.data.frame(SummarizedExperiment::colData(se)))
+    ))
+    expect_identical(dim(MultiAssayExperiment::experiments(hc_mae(hc))[[1]]), dim(se))
+})
+
+test_that("object input is checked", {
+    se <- toy_se("toy_layer1")
+    expect_error(hc_define_layers(hc_init(), list(se)), "named list")
+    expect_error(hc_define_layers(hc_init(), list(A = se, B = c("a.tsv", "b.tsv"))), "Mix of file names")
+    expect_error(hc_define_layers(hc_init(), list(A = se), assay = "counts"), "no assay")
+    expect_error(hc_define_layers(hc_init(), list(A = se), assay = 3), "out of range")
+    expect_error(hc_define_layers(hc_init(), list(A = se), gene_symbol_col = "gene"), "not a column of rowData")
+    expect_error(hc_define_layers(hc_init(), list(A = 1:3)), "must be a SummarizedExperiment")
+})
+
+test_that("strings are file names, not names of objects in the session", {
+    hc <- hc_set_paths(hc_init(), dir_output = tempdir())
+    hc <- hc_define_layers(hc, data_sets = list(Layer = c("definitely_missing_counts", "definitely_missing_anno")))
     expect_error(
-        hc_read_data(
-            hc,
-            gene_symbol_col = "SYMBOL",
-            sample_col = "SampleID",
-            count_has_rn = FALSE,
-            anno_has_rn = FALSE
+        hc_read_data(hc,
+            gene_symbol_col = "SYMBOL", sample_col = "SampleID",
+            count_has_rn = FALSE, anno_has_rn = FALSE, auto_setup_output = FALSE
         ),
-        "was not found as an object"
+        "does not exist"
     )
 })
 

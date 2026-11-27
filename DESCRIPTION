@@ -1,7 +1,7 @@
 Package: hcocena
 Title: Horizontal Integration and Analysis of Multiple Transcriptomics
         Datasets
-Version: 0.99.12
+Version: 0.99.13
 Authors@R: c(
     person(given = "Thomas",
            family = "Ulas",

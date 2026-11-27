@@ -4,6 +4,7 @@
 #' @noRd
 
 .hc_plot_deg_dist_driver <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     for (x in base::seq_along(hcobject[["layers"]])) {
         if (!hcobject[["cutoff_vec"]][x] %in% hcobject[["layer_specific_outputs"]][[base::paste0("set", x)]][["part1"]][["cutoff_stats"]][["cutoff"]]) {
             tmp_vec <- hcobject[["layer_specific_outputs"]][[base::paste0("set", x)]][["part1"]][["cutoff_stats"]][["cutoff"]]

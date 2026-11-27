@@ -6,6 +6,7 @@
 #' @noRd
 
 .hc_write_session_info_driver <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     f <- base::file(base::paste0(hcobject[["working_directory"]][["dir_output"]], hcobject[["global_settings"]][["save_folder"]], "/session_info.txt"), "w")
     # number of layers:
     base::writeLines(base::paste0("Number of layers: ", base::length(hcobject[["layers"]])), f, sep = "\n")

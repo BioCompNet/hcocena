@@ -14,6 +14,7 @@
 #' @noRd
 
 .hc_col_anno_categorical_driver <- function(variables, variable_label = NULL, type = "abs", hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (base::is.null(variables) || base::length(variables) == 0) {
         annos <- hcobject[["satellite_outputs"]][["column_annos_categorical"]]
         if (base::is.null(variable_label) || base::length(variable_label) == 0) {
@@ -78,6 +79,7 @@
 #' @noRd
 
 .hc_col_anno_numerical_driver <- function(variables, variable_label, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (base::is.null(variables) || base::length(variables) == 0) {
         annos <- hcobject[["satellite_outputs"]][["column_annos_numerical"]]
         if (base::is.null(variable_label) || base::length(variable_label) == 0) {

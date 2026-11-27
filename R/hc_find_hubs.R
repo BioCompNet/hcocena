@@ -17,6 +17,7 @@
                                  TF_only = FALSE,
                                  save = FALSE,
                                  plot = FALSE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     if (clusters[1] == "all") {
         clusters <- base::unique(gtc$color[!gtc$color == "white"])
@@ -107,6 +108,7 @@
 #' Falls back to the colour itself when no label is available.
 #' @noRd
 .hc_hub_display_labels <- function(clusters, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     clusters <- base::as.character(clusters)
     cluster_calc <- hcobject[["integrated_output"]][["cluster_calc"]]
     label_map <- if (!base::is.null(cluster_calc) &&

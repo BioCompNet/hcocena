@@ -76,6 +76,7 @@
                                                         pdf_height = NULL,
                                                         pdf_pointsize = 11,
                                                         overall_plot_scale = 1, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     enrichment_mode <- base::match.arg(
         base::tolower(base::as.character(enrichment_mode)),
         choices = c("selected", "significant")

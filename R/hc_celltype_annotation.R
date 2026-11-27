@@ -378,6 +378,7 @@ hc_preview_celltype_database <- function(database,
 }
 
 .hc_find_output_dir <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     out_dir <- tryCatch(hcobject[["working_directory"]][["dir_output"]], error = function(e) NULL)
     save_folder <- tryCatch(hcobject[["global_settings"]][["save_folder"]], error = function(e) NULL)
     if (base::is.null(out_dir) || base::is.null(save_folder)) {
@@ -478,6 +479,7 @@ hc_preview_celltype_database <- function(database,
   heatmap_file_name = "Heatmap_modules_celltype_annotation.pdf",
   ..., hcobject
 ) {
+    on.exit(base::rm(hcobject), add = TRUE)
     mode <- base::match.arg(mode)
     annotation_slot <- base::match.arg(annotation_slot)
 

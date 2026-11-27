@@ -7,6 +7,7 @@
 #' @noRd
 
 .hc_check_tf_driver <- function(TF, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # get edgelist from integrated network:
     edgelist <- hcobject[["integrated_output"]][["combined_edgelist"]][, base::c(1, 2)]
     edgelist[] <- base::lapply(edgelist, as.character)

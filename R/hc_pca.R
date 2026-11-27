@@ -145,6 +145,7 @@
 
 
 .hc_PCA_driver <- function(which = "all", color_by = NULL, ellipses = FALSE, cols = NULL, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     default_color_by <- hcobject[["global_settings"]][["voi"]]
     if (is.null(default_color_by) || length(default_color_by) == 0 || is.na(default_color_by[[1]])) {
         default_color_by <- "none"

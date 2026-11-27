@@ -11,6 +11,7 @@
 
 
 .hc_meta_plot_driver <- function(set, group_col = NULL, meta_col = NULL, type = "cat", cols = NULL, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     anno <- hcobject[["data"]][[base::paste0("set", set, "_anno")]]
 
     if (base::is.null(group_col)) {

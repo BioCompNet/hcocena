@@ -271,6 +271,7 @@ get_cluster_colours <- function() {
 #'   (Default: 'RBConfigurationVertexPartition').
 #' @noRd
 leiden_clustering <- function(g, num_it, resolution, partition_type, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     color.cluster <- get_cluster_colours()
 
     # run Leiden algorithm ion network:
@@ -484,6 +485,7 @@ cluster_calculation_internal <- function(graph_obj,
 }
 
 .hc_layer_name_map <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     layer_ids <- base::names(hcobject[["layers"]])
     if (base::is.null(layer_ids) || base::length(layer_ids) == 0) {
         anno_keys <- base::grep("_anno$", base::names(hcobject[["data"]]), value = TRUE)
@@ -501,6 +503,7 @@ cluster_calculation_internal <- function(graph_obj,
 }
 
 .hc_gfc_layer_source_rows <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     layer_map <- .hc_layer_name_map(hcobject)
     layer_ids <- base::names(layer_map)
     if (base::length(layer_ids) == 0) {
@@ -558,6 +561,7 @@ cluster_calculation_internal <- function(graph_obj,
 }
 
 .hc_gfc_column_display_metadata <- function(hcobject, cols) {
+    on.exit(base::rm(hcobject), add = TRUE)
     cols <- base::as.character(cols)
     out <- base::data.frame(
         raw_condition = cols,
@@ -611,14 +615,17 @@ cluster_calculation_internal <- function(graph_obj,
 }
 
 .hc_gfc_display_col_labels <- function(hcobject, cols) {
+    on.exit(base::rm(hcobject), add = TRUE)
     .hc_gfc_column_display_metadata(hcobject, cols)$display_label
 }
 
 .hc_gfc_display_count_labels <- function(hcobject, cols) {
+    on.exit(base::rm(hcobject), add = TRUE)
     .hc_gfc_column_display_metadata(hcobject, cols)$count_label
 }
 
 .hc_gfc_duplicate_condition_width_scale <- function(hcobject, cols) {
+    on.exit(base::rm(hcobject), add = TRUE)
     meta <- .hc_gfc_column_display_metadata(hcobject, cols)
     if (!base::is.data.frame(meta) || base::nrow(meta) <= 1) {
         return(1)
@@ -655,6 +662,7 @@ cluster_calculation_internal <- function(graph_obj,
 }
 
 .hc_parse_heatmap_col_layer_suffix <- function(hcobject, cols) {
+    on.exit(base::rm(hcobject), add = TRUE)
     cols <- base::as.character(cols)
     if (base::length(cols) == 0) {
         return(NULL)
@@ -701,6 +709,7 @@ cluster_calculation_internal <- function(graph_obj,
 .hc_heatmap_column_metadata_values <- function(hcobject,
                                                cols,
                                                metadata_column) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (base::is.null(metadata_column) || base::length(metadata_column) == 0) {
         stop("`column_gap_by` must be NULL or a non-empty metadata column name.")
     }
@@ -834,6 +843,7 @@ cluster_calculation_internal <- function(graph_obj,
                                         gap_mm = 0.6,
                                         enabled = FALSE,
                                         metadata_column = NULL) {
+    on.exit(base::rm(hcobject), add = TRUE)
     cols <- base::as.character(cols)
     metadata_column <- if (base::is.null(metadata_column)) {
         NULL
@@ -1237,6 +1247,7 @@ run_expression_analysis_1_body <- function(
   corr_method,
   corr_backend = "auto", hcobject
 ) {
+    on.exit(base::rm(hcobject), add = TRUE)
     message("Currently processed dataset: ", hcobject[["layers_names"]][x])
     output <- list()
 
@@ -1417,28 +1428,6 @@ calc_pval <- function(x, mu, sigma, n) {
 }
 
 
-#' Calculate Pair-Wise Correlations
-#'
-#' The function calculates the pair-wise correlations for all genes in each dataset and performs multiple-testing correction.
-#'  Alternatively, previously calculated correlations and p-values can be imported. Pearson correlation coefficient may be weighted with Bayesian correlations.
-#'  Correlations and p-values may be exported.
-#' @param dd2 Transposed gene expression matrix.
-#' @param padj A String. Defines the method to be used for p-value adjustment. Valid values are "none" (default) or values for "method" in stats::p.adjust.
-#' @param export A Boolean. If TRUE, correlation values and p-values will be exported.
-#'  This can save time if you plan on re-running the analysis since computing pari-wise correlations is a bottleneck of the analysis. Default is FALSE.
-#' @param import A list. Each slot represents a dataset and contains a vector of two file names, the first is the name of the correlation file of that dataset exported in previous runs.
-#'  The second is the name of the p-value file exported in a previous run. For details, see the information file found in the repository. Default is NULL.
-#' @param bayes Sanchez-Taltavull et al. (2016) suggest superiority of Bayesian correlation analysis to Pearson correlation in some cases.
-#'  Therefore, the Pearson correlation values can be weighted with Bayesian correlation values. To do so, set the "bayes"-parameter to TRUE. Default is FALSE, using only Pearson correlations.
-#' @param alpha A numeric value in `[0,1]`. Allows to adjust the strength of the Bayes weighting: For alpha = 0 the Pearson correlation values remain unaltered, for alpha = 1 the Pearson correlation value and the Bayesian correlation value contribute equally to the final correlation.
-#' @param prior An integer, either 2 or 3, using prior 2 or 3 for the Bayes weighting as described in "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016).
-#' @param layer_set The layer specific settings for this layer.
-#' @param layer An Integer indicating the currently processed dataset.
-#' @param corr_backend Correlation backend: "auto" (fast cross-product path via
-#'   `.hc_fast_rcorr()`, with automatic `Hmisc::rcorr` fallback on `NA`s) or
-#'   "rcorr" (always use `Hmisc::rcorr`). Default "auto".
-#' @noRd
-
 #' Read and validate an imported correlation / p-value matrix pair
 #'
 #' The two files are written independently and may be sorted differently, so
@@ -1534,6 +1523,27 @@ calc_pval <- function(x, mu, sigma, n) {
     list(r = r, P = pv)
 }
 
+#' Calculate Pair-Wise Correlations
+#'
+#' The function calculates the pair-wise correlations for all genes in each dataset and performs multiple-testing correction.
+#'  Alternatively, previously calculated correlations and p-values can be imported. Pearson correlation coefficient may be weighted with Bayesian correlations.
+#'  Correlations and p-values may be exported.
+#' @param dd2 Transposed gene expression matrix.
+#' @param padj A String. Defines the method to be used for p-value adjustment. Valid values are "none" (default) or values for "method" in stats::p.adjust.
+#' @param export A Boolean. If TRUE, correlation values and p-values will be exported.
+#'  This can save time if you plan on re-running the analysis since computing pari-wise correlations is a bottleneck of the analysis. Default is FALSE.
+#' @param import A list. Each slot represents a dataset and contains a vector of two file names, the first is the name of the correlation file of that dataset exported in previous runs.
+#'  The second is the name of the p-value file exported in a previous run. For details, see the information file found in the repository. Default is NULL.
+#' @param bayes Sanchez-Taltavull et al. (2016) suggest superiority of Bayesian correlation analysis to Pearson correlation in some cases.
+#'  Therefore, the Pearson correlation values can be weighted with Bayesian correlation values. To do so, set the "bayes"-parameter to TRUE. Default is FALSE, using only Pearson correlations.
+#' @param alpha A numeric value in `[0,1]`. Allows to adjust the strength of the Bayes weighting: For alpha = 0 the Pearson correlation values remain unaltered, for alpha = 1 the Pearson correlation value and the Bayesian correlation value contribute equally to the final correlation.
+#' @param prior An integer, either 2 or 3, using prior 2 or 3 for the Bayes weighting as described in "Bayesian correlation analysis for sequence count data" by Sanchez-Taltavull et al. (2016).
+#' @param layer_set The layer specific settings for this layer.
+#' @param layer An Integer indicating the currently processed dataset.
+#' @param corr_backend Correlation backend: "auto" (fast cross-product path via
+#'   `.hc_fast_rcorr()`, with automatic `Hmisc::rcorr` fallback on `NA`s) or
+#'   "rcorr" (always use `Hmisc::rcorr`). Default "auto".
+#' @noRd
 pwcorr <- function(
   dd2,
   layer_set,
@@ -1547,6 +1557,7 @@ pwcorr <- function(
   corr_method,
   corr_backend = "auto", hcobject
 ) {
+    on.exit(base::rm(hcobject), add = TRUE)
     message("...calculating pairwise correlations...")
 
     if (!base::is.character(corr_method) || base::length(corr_method) != 1L ||
@@ -1811,12 +1822,37 @@ Bayes_Corr <- function(alpha0, beta0, X) {
     )
 }
 
+#' Deep copy of a plot object
+#'
+#' Copies `x` including the environments it refers to, so that later changes
+#' to the variables of the function that built it do not change the stored
+#' plot. Those environments include the frames of the running functions
+#' (directly, or through arguments that were never evaluated). Their
+#' `hcobject`, the whole analysis list, is taken out for the copy and put back
+#' afterwards; otherwise every stored plot would carry a copy of the analysis.
+#' @noRd
 .hc_safe_deep_clone <- function(x,
                                 context = "object",
                                 max_bytes = NULL) {
     if (base::is.null(x)) {
         return(NULL)
     }
+    # Read all values first: an `hcobject` argument may still be a promise
+    # that refers to the `hcobject` of a calling frame.
+    held <- list()
+    for (frame in base::sys.frames()) {
+        if (base::exists("hcobject", envir = frame, inherits = FALSE)) {
+            held[[base::length(held) + 1L]] <- list(
+                frame = frame,
+                value = base::get("hcobject", envir = frame, inherits = FALSE)
+            )
+        }
+    }
+    for (h in held) base::rm("hcobject", envir = h$frame)
+    on.exit(
+        for (h in held) base::assign("hcobject", h$value, envir = h$frame),
+        add = TRUE
+    )
 
     max_bytes_num <- if (base::is.null(max_bytes) || base::length(max_bytes) == 0) {
         NA_real_
@@ -1918,6 +1954,7 @@ Bayes_Corr <- function(alpha0, beta0, X) {
 }
 
 cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     ### filter correlations above the cutoff
     filteredmatrix <- corrdf_r[corrdf_r[["rval"]] >= cutoff, ]
 
@@ -1964,6 +2001,7 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
                                   print.all.plots = FALSE,
                                   x = NULL,
                                   min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     zero_row <- function(cutoff) {
         base::data.frame(
             R.squared = 0,
@@ -2057,6 +2095,7 @@ cutoff_prep <- function(cutoff, corrdf_r, print.all.plots, x, min_nodes = hcobje
 
 
 rsquaredfun <- function(graph_df, cutoff, print.all.plots, min_nodes = hcobject[["global_settings"]][["min_nodes_number_for_network"]], x = NULL, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     stats_summary <- .hc_cutoff_component_summary(graph_df = graph_df, min_nodes = min_nodes)
     .hc_rsquared_from_summary(
         stats_summary = stats_summary,
@@ -2070,6 +2109,7 @@ rsquaredfun <- function(graph_df, cutoff, print.all.plots, min_nodes = hcobject[
 # (see `.hc_cutoff_component_summary`). Identical to the tail of the original
 # `rsquaredfun`; factored out so the fast cutoff loop can reuse it.
 .hc_rsquared_from_summary <- function(stats_summary, cutoff, print.all.plots, x = NULL, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     num_networks <- stats_summary[["num_networks"]]
     num_nodes <- stats_summary[["num_nodes"]]
     num_edges <- stats_summary[["num_edges"]]
@@ -2254,6 +2294,7 @@ reshape_cutoff_stats <- function(cutoff_stats) {
 #' @noRd
 
 run_expression_analysis_2_body <- function(x, grouping_v, plot_HM, method, additional_anno, title, cols, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     message("...Currently processed dataset: ", hcobject[["layers_names"]][x], "...")
 
     hcobject <- .hc_set_hcobject_slot(hcobject, 
@@ -2292,6 +2333,7 @@ run_expression_analysis_2_body <- function(x, grouping_v, plot_HM, method, addit
 #' @noRd
 
 heatmap_network_genes <- function(x, plot_HM, method, additional_anno, title, cols, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # extract annotation data for current data layer:
     info_dataset <- hcobject[["data"]][[base::paste0("set", x, "_anno")]]
 
@@ -2418,6 +2460,7 @@ heatmap_network_genes <- function(x, plot_HM, method, additional_anno, title, co
 #' @noRd
 
 gfc_calc <- function(grp, trans_norm, group_means, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     df1 <- trans_norm[, grp]
     df2 <- gtools::foldchange(df1, group_means) %>%
         base::ifelse(. > hcobject[["global_settings"]][["range_GFC"]], hcobject[["global_settings"]][["range_GFC"]], .) %>%
@@ -2438,6 +2481,7 @@ gfc_calc <- function(grp, trans_norm, group_means, hcobject) {
 
 
 GFC_calculation <- function(info_dataset, grouping_v, x, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     message("...calculate Group-Fold-Changes...")
 
     if (!base::is.null(grouping_v)) {
@@ -2599,6 +2643,7 @@ GFC_calculation <- function(info_dataset, grouping_v, x, hcobject) {
 #' @noRd
 
 get_union <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     combined_edgelist <- NULL
 
     for (x in base::seq_along(hcobject[["layer_specific_outputs"]])) {
@@ -2622,6 +2667,7 @@ get_union <- function(hcobject) {
 #' @noRd
 
 get_intersection <- function(with, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # change to numeric representation of the dataset in case it was given as the name of a dataset:
     if (with %in% hcobject[["layers_names"]]) {
         with <- match(with, hcobject[["layers_names"]])
@@ -2674,6 +2720,7 @@ get_intersection <- function(with, hcobject) {
 #' @noRd
 
 merge_GFCs <- function(GFC_when_missing = -hcobject[["global_settings"]][["range_GFC"]], hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     col_names_new_GFC <- NULL
     for (x in base::seq_along(hcobject[["layer_specific_outputs"]])) {
         new_col <- base::colnames(hcobject[["layer_specific_outputs"]][[x]][["part2"]][["GFC_all_genes"]])[-base::ncol(hcobject[["layer_specific_outputs"]][[x]][["part2"]][["GFC_all_genes"]])]
@@ -2752,6 +2799,7 @@ plot_cutoffs_internal_static <- function(cutoff_stats,
                                          hline = list("R.squared" = NULL, "no_edges" = NULL, "no_nodes" = NULL, "no_networks" = NULL),
                                          x,
                                          tuning_marker = NULL, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     as_num1 <- function(z) {
         out <- .hc_as_numeric_safely(z)
         if (base::length(out) < 1) {
@@ -3089,6 +3137,7 @@ plot_cutoffs_internal_static <- function(cutoff_stats,
 plot_cutoffs_internal_interactive <- function(cutoff_stats,
                                               x,
                                               tuning_marker = NULL, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     as_num1 <- function(z) {
         out <- .hc_as_numeric_safely(z)
         if (base::length(out) < 1) {
@@ -3617,6 +3666,7 @@ plot_cutoffs_internal_interactive <- function(cutoff_stats,
 #' @noRd
 
 plot_TF <- function(hubs_df, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # get column order from module heatmap:
     heatmap_info <- .hc_heatmap_cache_info(hcobject[["integrated_output"]][["cluster_calc"]])
     co <- heatmap_info$col_order
@@ -3691,6 +3741,7 @@ makeTransparent <- function(color, alpha = 100) {
 #' @noRd
 
 boxplot_from_list <- function(data, log_2, bool_plot, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     plts <- list()
 
     for (x in base::seq_along(data)) {
@@ -3714,6 +3765,7 @@ boxplot_from_list <- function(data, log_2, bool_plot, hcobject) {
 #' @noRd
 
 boxplot_from_df <- function(data, it = NULL, log_2, bool_plot, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # in case of large data set inform the user about the plots being split:
     if (base::ncol(data) > 50) {
         message("To avoid over-crowded plots, several plots will be created with up to 50 samples each.")
@@ -3798,6 +3850,7 @@ boxplot_from_df <- function(data, it = NULL, log_2, bool_plot, hcobject) {
 #' @noRd
 
 freqdist_plot_from_list <- function(data, log_2, bool_plot, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     plts <- list()
 
     for (x in base::seq_along(data)) {
@@ -3822,6 +3875,7 @@ freqdist_plot_from_list <- function(data, log_2, bool_plot, hcobject) {
 #' @noRd
 
 freqdist_plot_from_df <- function(data, log_2, bool_plot, it = NULL, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (base::ncol(data) > 42) {
         message("A high number of samples was detected. Frequency distributions are saved per sample.")
     }
@@ -3920,6 +3974,7 @@ find_best_mod <- function(nc, ref) {
 #' @noRd
 
 network_filt <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     network <- hcobject[["integrated_output"]][["merged_net"]]
     del_v <- igraph::V(network)$name[!igraph::V(network)$name %in% gtc$gene]
@@ -3936,6 +3991,7 @@ network_filt <- function(hcobject) {
 #' @noRd
 
 sample_wise_cluster_expression <- function(set, standardize = FALSE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     counts <- hcobject[["data"]][[base::paste0("set", set, "_counts")]]
     modules <- base::unique(gtc$color[!gtc$color == "white"])
@@ -3997,6 +4053,7 @@ sample_wise_cluster_expression <- function(set, standardize = FALSE, hcobject) {
 
 hub_node_detection <- function(cluster, top, save, tree_layout, TF_only, plot,
                                label = NULL, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # `cluster` selects the subnetwork by colour; `label` is what the user sees
     # (module label such as "M2.1"). Falls back to the colour when not supplied.
     if (base::is.null(label) || base::length(label) == 0 ||
@@ -4091,6 +4148,7 @@ hub_node_detection <- function(cluster, top, save, tree_layout, TF_only, plot,
 #' @noRd
 
 cluster_to_network <- function(cluster, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject) %>% dplyr::filter(., color == cluster)
     g <- hcobject[["integrated_output"]][["merged_net"]]
     g <- igraph::delete_vertices(g, igraph::V(g)$name[!igraph::V(g)$name %in% gtc$gene])
@@ -4105,6 +4163,7 @@ cluster_to_network <- function(cluster, hcobject) {
 #' @noRd
 
 .hc_hub_tf_filter_genes <- function(TF_only = FALSE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (base::identical(TF_only, FALSE)) {
         return(NULL)
     }
@@ -4224,6 +4283,7 @@ cluster_to_network <- function(cluster, hcobject) {
 get_hub_nodes <- function(network = hcobject[["integrated_output"]][["merged_net"]],
                           top = 10,
                           TF_only = FALSE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     tf_genes <- .hc_hub_tf_filter_genes(TF_only, hcobject = hcobject)
     rank_df <- combined_centrality(network = network)
     if (!"node" %in% base::colnames(rank_df) ||
@@ -4520,6 +4580,7 @@ centrality_colours <- function(rank_df, network) {
                                         plot,
                                         label_fontsize = 3.6,
                                         node_size_range = base::c(3, 8), hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     plot_title <- base::paste0("cluster '", title[1], "' hub genes [top ", title[2], "]")
 
     node_names <- igraph::V(network)$name
@@ -4613,6 +4674,7 @@ centrality_colours <- function(rank_df, network) {
 #' @noRd
 
 network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offset, title, save, plot, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     plot_title <- base::paste0("cluster '", title[1], "' hub genes [top ", title[2], "]")
 
     # Normalise the layout to a stable coordinate scale and derive the side-label
@@ -4834,6 +4896,7 @@ network_with_labels <- function(network, gene_labels, gene_ranks, l, label_offse
 #' @noRd
 
 run_all_cluster_algos <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     output <- list()
 
     network <- hcobject[["integrated_output"]][["merged_net"]]
@@ -4920,6 +4983,7 @@ run_all_cluster_algos <- function(hcobject) {
 #' @noRd
 
 plot_PCA_topvar <- function(PCA_save_folder, cols = cols, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     plotlist <- list()
     pca_list <- list()
     for (i in base::seq_along(hcobject[["layers"]])) {
@@ -4994,6 +5058,7 @@ plot_PCA_topvar <- function(PCA_save_folder, cols = cols, hcobject) {
 #' @noRd
 
 plot_PCA_cluster <- function(gtc = NULL, algo = NULL, PCA_save_folder, cols = cols, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     plotlist <- list()
     pca_list <- list()
     for (l in base::seq_along(hcobject[["layers"]])) {
@@ -5076,6 +5141,7 @@ plot_PCA_cluster <- function(gtc = NULL, algo = NULL, PCA_save_folder, cols = co
 #' @noRd
 
 intra_sample_FC <- function(l, gtc = NULL, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (base::is.null(gtc)) {
         gene_to_cluster <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     } else {
@@ -5131,6 +5197,7 @@ intra_sample_FC <- function(l, gtc = NULL, hcobject) {
 #' @noRd
 
 find_new_ctrl <- function(anno, l, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     ctrl_samples <- anno[base::grepl(hcobject[["global_settings"]][["control"]], anno[[base::paste0(hcobject[["global_settings"]][["voi"]], "_old")]], ignore.case = TRUE), ] %>% base::rownames()
     new_cons <- base::unique(dplyr::pull(anno, hcobject[["global_settings"]][["voi"]]))
 
@@ -5152,6 +5219,7 @@ find_new_ctrl <- function(anno, l, hcobject) {
 #' @noRd
 
 get_anno_matrix <- function(variables, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     all_mats <- list()
     for (v in base::seq_along(variables)) {
         if (base::is.na(variables[v])) {
@@ -5238,6 +5306,7 @@ replot_cluster_heatmap <- function(col_order = NULL,
                                    GFCs,
                                    group,
                                    data, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # set user specific enrichments if they exist:
     if ("enriched_per_cluster" %in% base::names(hcobject[["satellite_outputs"]])) {
         if (!base::is.null(hcobject[["satellite_outputs"]][["enriched_per_cluster"]])) {

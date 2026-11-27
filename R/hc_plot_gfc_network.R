@@ -7,6 +7,7 @@
 
 
 .hc_plot_GFC_network_driver <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     GFCs <- hcobject[["integrated_output"]][["GFC_all_layers"]]
     sat <- hcobject[["satellite_outputs"]]
     network <- NULL

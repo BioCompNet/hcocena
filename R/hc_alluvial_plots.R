@@ -5,6 +5,7 @@
 #' @noRd
 
 .hc_algo_alluvial_driver <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (!requireNamespace("networkD3", quietly = TRUE)) {
         stop("Package `networkD3` is required for `.hc_algo_alluvial_driver()`. Install it first.")
     }

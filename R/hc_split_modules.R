@@ -58,6 +58,7 @@
                                      min_submodule_size = NULL,
                                      min_module_size = NULL,
                                      verbose = TRUE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (missing(modules) || is.null(modules) || length(modules) == 0) {
         stop("`modules` must contain at least one module identifier.")
     }
@@ -753,6 +754,7 @@
 #' @param verbose Logical; print progress messages.
 #' @noRd
 .hc_unsplit_modules_driver <- function(which = c("last", "all"), verbose = TRUE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     which <- base::match.arg(which)
 
     sat <- hcobject[["satellite_outputs"]]
@@ -1365,6 +1367,7 @@
 }
 
 .hc_clear_outputs_after_module_change <- function(hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "enrichments"), NULL)
     hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "upstream_inference"), NULL)
     hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "knowledge_network"), NULL)

@@ -6,6 +6,7 @@
 #' @noRd
 
 .hc_get_module_scores_driver <- function(save = TRUE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     gtc <- .hc_gene_to_cluster_impl(hcobject = hcobject)
     # remove white cluster since not of interest:
     gtc <- dplyr::filter(gtc, !color == "white")

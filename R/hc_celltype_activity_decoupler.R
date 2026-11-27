@@ -56,6 +56,7 @@
   heatmap_file_name = "Heatmap_modules_celltype_activity_decoupler.pdf",
   ..., hcobject
 ) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (!requireNamespace("decoupleR", quietly = TRUE)) {
         stop("Package `decoupleR` is required for `.hc_celltype_activity_decoupler_driver()`.")
     }

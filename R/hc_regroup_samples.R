@@ -26,6 +26,7 @@
 
 
 .hc_cut_hclust_impl <- function(by = "all", set = "all", method = "complete", k = base::rep(1, base::length(hcobject[["layers"]])), save = FALSE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # plots heatmaps AND dendrograms for options "module" and "network", but only dendrogram for option "all".
     # This is due to performance issues with massive heatmaps like that
 

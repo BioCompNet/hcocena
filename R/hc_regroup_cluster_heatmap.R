@@ -19,6 +19,7 @@
 
 
 .hc_change_grouping_parameter_driver <- function(group_by, col_order = NULL, cluster_columns = FALSE, row_order = NULL, cluster_rows = TRUE, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     # check if grouping variables are present:
     if (base::length(group_by) == 1) {
         for (i in base::seq_along(hcobject[["layers"]])) {
@@ -66,20 +67,20 @@
     old_gfc_colors <- tryCatch(hcobject[["integrated_output"]][["cluster_calc"]][["gfc_colors"]], error = function(e) NULL)
     old_gfc_scale_limits <- tryCatch(hcobject[["integrated_output"]][["cluster_calc"]][["gfc_scale_limits"]], error = function(e) NULL)
     old_overall_plot_scale <- tryCatch(hcobject[["integrated_output"]][["cluster_calc"]][["overall_plot_scale"]], error = function(e) NULL)
-    on.exit(
-        {
-            hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "control"), old_control)
-            hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "voi"), old_voi)
-            hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "GFC_all_layers"), old_gfc_all_layers)
-            hcobject <- .hc_set_hcobject_slot(hcobject, "data", old_data)
-            hcobject <- .hc_set_hcobject_slot(hcobject, "layer_specific_outputs", old_layer_specific)
-            if (sat_outputs_present) {
-                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_categorical"), old_col_annos_categorical)
-                hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_numerical"), old_col_annos_numerical)
-            }
-        },
-        add = TRUE
-    )
+    # The regrouping only lives for this plot: the settings, data and layer
+    # outputs it changes are put back before the object is returned.
+    restore_state <- function(hcobject) {
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "control"), old_control)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "voi"), old_voi)
+        hcobject <- .hc_set_hcobject_slot(hcobject, c("integrated_output", "GFC_all_layers"), old_gfc_all_layers)
+        hcobject <- .hc_set_hcobject_slot(hcobject, "data", old_data)
+        hcobject <- .hc_set_hcobject_slot(hcobject, "layer_specific_outputs", old_layer_specific)
+        if (sat_outputs_present) {
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_categorical"), old_col_annos_categorical)
+            hcobject <- .hc_set_hcobject_slot(hcobject, c("satellite_outputs", "column_annos_numerical"), old_col_annos_numerical)
+        }
+        hcobject
+    }
 
     # iterate over data sets:
     for (i in base::seq_along(hcobject[["layers"]])) {
@@ -199,5 +200,5 @@
     hcobject <- hm_out$hcobject
     hm <- hm_out$result
 
-    .hc_legacy_out(hcobject, invisible(hm))
+    .hc_legacy_out(restore_state(hcobject), invisible(hm))
 }

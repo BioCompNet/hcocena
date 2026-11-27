@@ -29,9 +29,12 @@ hc_init <- function() {
 #' Set input/output paths in an `HCoCenaExperiment`
 #'
 #' @param hc A `HCoCenaExperiment`.
-#' @param dir_count_data Path to count data.
-#' @param dir_annotation Path to annotation data.
-#' @param dir_reference_files Path to reference files.
+#' @param dir_count_data Directory of the count files, or `FALSE` (default)
+#'   when the layers are given as objects (see [hc_define_layers()]).
+#' @param dir_annotation Directory of the annotation files, or `FALSE`
+#'   (default) when the layers are given as objects.
+#' @param dir_reference_files Directory of the reference files used by
+#'   [hc_set_supp_files()], or `FALSE` (default) if none are used.
 #' @param dir_output Output directory.
 #' @examples
 #' hc <- hc_init()
@@ -45,7 +48,7 @@ hc_init <- function() {
 #' as.data.frame(hc_paths(hc))
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_set_paths <- function(hc, dir_count_data, dir_annotation, dir_reference_files, dir_output) {
+hc_set_paths <- function(hc, dir_count_data = FALSE, dir_annotation = FALSE, dir_reference_files = FALSE, dir_output) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -313,74 +316,252 @@ hc_auto_set_paths <- function(
     )
 }
 
-#' Define layers in an `HCoCenaExperiment`
+#' Define the layers of an `HCoCenaExperiment`
+#'
+#' A layer is one expression dataset (cohort, tissue, platform, ...). Layers
+#' can be given as Bioconductor objects, as tables, or as files.
+#'
+#' * A **`MultiAssayExperiment`**: every experiment becomes a layer, named
+#'   after the experiment. The sample annotation is the `colData()` of the
+#'   `MultiAssayExperiment` (mapped through its `sampleMap()`), combined with
+#'   the experiment's own `colData()` if it has one.
+#' * A **named list of `SummarizedExperiment` objects**: one layer per
+#'   element; the expression values are taken from `assay(x, assay)`, the
+#'   sample annotation from `colData(x)`.
+#' * A **named list of table pairs**, each `list(counts, annotation)`: a
+#'   gene x sample `matrix` or `data.frame` with genes as rownames, and a
+#'   `data.frame` with one row per sample and the sample IDs as rownames.
+#' * A **named list of file-name pairs**, each `c(count_file, annotation_file)`,
+#'   relative to the directories set with [hc_set_paths()]. The files are read
+#'   by [hc_read_data()].
+#'
+#' Objects and tables are imported directly, so [hc_read_data()] is not needed
+#' for them. Genes with zero variance are removed, and the samples of
+#' expression and annotation are matched by their IDs. The grouping variable
+#' used later (`variable_of_interest` in [hc_set_global_settings()]) is a
+#' column of the sample annotation.
 #'
 #' @param hc A `HCoCenaExperiment`.
-#' @param data_sets Named list of layers, each value a pair (count, annotation).
+#' @param data_sets The layers: a `MultiAssayExperiment`, or a named list of
+#'   `SummarizedExperiment` objects, of `list(counts, annotation)` table pairs,
+#'   or of `c(count_file, annotation_file)` file-name pairs (see Details).
+#' @param assay For `SummarizedExperiment` input: the assay to use, by number
+#'   or name. Default `1`, the first assay.
+#' @param gene_symbol_col For object input: optional column of `rowData()`
+#'   (or of the count table) holding the gene symbols to use as gene IDs.
+#'   Rows with the same symbol are combined. If `NULL` (default), the rownames
+#'   are used.
+#' @details Expression values should be normalised and comparable between
+#'   samples (for RNA-seq e.g. variance-stabilised or log-transformed counts).
 #' @examples
-#' hc <- hc_init()
-#' hc <- hc_define_layers(
-#'     hc,
-#'     data_sets = list(
-#'         Layer1 = c("counts.tsv", "anno.tsv")
+#' # SummarizedExperiment input
+#' extdir <- system.file("extdata", package = "hcocena")
+#' read_layer <- function(prefix) {
+#'     counts <- read.delim(file.path(extdir, paste0(prefix, "_counts.tsv")))
+#'     anno <- read.delim(file.path(extdir, paste0(prefix, "_anno.tsv")))
+#'     rownames(counts) <- counts$SYMBOL
+#'     rownames(anno) <- anno$SampleID
+#'     SummarizedExperiment::SummarizedExperiment(
+#'         assays = list(expr = as.matrix(counts[, anno$SampleID])),
+#'         colData = anno
 #'     )
+#' }
+#' hc <- hc_define_layers(
+#'     hc_init(),
+#'     data_sets = list(
+#'         Layer1 = read_layer("toy_layer1"),
+#'         Layer2 = read_layer("toy_layer2")
+#'     )
+#' )
+#' hc
+#'
+#' # File input, read later by hc_read_data()
+#' hc <- hc_define_layers(
+#'     hc_init(),
+#'     data_sets = list(Layer1 = c("counts.tsv", "anno.tsv"))
 #' )
 #' as.data.frame(hc_layer_settings(hc))
 #' @return Updated `HCoCenaExperiment`.
 #' @export
-hc_define_layers <- function(hc, data_sets = list()) {
+hc_define_layers <- function(hc, data_sets = list(), assay = 1L, gene_symbol_col = NULL) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
+    }
+    if (methods::is(data_sets, "MultiAssayExperiment")) {
+        return(.hc_define_layers_from_objects(
+            hc,
+            tables = .hc_tables_from_mae(data_sets, assay = assay, gene_symbol_col = gene_symbol_col),
+            source = "MultiAssayExperiment"
+        ))
     }
     if (length(data_sets) == 0) {
         hc@config@layer <- S4Vectors::DataFrame()
         methods::validObject(hc)
         return(hc)
     }
+    if (!is.list(data_sets)) {
+        stop("`data_sets` must be a MultiAssayExperiment or a named list of layers.", call. = FALSE)
+    }
 
     layer_names <- names(data_sets)
-    if (is.null(layer_names)) {
-        stop("`data_sets` must be a named list.")
+    if (is.null(layer_names) || any(!nzchar(layer_names))) {
+        stop("`data_sets` must be a named list (the names are the layer names).", call. = FALSE)
+    }
+
+    is_file_pair <- vapply(data_sets, is.character, logical(1))
+    if (!all(is_file_pair)) {
+        if (any(is_file_pair)) {
+            stop(
+                "Mix of file names and objects in `data_sets`. Give all layers as objects ",
+                "(SummarizedExperiment or list(counts, annotation)) or all as file-name pairs.",
+                call. = FALSE
+            )
+        }
+        tables <- stats::setNames(lapply(layer_names, function(nm) {
+            .hc_tables_from_layer_object(data_sets[[nm]], nm, assay = assay, gene_symbol_col = gene_symbol_col)
+        }), layer_names)
+        return(.hc_define_layers_from_objects(hc, tables = tables, source = "object"))
     }
 
     rows <- vector("list", length(data_sets))
     for (i in seq_along(data_sets)) {
         pair <- data_sets[[i]]
-        if (length(pair) < 2) {
+        if (length(pair) != 2 || any(is.na(pair)) || any(!nzchar(pair))) {
             stop(
-                "Layer `", layer_names[[i]], "` must provide exactly two entries: ",
-                "count source and annotation source."
+                "Layer `", layer_names[[i]], "` must be a pair of file names: ",
+                "c(count_file, annotation_file). To use objects in your session, pass the ",
+                "objects themselves (a SummarizedExperiment or list(counts, annotation)).",
+                call. = FALSE
             )
         }
-
-        count_src <- pair[[1]]
-        anno_src <- pair[[2]]
-
-        if (!is.character(count_src) || length(count_src) != 1 || is.na(count_src) || !nzchar(count_src)) {
-            stop(
-                "Layer `", layer_names[[i]], "`: count source must be a single string.\n",
-                "If you use objects from the environment, pass quoted object names, e.g. ",
-                "`c(\"counts_df\", \"anno_df\")` (not `c(counts_df, anno_df)`)."
-            )
-        }
-        if (!is.character(anno_src) || length(anno_src) != 1 || is.na(anno_src) || !nzchar(anno_src)) {
-            stop(
-                "Layer `", layer_names[[i]], "`: annotation source must be a single string.\n",
-                "If you use objects from the environment, pass quoted object names, e.g. ",
-                "`c(\"counts_df\", \"anno_df\")` (not `c(counts_df, anno_df)`)."
-            )
-        }
-
         rows[[i]] <- list(
             layer_id = paste0("set", i),
             layer_name = as.character(layer_names[[i]]),
-            count_source = as.character(count_src),
-            annotation_source = as.character(anno_src)
+            count_source = as.character(pair[[1]]),
+            annotation_source = as.character(pair[[2]])
         )
     }
     hc@config@layer <- .hc_rows_to_data_frame(rows)
     methods::validObject(hc)
     hc
+}
+
+# Marks layers that were imported from objects in hc_define_layers().
+.hc_object_source_marker <- "<object>"
+
+.hc_layers_are_objects <- function(layer_cfg) {
+    base::nrow(layer_cfg) > 0 && "count_source" %in% base::colnames(layer_cfg) &&
+        base::all(base::startsWith(base::as.character(layer_cfg$count_source), "<"))
+}
+
+#' Expression table and annotation of one layer given as an object
+#' @noRd
+.hc_tables_from_layer_object <- function(x, layer_name, assay = 1L, gene_symbol_col = NULL) {
+    if (methods::is(x, "SummarizedExperiment")) {
+        return(.hc_tables_from_se(x, layer_name, assay = assay, gene_symbol_col = gene_symbol_col))
+    }
+    if (base::is.list(x) && !base::is.data.frame(x) && base::length(x) == 2) {
+        counts <- x[[1]]
+        anno <- x[[2]]
+        if ((base::is.matrix(counts) || base::is.data.frame(counts) || methods::is(counts, "Matrix")) &&
+            (base::is.data.frame(anno) || methods::is(anno, "DataFrame"))) {
+            if (methods::is(counts, "Matrix")) counts <- base::as.matrix(counts)
+            return(list(
+                counts = .hc_normalize_count_object(counts, layer_name, gene_symbol_col = gene_symbol_col),
+                anno = .hc_normalize_anno_object(base::as.data.frame(anno), layer_name)
+            ))
+        }
+    }
+    stop(
+        "Layer `", layer_name, "` must be a SummarizedExperiment, a list(counts, annotation) ",
+        "of tables, or a pair of file names.",
+        call. = FALSE
+    )
+}
+
+#' Expression table and annotation from a SummarizedExperiment
+#' @noRd
+.hc_tables_from_se <- function(se, layer_name, assay = 1L, gene_symbol_col = NULL) {
+    n_assays <- base::length(SummarizedExperiment::assays(se))
+    if (n_assays == 0) {
+        stop("Layer `", layer_name, "` has no assay.", call. = FALSE)
+    }
+    if (base::is.character(assay) && !(assay %in% SummarizedExperiment::assayNames(se))) {
+        stop(
+            "Layer `", layer_name, "` has no assay `", assay, "`; available: ",
+            base::paste(SummarizedExperiment::assayNames(se), collapse = ", "), ".",
+            call. = FALSE
+        )
+    }
+    if (base::is.numeric(assay) && (assay < 1 || assay > n_assays)) {
+        stop("Layer `", layer_name, "` has ", n_assays, " assay(s); `assay = ", assay, "` is out of range.",
+            call. = FALSE
+        )
+    }
+    mat <- base::as.matrix(SummarizedExperiment::assay(se, assay, withDimnames = TRUE))
+    if (base::is.null(base::colnames(mat))) {
+        stop("Layer `", layer_name, "` has no sample names (colnames).", call. = FALSE)
+    }
+    counts <- base::as.data.frame(mat, stringsAsFactors = FALSE, check.names = FALSE)
+    if (!base::is.null(gene_symbol_col)) {
+        rd <- SummarizedExperiment::rowData(se)
+        if (!(gene_symbol_col %in% base::colnames(rd))) {
+            stop("Layer `", layer_name, "`: `gene_symbol_col = \"", gene_symbol_col,
+                "\"` is not a column of rowData().",
+                call. = FALSE
+            )
+        }
+        counts[[gene_symbol_col]] <- base::as.character(rd[[gene_symbol_col]])
+    }
+    anno <- base::as.data.frame(SummarizedExperiment::colData(se), optional = TRUE)
+    base::rownames(anno) <- base::colnames(se)
+    list(
+        counts = .hc_normalize_count_object(counts, layer_name, gene_symbol_col = gene_symbol_col),
+        anno = .hc_normalize_anno_object(anno, layer_name)
+    )
+}
+
+#' Expression tables and annotations of all experiments of a MultiAssayExperiment
+#' @noRd
+.hc_tables_from_mae <- function(mae, assay = 1L, gene_symbol_col = NULL) {
+    exps <- MultiAssayExperiment::experiments(mae)
+    if (base::length(exps) == 0) {
+        stop("The MultiAssayExperiment has no experiments.", call. = FALSE)
+    }
+    nms <- base::names(exps)
+    smap <- base::as.data.frame(MultiAssayExperiment::sampleMap(mae))
+    primary_cd <- base::as.data.frame(MultiAssayExperiment::colData(mae), optional = TRUE)
+    stats::setNames(base::lapply(nms, function(nm) {
+        x <- exps[[nm]]
+        if (!methods::is(x, "SummarizedExperiment")) {
+            x <- SummarizedExperiment::SummarizedExperiment(assays = list(expr = base::as.matrix(x)))
+        }
+        map <- smap[base::as.character(smap$assay) == nm, , drop = FALSE]
+        primary <- base::as.character(map$primary[base::match(base::colnames(x), map$colname)])
+        cd <- primary_cd[primary, , drop = FALSE]
+        own <- base::as.data.frame(SummarizedExperiment::colData(x), optional = TRUE)
+        own <- own[, base::setdiff(base::colnames(own), base::colnames(cd)), drop = FALSE]
+        cd <- if (base::ncol(own) > 0) base::cbind(cd, own) else cd
+        base::rownames(cd) <- base::colnames(x)
+        SummarizedExperiment::colData(x) <- S4Vectors::DataFrame(cd, check.names = FALSE)
+        .hc_tables_from_se(x, nm, assay = assay, gene_symbol_col = gene_symbol_col)
+    }), nms)
+}
+
+#' Store layers given as objects
+#' @noRd
+.hc_define_layers_from_objects <- function(hc, tables, source) {
+    marker <- base::paste0("<", source, ">")
+    rows <- base::lapply(base::seq_along(tables), function(i) {
+        list(
+            layer_id = base::paste0("set", i),
+            layer_name = base::names(tables)[[i]],
+            count_source = marker,
+            annotation_source = marker
+        )
+    })
+    hc@config@layer <- .hc_rows_to_data_frame(rows)
+    .hc_import_layer_tables(hc, tables)
 }
 
 #' Read expression and annotation data (S4 API)
@@ -436,9 +617,7 @@ hc_define_layers <- function(hc, data_sets = list()) {
 .hc_normalize_layer_source <- function(src, kind, layer_idx) {
     if (!base::is.character(src) || base::length(src) != 1 || base::is.na(src) || !base::nzchar(src)) {
         stop(
-            "Layer ", layer_idx, ": ", kind, " source must be a single non-empty string.\n",
-            "If you provide objects, pass quoted names in `hc_define_layers()`, e.g. ",
-            "`c(\"counts_df\", \"anno_df\")`."
+            "Layer ", layer_idx, ": ", kind, " source must be a single file name."
         )
     }
     base::as.character(src)
@@ -517,16 +696,7 @@ hc_define_layers <- function(hc, data_sets = list()) {
                                   dir_count_data,
                                   gene_symbol_col,
                                   count_has_rn,
-                                  sep_counts,
-                                  source_env) {
-    if (base::exists(source_name, envir = source_env, inherits = TRUE)) {
-        return(.hc_normalize_count_object(
-            base::get(source_name, envir = source_env, inherits = TRUE),
-            source_name = source_name,
-            gene_symbol_col = gene_symbol_col
-        ))
-    }
-
+                                  sep_counts) {
     if (base::is.null(gene_symbol_col)) {
         stop("You must provide the 'gene_symbol_col' parameter.")
     }
@@ -534,9 +704,9 @@ hc_define_layers <- function(hc, data_sets = list()) {
     count_file <- .hc_resolve_source_path(dir_count_data, source_name)
     if (!base::file.exists(count_file)) {
         stop(
-            "Count source `", source_name, "` was not found as an object, and file `",
-            count_file, "` does not exist.\n",
-            "If you use object input, pass quoted object names in `hc_define_layers()`."
+            "Count file `", count_file, "` does not exist.\n",
+            "To use a table or SummarizedExperiment from your session, pass the object ",
+            "itself to `hc_define_layers()`."
         )
     }
 
@@ -552,16 +722,7 @@ hc_define_layers <- function(hc, data_sets = list()) {
                                  dir_annotation,
                                  sample_col,
                                  anno_has_rn,
-                                 sep_anno,
-                                 source_env) {
-    if (base::exists(source_name, envir = source_env, inherits = TRUE)) {
-        return(.hc_normalize_anno_object(
-            base::get(source_name, envir = source_env, inherits = TRUE),
-            source_name = source_name,
-            sample_col = sample_col
-        ))
-    }
-
+                                 sep_anno) {
     if (base::is.null(sample_col)) {
         stop("You must provide the 'sample_col' parameter.")
     }
@@ -569,9 +730,9 @@ hc_define_layers <- function(hc, data_sets = list()) {
     anno_file <- .hc_resolve_source_path(dir_annotation, source_name)
     if (!base::file.exists(anno_file)) {
         stop(
-            "Annotation source `", source_name, "` was not found as an object, and file `",
-            anno_file, "` does not exist.\n",
-            "If you use object input, pass quoted object names in `hc_define_layers()`."
+            "Annotation file `", anno_file, "` does not exist.\n",
+            "To use a table or SummarizedExperiment from your session, pass the object ",
+            "itself to `hc_define_layers()`."
         )
     }
 
@@ -592,8 +753,7 @@ hc_define_layers <- function(hc, data_sets = list()) {
                                anno_has_rn = TRUE,
                                auto_setup_output = TRUE,
                                create_output_dir = TRUE,
-                               project_folder = NULL,
-                               source_env = parent.frame()) {
+                               project_folder = NULL) {
     if (!inherits(hc, "HCoCenaExperiment")) {
         stop("`hc` must be a `HCoCenaExperiment`.")
     }
@@ -611,21 +771,51 @@ hc_define_layers <- function(hc, data_sets = list()) {
         stop("No valid layers found. Run `hc_define_layers()` before `hc_read_data()`.")
     }
 
+    if (.hc_layers_are_objects(layer_cfg)) {
+        message("The layers were given as objects and are already loaded; nothing to read.")
+        return(hc)
+    }
+
     paths <- .hc_row_to_list(hc@config@paths)
+    tables <- list()
+    for (i in base::seq_len(base::nrow(layer_cfg))) {
+        count_source <- .hc_normalize_layer_source(layer_cfg$count_source[[i]], "count", i)
+        anno_source <- .hc_normalize_layer_source(layer_cfg$annotation_source[[i]], "annotation", i)
+        tables[[i]] <- list(
+            counts = .hc_load_count_source(
+                source_name = count_source,
+                dir_count_data = paths[["dir_count_data"]],
+                gene_symbol_col = gene_symbol_col,
+                count_has_rn = count_has_rn,
+                sep_counts = sep_counts
+            ),
+            anno = .hc_load_anno_source(
+                source_name = anno_source,
+                dir_annotation = paths[["dir_annotation"]],
+                sample_col = sample_col,
+                anno_has_rn = anno_has_rn,
+                sep_anno = sep_anno
+            )
+        )
+    }
+    .hc_import_layer_tables(hc, tables)
+}
+
+#' Put the expression tables and annotations of all layers into the object
+#'
+#' Removes genes with zero variance, checks that expression and annotation
+#' describe the same samples and orders the annotation like the expression
+#' columns. Results computed from earlier data are dropped if the data changed.
+#' @param tables List with one `list(counts, anno)` per layer, in the order of
+#'   `hc@config@layer`.
+#' @noRd
+.hc_import_layer_tables <- function(hc, tables) {
+    layer_cfg <- hc@config@layer
     data <- list()
     for (i in base::seq_len(base::nrow(layer_cfg))) {
         lid <- as.character(layer_cfg$layer_id[[i]])
-        count_source <- .hc_normalize_layer_source(layer_cfg$count_source[[i]], "count", i)
-        anno_source <- .hc_normalize_layer_source(layer_cfg$annotation_source[[i]], "annotation", i)
-
-        counts <- .hc_load_count_source(
-            source_name = count_source,
-            dir_count_data = paths[["dir_count_data"]],
-            gene_symbol_col = gene_symbol_col,
-            count_has_rn = count_has_rn,
-            sep_counts = sep_counts,
-            source_env = source_env
-        )
+        counts <- tables[[i]]$counts
+        anno <- tables[[i]]$anno
 
         var.df <- rank_variance(counts)
         if (base::all(base::is.na(var.df$variance))) {
@@ -639,15 +829,6 @@ hc_define_layers <- function(hc, data_sets = list()) {
             counts <- counts[!(base::rownames(counts) %in% zero_var), , drop = FALSE]
             message(base::length(zero_var), " gene(s) were removed from dataset ", i, ".")
         }
-
-        anno <- .hc_load_anno_source(
-            source_name = anno_source,
-            dir_annotation = paths[["dir_annotation"]],
-            sample_col = sample_col,
-            anno_has_rn = anno_has_rn,
-            sep_anno = sep_anno,
-            source_env = source_env
-        )
 
         if (!base::ncol(counts) == base::nrow(anno)) {
             stop(
@@ -754,8 +935,7 @@ hc_read_data <- function(hc,
         anno_has_rn = anno_has_rn,
         auto_setup_output = auto_setup_output,
         create_output_dir = create_output_dir,
-        project_folder = project_folder,
-        source_env = parent.frame()
+        project_folder = project_folder
     )
 }
 
@@ -1186,6 +1366,7 @@ hc_read_supplementary <- function(hc) {
                                                  alpha,
                                                  corr_method,
                                                  corr_backend, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     for (x in base::seq_len(base::length(hcobject[["layers"]]))) {
         hcobject <- .hc_set_hcobject_slot(hcobject, 
             c("layer_specific_outputs", base::paste0("set", x), "part1"),
@@ -1304,6 +1485,7 @@ hc_run_expression_analysis_1 <- function(hc,
 }
 
 .hc_set_cutoff_driver <- function(cutoff_vector, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     hcobject <- .hc_set_hcobject_slot(hcobject, "cutoff_vec", cutoff_vector)
     .hc_legacy_out(hcobject, NULL)
 }
@@ -1606,6 +1788,7 @@ hc_set_cutoff <- function(hc,
                                                  method,
                                                  additional_anno,
                                                  cols, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     for (x in base::seq_len(base::length(hcobject[["layers"]]))) {
         extra_anno <- if (base::is.null(additional_anno) || base::length(additional_anno) < x) {
             NULL
@@ -1689,6 +1872,7 @@ hc_run_expression_analysis_2 <- function(hc,
                                                 with,
                                                 multi_edges,
                                                 GFC_when_missing, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (mode == "u") {
         message("Intergrating network based on union.")
         hcobject <- get_union(hcobject = hcobject)$hcobject
@@ -1787,6 +1971,7 @@ hc_build_integrated_network <- function(hc,
                                            partition_type,
                                            max_cluster_count_per_gene,
                                            return_result, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     hcobject <- .hc_set_hcobject_slot(hcobject, c("global_settings", "chosen_clustering_algo"), cluster_algo)
 
     if (cluster_algo == "cluster_leiden") {

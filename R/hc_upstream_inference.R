@@ -120,6 +120,7 @@
                                           plot_per_comparison = TRUE,
                                           consistent_terms = TRUE,
                                           overall_plot_scale = 1, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (!requireNamespace("decoupleR", quietly = TRUE)) {
         stop(
             "`.hc_upstream_inference_driver()` requires package `decoupleR`. ",
@@ -2230,6 +2231,7 @@
                                                    significant_for_marks = NULL,
                                                    value_from_significant = TRUE,
                                                    overall_plot_scale = 1, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (base::is.null(selected_all) || base::nrow(selected_all) == 0) {
         return(NULL)
     }

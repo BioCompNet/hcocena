@@ -62,50 +62,8 @@
     if (missing(modules) || is.null(modules) || length(modules) == 0) {
         stop("`modules` must contain at least one module identifier.")
     }
-    if (!is.character(cluster_algo) || length(cluster_algo) != 1 || is.na(cluster_algo)) {
-        stop("`cluster_algo` must be a single character string.")
-    }
-    if (!is.numeric(no_of_iterations) || length(no_of_iterations) != 1 || !is.finite(no_of_iterations) || no_of_iterations < 1) {
-        stop("`no_of_iterations` must be a positive numeric scalar.")
-    }
-    if (!is.numeric(resolution) ||
-        length(resolution) == 0 ||
-        any(!is.finite(resolution)) ||
-        any(resolution <= 0)) {
-        stop("`resolution` must contain positive finite numeric value(s).")
-    }
-    if (!is.null(resolution_grid) &&
-        (!is.numeric(resolution_grid) || length(resolution_grid) == 0 || any(!is.finite(resolution_grid)) || any(resolution_grid <= 0))) {
-        stop("`resolution_grid` must be NULL or a numeric vector with positive finite values.")
-    }
-    if (!is.logical(resolution_test_only) || length(resolution_test_only) != 1 || is.na(resolution_test_only)) {
-        stop("`resolution_test_only` must be TRUE or FALSE.")
-    }
-    if (isTRUE(resolution_test_only) && is.null(resolution_grid)) {
-        stop("`resolution_test_only = TRUE` requires `resolution_grid`; no split was applied.")
-    }
-    if (!is.character(partition_type) || length(partition_type) != 1 || is.na(partition_type)) {
-        stop("`partition_type` must be a single character string.")
-    }
-    if (!is.numeric(seed) || length(seed) != 1 || !is.finite(seed)) {
-        stop("`seed` must be a finite numeric scalar.")
-    }
-    if (!is.logical(drop_small_submodules) || length(drop_small_submodules) != 1 || is.na(drop_small_submodules)) {
-        stop("`drop_small_submodules` must be TRUE or FALSE.")
-    }
-    if (!is.null(min_submodule_size) &&
-        (!is.numeric(min_submodule_size) || length(min_submodule_size) != 1 || !is.finite(min_submodule_size) || min_submodule_size < 1)) {
-        stop("`min_submodule_size` must be NULL or a positive numeric scalar.")
-    }
-    if (!is.null(min_module_size) &&
-        (!is.numeric(min_module_size) || length(min_module_size) != 1 || !is.finite(min_module_size) || min_module_size < 1)) {
-        stop("`min_module_size` must be NULL or a positive numeric scalar.")
-    }
-    if (!is.logical(verbose) || length(verbose) != 1 || is.na(verbose)) {
-        stop("`verbose` must be TRUE or FALSE.")
-    }
-
-    merged_net <- hcobject[["integrated_output"]][["merged_net"]]
+    part <- .hc_sm_check_args(cluster_algo, no_of_iterations, resolution, resolution_grid, resolution_test_only, partition_type, seed, drop_small_submodules, min_submodule_size, min_module_size, verbose, hcobject)
+    merged_net <- part$merged_net
     if (is.null(merged_net) || !inherits(merged_net, "igraph")) {
         stop("Integrated graph missing. Run `hc_build_integrated_network()` first.")
     }
@@ -287,6 +245,106 @@
     }
 
     gfc_all <- hcobject[["integrated_output"]][["GFC_all_layers"]]
+    part <- .hc_sm_split_each_module(gfc_all, cluster_info, raw_module_label_map, module_label_map, target_colors, all_graph_nodes, resolution_by_module, merged_net, cluster_algo, no_of_iterations, partition_type, seed, drop_small_submodules, min_submodule_size)
+    before_cluster_info <- part$before_cluster_info
+    before_module_label_map <- part$before_module_label_map
+    new_rows <- part$new_rows
+    row_ptr <- part$row_ptr
+    split_summary_rows <- part$split_summary_rows
+    total_created_submodules <- part$total_created_submodules
+    total_removed_small_submodules <- part$total_removed_small_submodules
+    total_removed_small_genes <- part$total_removed_small_genes
+    total_removed_small_parent_modules <- part$total_removed_small_parent_modules
+    module_label_map <- part$module_label_map
+
+    part <- .hc_sm_store_split(row_ptr, new_rows, module_label_map, module_prefix, hcobject, split_summary_rows, modules, cluster_algo, no_of_iterations, resolution, resolution_by_module, partition_type, seed, drop_small_submodules, min_submodule_size, min_module_size, resolution_grid, resolution_test_only, resolved, before_cluster_info, before_module_label_map)
+    new_cluster_info <- part$new_cluster_info
+    hcobject <- part$hcobject
+    split_summary <- part$split_summary
+    hist <- part$hist
+
+    .hc_legacy_out(hcobject, if (isTRUE(verbose)) {
+        split_ok <- if (nrow(split_summary) > 0) {
+            sum(split_summary$status == "split_ok")
+        } else {
+            0L
+        }
+        total_modules_after <- if ("cluster_included" %in% colnames(new_cluster_info)) {
+            sum(as.character(new_cluster_info$cluster_included) == "yes")
+        } else {
+            nrow(new_cluster_info)
+        }
+        message(
+            "hc_split_modules(): completed. ",
+            split_ok, " parent module(s) split; ",
+            total_created_submodules, " submodule(s) created; ",
+            total_removed_small_submodules, " submodule(s) removed (< ", min_submodule_size, " genes); ",
+            total_removed_small_parent_modules, " parent module(s) removed (< ", min_submodule_size, " genes); ",
+            total_removed_small_genes, " gene(s) dropped by size filter; ",
+            "resulting included modules = ", total_modules_after, "; ",
+            "history depth = ", length(hist), "."
+        )
+    })
+}
+
+#' Check the arguments of hc_split_modules()
+#' Part of .hc_split_modules_driver().
+#' @noRd
+.hc_sm_check_args <- function(cluster_algo, no_of_iterations, resolution, resolution_grid, resolution_test_only, partition_type, seed, drop_small_submodules, min_submodule_size, min_module_size, verbose, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
+    if (!is.character(cluster_algo) || length(cluster_algo) != 1 || is.na(cluster_algo)) {
+        stop("`cluster_algo` must be a single character string.")
+    }
+    if (!is.numeric(no_of_iterations) || length(no_of_iterations) != 1 || !is.finite(no_of_iterations) || no_of_iterations < 1) {
+        stop("`no_of_iterations` must be a positive numeric scalar.")
+    }
+    if (!is.numeric(resolution) ||
+        length(resolution) == 0 ||
+        any(!is.finite(resolution)) ||
+        any(resolution <= 0)) {
+        stop("`resolution` must contain positive finite numeric value(s).")
+    }
+    if (!is.null(resolution_grid) &&
+        (!is.numeric(resolution_grid) || length(resolution_grid) == 0 || any(!is.finite(resolution_grid)) || any(resolution_grid <= 0))) {
+        stop("`resolution_grid` must be NULL or a numeric vector with positive finite values.")
+    }
+    if (!is.logical(resolution_test_only) || length(resolution_test_only) != 1 || is.na(resolution_test_only)) {
+        stop("`resolution_test_only` must be TRUE or FALSE.")
+    }
+    if (isTRUE(resolution_test_only) && is.null(resolution_grid)) {
+        stop("`resolution_test_only = TRUE` requires `resolution_grid`; no split was applied.")
+    }
+    if (!is.character(partition_type) || length(partition_type) != 1 || is.na(partition_type)) {
+        stop("`partition_type` must be a single character string.")
+    }
+    if (!is.numeric(seed) || length(seed) != 1 || !is.finite(seed)) {
+        stop("`seed` must be a finite numeric scalar.")
+    }
+    if (!is.logical(drop_small_submodules) || length(drop_small_submodules) != 1 || is.na(drop_small_submodules)) {
+        stop("`drop_small_submodules` must be TRUE or FALSE.")
+    }
+    if (!is.null(min_submodule_size) &&
+        (!is.numeric(min_submodule_size) || length(min_submodule_size) != 1 || !is.finite(min_submodule_size) || min_submodule_size < 1)) {
+        stop("`min_submodule_size` must be NULL or a positive numeric scalar.")
+    }
+    if (!is.null(min_module_size) &&
+        (!is.numeric(min_module_size) || length(min_module_size) != 1 || !is.finite(min_module_size) || min_module_size < 1)) {
+        stop("`min_module_size` must be NULL or a positive numeric scalar.")
+    }
+    if (!is.logical(verbose) || length(verbose) != 1 || is.na(verbose)) {
+        stop("`verbose` must be TRUE or FALSE.")
+    }
+
+    merged_net <- hcobject[["integrated_output"]][["merged_net"]]
+    list(
+        merged_net = merged_net
+    )
+}
+
+#' Split each selected module by sub-clustering its genes
+#' Part of .hc_split_modules_driver().
+#' @noRd
+.hc_sm_split_each_module <- function(gfc_all, cluster_info, raw_module_label_map, module_label_map, target_colors, all_graph_nodes, resolution_by_module, merged_net, cluster_algo, no_of_iterations, partition_type, seed, drop_small_submodules, min_submodule_size) {
     if (is.null(gfc_all) || !is.data.frame(gfc_all) || !("Gene" %in% colnames(gfc_all))) {
         stop("`integrated_output$GFC_all_layers` is missing or malformed.")
     }
@@ -473,7 +531,25 @@
             stringsAsFactors = FALSE
         )
     }
+    list(
+        before_cluster_info = before_cluster_info,
+        before_module_label_map = before_module_label_map,
+        new_rows = new_rows,
+        row_ptr = row_ptr,
+        split_summary_rows = split_summary_rows,
+        total_created_submodules = total_created_submodules,
+        total_removed_small_submodules = total_removed_small_submodules,
+        total_removed_small_genes = total_removed_small_genes,
+        total_removed_small_parent_modules = total_removed_small_parent_modules,
+        module_label_map = module_label_map
+    )
+}
 
+#' Store the split modules, their labels and the split history
+#' Part of .hc_split_modules_driver().
+#' @noRd
+.hc_sm_store_split <- function(row_ptr, new_rows, module_label_map, module_prefix, hcobject, split_summary_rows, modules, cluster_algo, no_of_iterations, resolution, resolution_by_module, partition_type, seed, drop_small_submodules, min_submodule_size, min_module_size, resolution_grid, resolution_test_only, resolved, before_cluster_info, before_module_label_map) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (row_ptr == 0L) {
         stop("No module rows were retained after split; this should never happen.")
     }
@@ -580,29 +656,12 @@
             )
         }
     )
-
-    .hc_legacy_out(hcobject, if (isTRUE(verbose)) {
-        split_ok <- if (nrow(split_summary) > 0) {
-            sum(split_summary$status == "split_ok")
-        } else {
-            0L
-        }
-        total_modules_after <- if ("cluster_included" %in% colnames(new_cluster_info)) {
-            sum(as.character(new_cluster_info$cluster_included) == "yes")
-        } else {
-            nrow(new_cluster_info)
-        }
-        message(
-            "hc_split_modules(): completed. ",
-            split_ok, " parent module(s) split; ",
-            total_created_submodules, " submodule(s) created; ",
-            total_removed_small_submodules, " submodule(s) removed (< ", min_submodule_size, " genes); ",
-            total_removed_small_parent_modules, " parent module(s) removed (< ", min_submodule_size, " genes); ",
-            total_removed_small_genes, " gene(s) dropped by size filter; ",
-            "resulting included modules = ", total_modules_after, "; ",
-            "history depth = ", length(hist), "."
-        )
-    })
+    list(
+        new_cluster_info = new_cluster_info,
+        hcobject = hcobject,
+        split_summary = split_summary,
+        hist = hist
+    )
 }
 
 

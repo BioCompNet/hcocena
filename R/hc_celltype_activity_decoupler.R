@@ -64,64 +64,16 @@
     annotation_slot <- base::match.arg(annotation_slot)
     activity_input <- base::match.arg(base::tolower(base::as.character(activity_input[[1]])), c("gfc", "fc", "expression"))
 
-    if (base::is.null(databases)) databases <- base::character(0)
-    databases <- base::unique(base::trimws(base::as.character(databases)))
-    databases <- databases[!base::is.na(databases) & databases != ""]
-    if (!base::is.numeric(top) || base::length(top) != 1 || base::is.na(top) || top < 1) stop("`top` must be a positive integer.")
-    top <- base::as.integer(top)
-    if (!base::is.numeric(qval) || base::length(qval) != 1 || base::is.na(qval) || qval <= 0 || qval > 1) stop("`qval` must be in (0,1].")
-    if (!base::is.numeric(minsize) || base::length(minsize) != 1 || base::is.na(minsize) || minsize < 1) stop("`minsize` must be >= 1.")
-    minsize <- base::as.integer(minsize)
-    if (!base::is.numeric(min_term_genes) || base::length(min_term_genes) != 1 || base::is.na(min_term_genes) || min_term_genes < 1) stop("`min_term_genes` must be >= 1.")
-    min_term_genes <- base::as.integer(min_term_genes)
-    if (!base::is.logical(coarse_include_other) || base::length(coarse_include_other) != 1 || base::is.na(coarse_include_other)) stop("`coarse_include_other` must be TRUE/FALSE.")
-    if (!base::is.logical(refresh_db) || base::length(refresh_db) != 1 || base::is.na(refresh_db)) stop("`refresh_db` must be TRUE/FALSE.")
-    if (!base::is.logical(export_excel) || base::length(export_excel) != 1 || base::is.na(export_excel)) stop("`export_excel` must be TRUE/FALSE.")
-    if (!base::is.logical(plot_heatmap) || base::length(plot_heatmap) != 1 || base::is.na(plot_heatmap)) stop("`plot_heatmap` must be TRUE/FALSE.")
-    if (!base::is.logical(clear_previous_slots) || base::length(clear_previous_slots) != 1 || base::is.na(clear_previous_slots)) stop("`clear_previous_slots` must be TRUE/FALSE.")
-    if (!base::is.null(slot_suffix)) {
-        slot_suffix <- .hc_sanitize_db_token(slot_suffix)
-        if (!base::nzchar(slot_suffix)) stop("`slot_suffix` is invalid.")
-    }
-
-    if (mode == "coarse") {
-        if (base::is.null(coarse_map)) coarse_map <- .hc_default_coarse_celltype_map()
-        if (!base::is.character(coarse_map) || base::is.null(base::names(coarse_map)) || any(base::names(coarse_map) == "")) {
-            stop("`coarse_map` must be a named character vector.")
-        }
-    }
-
-    cluster_info <- tryCatch(hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]], error = function(e) NULL)
-    if (base::is.null(cluster_info) || base::nrow(cluster_info) == 0) stop("No cluster information found.")
-    if (!all(c("color", "gene_n") %in% base::colnames(cluster_info))) stop("`cluster_information` is missing columns.")
-    all_clusters <- base::unique(base::as.character(cluster_info$color))
-    all_clusters <- all_clusters[!base::is.na(all_clusters) & all_clusters != "white"]
-    if (base::length(all_clusters) == 0) stop("No non-white clusters found.")
-    if (base::length(clusters) == 1 && identical(clusters[[1]], "all")) {
-        clusters <- all_clusters
-    } else {
-        clusters <- base::as.character(clusters)
-        clusters <- clusters[clusters %in% all_clusters]
-        if (base::length(clusters) == 0) stop("No valid clusters selected.")
-    }
-
-    cluster_calc <- tryCatch(hcobject[["integrated_output"]][["cluster_calc"]], error = function(e) NULL)
-    module_prefix <- "M"
-    if (!base::is.null(cluster_calc) && "module_prefix" %in% base::names(cluster_calc)) {
-        tmp <- base::as.character(cluster_calc[["module_prefix"]])
-        if (base::length(tmp) > 0 && !base::is.na(tmp[[1]]) && base::nzchar(tmp[[1]])) module_prefix <- tmp[[1]]
-    }
-    module_label_map <- if (!base::is.null(cluster_calc) && "module_label_map" %in% base::names(cluster_calc)) cluster_calc[["module_label_map"]] else NULL
-    if (!base::is.null(module_label_map) && base::length(module_label_map) > 0) {
-        nm <- base::names(module_label_map)
-        module_label_map <- base::as.character(module_label_map)
-        if (!base::is.null(nm) && base::length(nm) == base::length(module_label_map)) base::names(module_label_map) <- base::as.character(nm)
-    }
-    if (base::is.null(module_label_map) || base::length(module_label_map) == 0) module_label_map <- stats::setNames(base::paste0(module_prefix, base::seq_along(all_clusters)), all_clusters)
-    missing_map <- base::setdiff(all_clusters, base::names(module_label_map))
-    if (base::length(missing_map) > 0) {
-        module_label_map <- base::c(module_label_map, stats::setNames(base::paste0(module_prefix, base::seq.int(base::length(module_label_map) + 1, length.out = base::length(missing_map))), missing_map))
-    }
+    part <- .hc_cta_check_args(databases, top, qval, minsize, min_term_genes, coarse_include_other, refresh_db, export_excel, plot_heatmap, clear_previous_slots, slot_suffix, mode, coarse_map, hcobject, clusters)
+    databases <- part$databases
+    top <- part$top
+    minsize <- part$minsize
+    min_term_genes <- part$min_term_genes
+    slot_suffix <- part$slot_suffix
+    coarse_map <- part$coarse_map
+    cluster_info <- part$cluster_info
+    clusters <- part$clusters
+    module_label_map <- part$module_label_map
 
     collapse_dup_rows <- function(mat) {
         if (!base::anyDuplicated(base::rownames(mat))) {
@@ -223,86 +175,11 @@
     }
 
     fc_summary <- NULL
-    if (identical(activity_input, "gfc")) {
-        gfc_df <- hcobject[["integrated_output"]][["GFC_all_layers"]]
-        if (base::is.null(gfc_df) || base::nrow(gfc_df) == 0 || base::ncol(gfc_df) < 2) stop("Missing `GFC_all_layers`.")
-        gene_col <- if ("Gene" %in% base::colnames(gfc_df)) "Gene" else base::colnames(gfc_df)[base::ncol(gfc_df)]
-        # By index, not by name: `GFC_all_layers` repeats its condition columns
-        # when the layers share group names, and setdiff() on the names would
-        # collapse those duplicates - silently dropping every layer after the
-        # first.
-        val_idx <- base::setdiff(
-            base::seq_len(base::ncol(gfc_df)),
-            base::which(base::colnames(gfc_df) %in% gene_col)
-        )
-        val_cols <- base::colnames(gfc_df)[val_idx]
-        activity_mat <- gfc_df[, val_idx, drop = FALSE] %>% base::as.matrix()
-        base::colnames(activity_mat) <- val_cols
-        mode(activity_mat) <- "numeric"
-        base::rownames(activity_mat) <- base::toupper(base::trimws(base::as.character(gfc_df[[gene_col]])))
-        activity_mat <- activity_mat[!base::is.na(base::rownames(activity_mat)) & base::rownames(activity_mat) != "", , drop = FALSE]
-        activity_mat <- collapse_dup_rows(activity_mat)
-    } else if (identical(activity_input, "expression")) {
-        net_genes <- get_net_genes()
-        set_mats <- list()
-        for (z in base::seq_len(base::length(hcobject[["layer_specific_outputs"]]))) {
-            set_name <- base::paste0("set", z)
-            sm <- prepare_group_mean_matrix(set_name)
-            if (base::is.null(sm)) next
-            full <- base::matrix(NA_real_, nrow = base::length(net_genes), ncol = base::ncol(sm), dimnames = list(net_genes, base::colnames(sm)))
-            ov <- base::intersect(net_genes, base::rownames(sm))
-            if (base::length(ov) > 0) full[ov, ] <- sm[ov, , drop = FALSE]
-            set_mats[[base::length(set_mats) + 1]] <- full
-        }
-        if (base::length(set_mats) == 0) stop("Could not build expression activity matrix.")
-        activity_mat <- base::do.call(base::cbind, set_mats)
-        activity_mat <- collapse_dup_rows(activity_mat)
-        activity_mat <- collapse_dup_cols(activity_mat)
-    } else {
-        net_genes <- get_net_genes()
-        fc_def <- parse_fc(fc_comparisons)
-        comparison_found <- stats::setNames(base::rep(FALSE, base::nrow(fc_def)), base::as.character(fc_def$comparison))
-        fc_limit <- .hc_first_numeric_value(hcobject[["global_settings"]][["range_GFC"]])
-        if (!base::is.finite(fc_limit) || fc_limit <= 0) fc_limit <- 2
-        pseudo <- 1e-08
-        set_mats <- list()
-        for (z in base::seq_len(base::length(hcobject[["layer_specific_outputs"]]))) {
-            set_name <- base::paste0("set", z)
-            sm <- prepare_group_mean_matrix(set_name)
-            if (base::is.null(sm)) next
-            ov <- base::intersect(net_genes, base::rownames(sm))
-            if (base::length(ov) == 0) next
-            for (i in base::seq_len(base::nrow(fc_def))) {
-                num <- base::as.character(fc_def$numerator[i])
-                den <- base::as.character(fc_def$denominator[i])
-                cmp <- base::as.character(fc_def$comparison[i])
-                if (!(num %in% base::colnames(sm) && den %in% base::colnames(sm))) next
-                comparison_found[[cmp]] <- TRUE
-                fc_vals <- .hc_log2_safely(
-                    (.hc_as_numeric_safely(sm[ov, num]) + pseudo) / (.hc_as_numeric_safely(sm[ov, den]) + pseudo)
-                )
-                fc_vals[!base::is.finite(fc_vals)] <- NA_real_
-                fc_vals[fc_vals > fc_limit] <- fc_limit
-                fc_vals[fc_vals < (-fc_limit)] <- -fc_limit
-                full <- base::matrix(NA_real_, nrow = base::length(net_genes), ncol = 1, dimnames = list(net_genes, cmp))
-                full[ov, 1] <- fc_vals
-                set_mats[[base::length(set_mats) + 1]] <- full
-            }
-        }
-        if (base::length(set_mats) == 0 || !base::any(unlist(comparison_found))) stop("None of the requested `fc_comparisons` could be computed.")
-        activity_mat <- base::do.call(base::cbind, set_mats)
-        activity_mat <- collapse_dup_rows(activity_mat)
-        activity_mat <- collapse_dup_cols(activity_mat)
-        used <- base::as.character(fc_def$comparison)[base::as.character(fc_def$comparison) %in% base::colnames(activity_mat)]
-        used <- base::c(used, base::setdiff(base::colnames(activity_mat), used))
-        activity_mat <- activity_mat[, used, drop = FALSE]
-        fc_summary <- list(used = used, missing = base::names(comparison_found)[!comparison_found])
-    }
-
-    keep_rows <- base::rowSums(!base::is.na(activity_mat)) > 0
-    activity_mat <- activity_mat[keep_rows, , drop = FALSE]
-    if (base::nrow(activity_mat) == 0 || base::ncol(activity_mat) == 0) stop("Activity matrix is empty.")
-    condition_levels <- base::colnames(activity_mat)
+    part <- .hc_cta_activity_matrix(activity_input, hcobject, collapse_dup_rows, get_net_genes, prepare_group_mean_matrix, collapse_dup_cols, parse_fc, fc_comparisons, fc_summary)
+    activity_mat <- part$activity_mat
+    used <- part$used
+    fc_summary <- part$fc_summary
+    condition_levels <- part$condition_levels
 
     empty_df <- function(with_condition = FALSE) {
         cols <- base::c("resource", "database", "cluster", "module_label", if (with_condition) "condition", "rank", "cell_type", "score", "abs_score", "pvalue", "qvalue", "direction", "n_conditions", "n_genes", "n_targets")
@@ -327,124 +204,18 @@
         title_case_names = FALSE, hcobject = hcobject
     )
     custom_gmt_paths <- base::attr(custom_t2g, "paths")
-    if (base::length(databases) > 0 && base::length(custom_t2g) > 0) {
-        overlap_db <- base::intersect(databases, base::names(custom_t2g))
-        if (base::length(overlap_db) > 0) {
-            stop(
-                "Overlapping Enrichr and custom GMT database names: ",
-                base::paste(overlap_db, collapse = ", "),
-                ". Rename custom GMT entries (names(custom_gmt_files))."
-            )
-        }
-    }
-
-    db_t2g <- list()
-    if (base::length(databases) > 0) {
-        .hc_enrichr_db_table(refresh = isTRUE(refresh_db))
-        db_t2g <- lapply(
-            databases,
-            function(db) {
-                .hc_enrichr_fetch_library_term2gene(
-                    database = db,
-                    refresh = isTRUE(refresh_db),
-                    min_genes_per_term = min_term_genes
-                )$term2gene
-            }
-        )
-        base::names(db_t2g) <- databases
-    }
-    if (base::length(custom_t2g) > 0) {
-        db_t2g <- base::c(db_t2g, custom_t2g)
-    }
-    db_names <- base::names(db_t2g)
-    if (base::length(db_names) == 0) stop("No databases available. Provide `databases` and/or `custom_gmt_files`.")
-
-    selected_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
-    significant_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
-    selected_by_condition_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
-    significant_by_condition_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
-
-    for (db_nm in db_names) {
-        t2g <- db_t2g[[db_nm]]
-        if (base::is.null(t2g) || base::nrow(t2g) == 0) next
-        src <- if (mode == "fine") base::as.character(t2g$term) else .hc_assign_coarse_celltype(base::as.character(t2g$term_raw), coarse_map)
-        net_db <- base::data.frame(source = src, target = base::toupper(base::trimws(base::as.character(t2g$gene))), mor = 1, stringsAsFactors = FALSE)
-        net_db <- net_db[!base::is.na(net_db$source) & net_db$source != "" & !base::is.na(net_db$target) & net_db$target != "", , drop = FALSE]
-        if (mode == "coarse" && !isTRUE(coarse_include_other)) net_db <- net_db[net_db$source != "Other", , drop = FALSE]
-        net_db <- base::unique(net_db)
-        net_db <- net_db[net_db$target %in% base::rownames(activity_mat), , drop = FALSE]
-        if (base::nrow(net_db) == 0) next
-
-        sel_rows <- list()
-        sig_rows <- list()
-        selc_rows <- list()
-        sigc_rows <- list()
-        for (cl in clusters) {
-            genes <- .hc_extract_cluster_genes(cluster_info, cl)
-            genes <- genes[genes %in% base::rownames(activity_mat)]
-            if (base::length(genes) == 0) next
-            net_mod <- net_db[net_db$target %in% genes, , drop = FALSE]
-            if (base::nrow(net_mod) == 0) next
-            raw <- .hc_ui_run_decouple(mat = activity_mat, network = net_mod, method = method, minsize = minsize)
-            if (base::is.null(raw) || base::nrow(raw) == 0) next
-
-            agg <- .hc_ui_summarize_decouple_result(raw, padj = padj)
-            if (base::nrow(agg) > 0) {
-                agg$resource <- "CellType"
-                agg$database <- db_nm
-                agg$cluster <- cl
-                agg$module_label <- if (cl %in% base::names(module_label_map)) base::as.character(module_label_map[[cl]]) else cl
-                agg$cell_type <- base::as.character(agg$term)
-                agg$n_genes <- base::length(base::unique(genes))
-                agg$n_targets <- base::length(base::unique(net_mod$target))
-                agg <- agg[base::order(agg$qvalue, -agg$abs_score, agg$cell_type), , drop = FALSE]
-                sig <- agg[!base::is.na(agg$qvalue) & agg$qvalue <= qval, , drop = FALSE]
-                if (base::nrow(sig) > 0) {
-                    sel <- sig[base::seq_len(base::min(top, base::nrow(sig))), , drop = FALSE]
-                    sel$rank <- base::seq_len(base::nrow(sel))
-                    sig$rank <- base::seq_len(base::nrow(sig))
-                    sel_rows[[base::length(sel_rows) + 1]] <- sel
-                    sig_rows[[base::length(sig_rows) + 1]] <- sig
-                }
-            }
-
-            aggc <- .hc_ui_summarize_decouple_by_condition(raw, padj = padj)
-            if (base::nrow(aggc) > 0) {
-                aggc$resource <- "CellType"
-                aggc$database <- db_nm
-                aggc$cluster <- cl
-                aggc$module_label <- if (cl %in% base::names(module_label_map)) base::as.character(module_label_map[[cl]]) else cl
-                aggc$cell_type <- base::as.character(aggc$term)
-                aggc$n_genes <- base::length(base::unique(genes))
-                aggc$n_targets <- base::length(base::unique(net_mod$target))
-                aggc <- aggc[base::order(aggc$condition, aggc$qvalue, -aggc$abs_score, aggc$cell_type), , drop = FALSE]
-                sigc <- aggc[!base::is.na(aggc$qvalue) & aggc$qvalue <= qval, , drop = FALSE]
-                if (base::nrow(sigc) > 0) {
-                    selc <- base::do.call(base::rbind, base::lapply(base::split(sigc, base::as.character(sigc$condition)), function(x) {
-                        x <- x[base::order(x$qvalue, -x$abs_score, x$cell_type), , drop = FALSE]
-                        x <- x[base::seq_len(base::min(top, base::nrow(x))), , drop = FALSE]
-                        x$rank <- base::seq_len(base::nrow(x))
-                        x
-                    }))
-                    if (!base::is.null(selc) && base::nrow(selc) > 0) selc_rows[[base::length(selc_rows) + 1]] <- selc
-                    sigc$rank <- stats::ave(sigc$qvalue, sigc$condition, FUN = function(v) base::rank(v, ties.method = "first"))
-                    sigc_rows[[base::length(sigc_rows) + 1]] <- sigc
-                }
-            }
-        }
-        selected_by_db[[db_nm]] <- combine_non_empty(sel_rows, with_condition = FALSE)
-        significant_by_db[[db_nm]] <- combine_non_empty(sig_rows, with_condition = FALSE)
-        selected_by_condition_by_db[[db_nm]] <- combine_non_empty(selc_rows, with_condition = TRUE)
-        significant_by_condition_by_db[[db_nm]] <- combine_non_empty(sigc_rows, with_condition = TRUE)
-    }
-
-    selected_all <- combine_non_empty(selected_by_db, with_condition = FALSE)
-    significant_all <- combine_non_empty(significant_by_db, with_condition = FALSE)
-    selected_by_condition_all <- combine_non_empty(selected_by_condition_by_db, with_condition = TRUE)
-    significant_by_condition_all <- combine_non_empty(significant_by_condition_by_db, with_condition = TRUE)
-
-    categories_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
-    celltype_order_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
+    part <- .hc_cta_score_databases(databases, custom_t2g, refresh_db, min_term_genes, mode, coarse_map, coarse_include_other, activity_mat, clusters, cluster_info, method, minsize, padj, module_label_map, qval, top, combine_non_empty)
+    db_names <- part$db_names
+    selected_by_db <- part$selected_by_db
+    significant_by_db <- part$significant_by_db
+    selected_by_condition_by_db <- part$selected_by_condition_by_db
+    significant_by_condition_by_db <- part$significant_by_condition_by_db
+    selected_all <- part$selected_all
+    significant_all <- part$significant_all
+    selected_by_condition_all <- part$selected_by_condition_all
+    significant_by_condition_all <- part$significant_by_condition_all
+    categories_by_db <- part$categories_by_db
+    celltype_order_by_db <- part$celltype_order_by_db
     for (db_nm in db_names) {
         sel_db <- selected_by_db[[db_nm]]
         if (base::is.null(sel_db) || base::nrow(sel_db) == 0) {
@@ -571,4 +342,306 @@
     }
 
     .hc_legacy_out(hcobject, invisible(out))
+}
+
+#' Check the arguments and resolve modules and module labels
+#' Part of .hc_celltype_activity_decoupler_driver().
+#' @noRd
+.hc_cta_check_args <- function(databases, top, qval, minsize, min_term_genes, coarse_include_other, refresh_db, export_excel, plot_heatmap, clear_previous_slots, slot_suffix, mode, coarse_map, hcobject, clusters) {
+    on.exit(base::rm(hcobject), add = TRUE)
+    if (base::is.null(databases)) databases <- base::character(0)
+    databases <- base::unique(base::trimws(base::as.character(databases)))
+    databases <- databases[!base::is.na(databases) & databases != ""]
+    if (!base::is.numeric(top) || base::length(top) != 1 || base::is.na(top) || top < 1) stop("`top` must be a positive integer.")
+    top <- base::as.integer(top)
+    if (!base::is.numeric(qval) || base::length(qval) != 1 || base::is.na(qval) || qval <= 0 || qval > 1) stop("`qval` must be in (0,1].")
+    if (!base::is.numeric(minsize) || base::length(minsize) != 1 || base::is.na(minsize) || minsize < 1) stop("`minsize` must be >= 1.")
+    minsize <- base::as.integer(minsize)
+    if (!base::is.numeric(min_term_genes) || base::length(min_term_genes) != 1 || base::is.na(min_term_genes) || min_term_genes < 1) stop("`min_term_genes` must be >= 1.")
+    min_term_genes <- base::as.integer(min_term_genes)
+    if (!base::is.logical(coarse_include_other) || base::length(coarse_include_other) != 1 || base::is.na(coarse_include_other)) stop("`coarse_include_other` must be TRUE/FALSE.")
+    if (!base::is.logical(refresh_db) || base::length(refresh_db) != 1 || base::is.na(refresh_db)) stop("`refresh_db` must be TRUE/FALSE.")
+    if (!base::is.logical(export_excel) || base::length(export_excel) != 1 || base::is.na(export_excel)) stop("`export_excel` must be TRUE/FALSE.")
+    if (!base::is.logical(plot_heatmap) || base::length(plot_heatmap) != 1 || base::is.na(plot_heatmap)) stop("`plot_heatmap` must be TRUE/FALSE.")
+    if (!base::is.logical(clear_previous_slots) || base::length(clear_previous_slots) != 1 || base::is.na(clear_previous_slots)) stop("`clear_previous_slots` must be TRUE/FALSE.")
+    if (!base::is.null(slot_suffix)) {
+        slot_suffix <- .hc_sanitize_db_token(slot_suffix)
+        if (!base::nzchar(slot_suffix)) stop("`slot_suffix` is invalid.")
+    }
+
+    if (mode == "coarse") {
+        if (base::is.null(coarse_map)) coarse_map <- .hc_default_coarse_celltype_map()
+        if (!base::is.character(coarse_map) || base::is.null(base::names(coarse_map)) || any(base::names(coarse_map) == "")) {
+            stop("`coarse_map` must be a named character vector.")
+        }
+    }
+
+    cluster_info <- tryCatch(hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]], error = function(e) NULL)
+    if (base::is.null(cluster_info) || base::nrow(cluster_info) == 0) stop("No cluster information found.")
+    if (!all(c("color", "gene_n") %in% base::colnames(cluster_info))) stop("`cluster_information` is missing columns.")
+    all_clusters <- base::unique(base::as.character(cluster_info$color))
+    all_clusters <- all_clusters[!base::is.na(all_clusters) & all_clusters != "white"]
+    if (base::length(all_clusters) == 0) stop("No non-white clusters found.")
+    if (base::length(clusters) == 1 && identical(clusters[[1]], "all")) {
+        clusters <- all_clusters
+    } else {
+        clusters <- base::as.character(clusters)
+        clusters <- clusters[clusters %in% all_clusters]
+        if (base::length(clusters) == 0) stop("No valid clusters selected.")
+    }
+
+    cluster_calc <- tryCatch(hcobject[["integrated_output"]][["cluster_calc"]], error = function(e) NULL)
+    module_prefix <- "M"
+    if (!base::is.null(cluster_calc) && "module_prefix" %in% base::names(cluster_calc)) {
+        tmp <- base::as.character(cluster_calc[["module_prefix"]])
+        if (base::length(tmp) > 0 && !base::is.na(tmp[[1]]) && base::nzchar(tmp[[1]])) module_prefix <- tmp[[1]]
+    }
+    module_label_map <- if (!base::is.null(cluster_calc) && "module_label_map" %in% base::names(cluster_calc)) cluster_calc[["module_label_map"]] else NULL
+    if (!base::is.null(module_label_map) && base::length(module_label_map) > 0) {
+        nm <- base::names(module_label_map)
+        module_label_map <- base::as.character(module_label_map)
+        if (!base::is.null(nm) && base::length(nm) == base::length(module_label_map)) base::names(module_label_map) <- base::as.character(nm)
+    }
+    if (base::is.null(module_label_map) || base::length(module_label_map) == 0) module_label_map <- stats::setNames(base::paste0(module_prefix, base::seq_along(all_clusters)), all_clusters)
+    missing_map <- base::setdiff(all_clusters, base::names(module_label_map))
+    if (base::length(missing_map) > 0) {
+        module_label_map <- base::c(module_label_map, stats::setNames(base::paste0(module_prefix, base::seq.int(base::length(module_label_map) + 1, length.out = base::length(missing_map))), missing_map))
+    }
+    list(
+        databases = databases,
+        top = top,
+        minsize = minsize,
+        min_term_genes = min_term_genes,
+        slot_suffix = slot_suffix,
+        coarse_map = coarse_map,
+        cluster_info = cluster_info,
+        clusters = clusters,
+        module_label_map = module_label_map
+    )
+}
+
+#' Activity input matrix from GFCs or fold changes
+#' Part of .hc_celltype_activity_decoupler_driver().
+#' @noRd
+.hc_cta_activity_matrix <- function(activity_input, hcobject, collapse_dup_rows, get_net_genes, prepare_group_mean_matrix, collapse_dup_cols, parse_fc, fc_comparisons, fc_summary) {
+    on.exit(base::rm(hcobject), add = TRUE)
+    if (identical(activity_input, "gfc")) {
+        gfc_df <- hcobject[["integrated_output"]][["GFC_all_layers"]]
+        if (base::is.null(gfc_df) || base::nrow(gfc_df) == 0 || base::ncol(gfc_df) < 2) stop("Missing `GFC_all_layers`.")
+        gene_col <- if ("Gene" %in% base::colnames(gfc_df)) "Gene" else base::colnames(gfc_df)[base::ncol(gfc_df)]
+        # By index, not by name: `GFC_all_layers` repeats its condition columns
+        # when the layers share group names, and setdiff() on the names would
+        # collapse those duplicates - silently dropping every layer after the
+        # first.
+        val_idx <- base::setdiff(
+            base::seq_len(base::ncol(gfc_df)),
+            base::which(base::colnames(gfc_df) %in% gene_col)
+        )
+        val_cols <- base::colnames(gfc_df)[val_idx]
+        activity_mat <- gfc_df[, val_idx, drop = FALSE] %>% base::as.matrix()
+        base::colnames(activity_mat) <- val_cols
+        mode(activity_mat) <- "numeric"
+        base::rownames(activity_mat) <- base::toupper(base::trimws(base::as.character(gfc_df[[gene_col]])))
+        activity_mat <- activity_mat[!base::is.na(base::rownames(activity_mat)) & base::rownames(activity_mat) != "", , drop = FALSE]
+        activity_mat <- collapse_dup_rows(activity_mat)
+    } else if (identical(activity_input, "expression")) {
+        net_genes <- get_net_genes()
+        set_mats <- list()
+        for (z in base::seq_len(base::length(hcobject[["layer_specific_outputs"]]))) {
+            set_name <- base::paste0("set", z)
+            sm <- prepare_group_mean_matrix(set_name)
+            if (base::is.null(sm)) next
+            full <- base::matrix(NA_real_, nrow = base::length(net_genes), ncol = base::ncol(sm), dimnames = list(net_genes, base::colnames(sm)))
+            ov <- base::intersect(net_genes, base::rownames(sm))
+            if (base::length(ov) > 0) full[ov, ] <- sm[ov, , drop = FALSE]
+            set_mats[[base::length(set_mats) + 1]] <- full
+        }
+        if (base::length(set_mats) == 0) stop("Could not build expression activity matrix.")
+        activity_mat <- base::do.call(base::cbind, set_mats)
+        activity_mat <- collapse_dup_rows(activity_mat)
+        activity_mat <- collapse_dup_cols(activity_mat)
+    } else {
+        net_genes <- get_net_genes()
+        fc_def <- parse_fc(fc_comparisons)
+        comparison_found <- stats::setNames(base::rep(FALSE, base::nrow(fc_def)), base::as.character(fc_def$comparison))
+        fc_limit <- .hc_first_numeric_value(hcobject[["global_settings"]][["range_GFC"]])
+        if (!base::is.finite(fc_limit) || fc_limit <= 0) fc_limit <- 2
+        pseudo <- 1e-08
+        set_mats <- list()
+        for (z in base::seq_len(base::length(hcobject[["layer_specific_outputs"]]))) {
+            set_name <- base::paste0("set", z)
+            sm <- prepare_group_mean_matrix(set_name)
+            if (base::is.null(sm)) next
+            ov <- base::intersect(net_genes, base::rownames(sm))
+            if (base::length(ov) == 0) next
+            for (i in base::seq_len(base::nrow(fc_def))) {
+                num <- base::as.character(fc_def$numerator[i])
+                den <- base::as.character(fc_def$denominator[i])
+                cmp <- base::as.character(fc_def$comparison[i])
+                if (!(num %in% base::colnames(sm) && den %in% base::colnames(sm))) next
+                comparison_found[[cmp]] <- TRUE
+                fc_vals <- .hc_log2_safely(
+                    (.hc_as_numeric_safely(sm[ov, num]) + pseudo) / (.hc_as_numeric_safely(sm[ov, den]) + pseudo)
+                )
+                fc_vals[!base::is.finite(fc_vals)] <- NA_real_
+                fc_vals[fc_vals > fc_limit] <- fc_limit
+                fc_vals[fc_vals < (-fc_limit)] <- -fc_limit
+                full <- base::matrix(NA_real_, nrow = base::length(net_genes), ncol = 1, dimnames = list(net_genes, cmp))
+                full[ov, 1] <- fc_vals
+                set_mats[[base::length(set_mats) + 1]] <- full
+            }
+        }
+        if (base::length(set_mats) == 0 || !base::any(unlist(comparison_found))) stop("None of the requested `fc_comparisons` could be computed.")
+        activity_mat <- base::do.call(base::cbind, set_mats)
+        activity_mat <- collapse_dup_rows(activity_mat)
+        activity_mat <- collapse_dup_cols(activity_mat)
+        used <- base::as.character(fc_def$comparison)[base::as.character(fc_def$comparison) %in% base::colnames(activity_mat)]
+        used <- base::c(used, base::setdiff(base::colnames(activity_mat), used))
+        activity_mat <- activity_mat[, used, drop = FALSE]
+        fc_summary <- list(used = used, missing = base::names(comparison_found)[!comparison_found])
+    }
+
+    keep_rows <- base::rowSums(!base::is.na(activity_mat)) > 0
+    activity_mat <- activity_mat[keep_rows, , drop = FALSE]
+    if (base::nrow(activity_mat) == 0 || base::ncol(activity_mat) == 0) stop("Activity matrix is empty.")
+    condition_levels <- base::colnames(activity_mat)
+    # used may not be set; they are NULL then.
+    base::mget(c("activity_mat", "used", "fc_summary", "condition_levels"), ifnotfound = list(NULL))
+}
+
+#' Cell-type activities per database (decoupleR) and the selected and significant terms
+#' Part of .hc_celltype_activity_decoupler_driver().
+#' @noRd
+.hc_cta_score_databases <- function(databases, custom_t2g, refresh_db, min_term_genes, mode, coarse_map, coarse_include_other, activity_mat, clusters, cluster_info, method, minsize, padj, module_label_map, qval, top, combine_non_empty) {
+    if (base::length(databases) > 0 && base::length(custom_t2g) > 0) {
+        overlap_db <- base::intersect(databases, base::names(custom_t2g))
+        if (base::length(overlap_db) > 0) {
+            stop(
+                "Overlapping Enrichr and custom GMT database names: ",
+                base::paste(overlap_db, collapse = ", "),
+                ". Rename custom GMT entries (names(custom_gmt_files))."
+            )
+        }
+    }
+
+    db_t2g <- list()
+    if (base::length(databases) > 0) {
+        .hc_enrichr_db_table(refresh = isTRUE(refresh_db))
+        db_t2g <- lapply(
+            databases,
+            function(db) {
+                .hc_enrichr_fetch_library_term2gene(
+                    database = db,
+                    refresh = isTRUE(refresh_db),
+                    min_genes_per_term = min_term_genes
+                )$term2gene
+            }
+        )
+        base::names(db_t2g) <- databases
+    }
+    if (base::length(custom_t2g) > 0) {
+        db_t2g <- base::c(db_t2g, custom_t2g)
+    }
+    db_names <- base::names(db_t2g)
+    if (base::length(db_names) == 0) stop("No databases available. Provide `databases` and/or `custom_gmt_files`.")
+
+    selected_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
+    significant_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
+    selected_by_condition_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
+    significant_by_condition_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
+
+    for (db_nm in db_names) {
+        t2g <- db_t2g[[db_nm]]
+        if (base::is.null(t2g) || base::nrow(t2g) == 0) next
+        src <- if (mode == "fine") base::as.character(t2g$term) else .hc_assign_coarse_celltype(base::as.character(t2g$term_raw), coarse_map)
+        net_db <- base::data.frame(source = src, target = base::toupper(base::trimws(base::as.character(t2g$gene))), mor = 1, stringsAsFactors = FALSE)
+        net_db <- net_db[!base::is.na(net_db$source) & net_db$source != "" & !base::is.na(net_db$target) & net_db$target != "", , drop = FALSE]
+        if (mode == "coarse" && !isTRUE(coarse_include_other)) net_db <- net_db[net_db$source != "Other", , drop = FALSE]
+        net_db <- base::unique(net_db)
+        net_db <- net_db[net_db$target %in% base::rownames(activity_mat), , drop = FALSE]
+        if (base::nrow(net_db) == 0) next
+
+        sel_rows <- list()
+        sig_rows <- list()
+        selc_rows <- list()
+        sigc_rows <- list()
+        for (cl in clusters) {
+            genes <- .hc_extract_cluster_genes(cluster_info, cl)
+            genes <- genes[genes %in% base::rownames(activity_mat)]
+            if (base::length(genes) == 0) next
+            net_mod <- net_db[net_db$target %in% genes, , drop = FALSE]
+            if (base::nrow(net_mod) == 0) next
+            raw <- .hc_ui_run_decouple(mat = activity_mat, network = net_mod, method = method, minsize = minsize)
+            if (base::is.null(raw) || base::nrow(raw) == 0) next
+
+            agg <- .hc_ui_summarize_decouple_result(raw, padj = padj)
+            if (base::nrow(agg) > 0) {
+                agg$resource <- "CellType"
+                agg$database <- db_nm
+                agg$cluster <- cl
+                agg$module_label <- if (cl %in% base::names(module_label_map)) base::as.character(module_label_map[[cl]]) else cl
+                agg$cell_type <- base::as.character(agg$term)
+                agg$n_genes <- base::length(base::unique(genes))
+                agg$n_targets <- base::length(base::unique(net_mod$target))
+                agg <- agg[base::order(agg$qvalue, -agg$abs_score, agg$cell_type), , drop = FALSE]
+                sig <- agg[!base::is.na(agg$qvalue) & agg$qvalue <= qval, , drop = FALSE]
+                if (base::nrow(sig) > 0) {
+                    sel <- sig[base::seq_len(base::min(top, base::nrow(sig))), , drop = FALSE]
+                    sel$rank <- base::seq_len(base::nrow(sel))
+                    sig$rank <- base::seq_len(base::nrow(sig))
+                    sel_rows[[base::length(sel_rows) + 1]] <- sel
+                    sig_rows[[base::length(sig_rows) + 1]] <- sig
+                }
+            }
+
+            aggc <- .hc_ui_summarize_decouple_by_condition(raw, padj = padj)
+            if (base::nrow(aggc) > 0) {
+                aggc$resource <- "CellType"
+                aggc$database <- db_nm
+                aggc$cluster <- cl
+                aggc$module_label <- if (cl %in% base::names(module_label_map)) base::as.character(module_label_map[[cl]]) else cl
+                aggc$cell_type <- base::as.character(aggc$term)
+                aggc$n_genes <- base::length(base::unique(genes))
+                aggc$n_targets <- base::length(base::unique(net_mod$target))
+                aggc <- aggc[base::order(aggc$condition, aggc$qvalue, -aggc$abs_score, aggc$cell_type), , drop = FALSE]
+                sigc <- aggc[!base::is.na(aggc$qvalue) & aggc$qvalue <= qval, , drop = FALSE]
+                if (base::nrow(sigc) > 0) {
+                    selc <- base::do.call(base::rbind, base::lapply(base::split(sigc, base::as.character(sigc$condition)), function(x) {
+                        x <- x[base::order(x$qvalue, -x$abs_score, x$cell_type), , drop = FALSE]
+                        x <- x[base::seq_len(base::min(top, base::nrow(x))), , drop = FALSE]
+                        x$rank <- base::seq_len(base::nrow(x))
+                        x
+                    }))
+                    if (!base::is.null(selc) && base::nrow(selc) > 0) selc_rows[[base::length(selc_rows) + 1]] <- selc
+                    sigc$rank <- stats::ave(sigc$qvalue, sigc$condition, FUN = function(v) base::rank(v, ties.method = "first"))
+                    sigc_rows[[base::length(sigc_rows) + 1]] <- sigc
+                }
+            }
+        }
+        selected_by_db[[db_nm]] <- combine_non_empty(sel_rows, with_condition = FALSE)
+        significant_by_db[[db_nm]] <- combine_non_empty(sig_rows, with_condition = FALSE)
+        selected_by_condition_by_db[[db_nm]] <- combine_non_empty(selc_rows, with_condition = TRUE)
+        significant_by_condition_by_db[[db_nm]] <- combine_non_empty(sigc_rows, with_condition = TRUE)
+    }
+
+    selected_all <- combine_non_empty(selected_by_db, with_condition = FALSE)
+    significant_all <- combine_non_empty(significant_by_db, with_condition = FALSE)
+    selected_by_condition_all <- combine_non_empty(selected_by_condition_by_db, with_condition = TRUE)
+    significant_by_condition_all <- combine_non_empty(significant_by_condition_by_db, with_condition = TRUE)
+
+    categories_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
+    celltype_order_by_db <- stats::setNames(vector("list", base::length(db_names)), db_names)
+    list(
+        db_names = db_names,
+        selected_by_db = selected_by_db,
+        significant_by_db = significant_by_db,
+        selected_by_condition_by_db = selected_by_condition_by_db,
+        significant_by_condition_by_db = significant_by_condition_by_db,
+        selected_all = selected_all,
+        significant_all = significant_all,
+        selected_by_condition_all = selected_by_condition_all,
+        significant_by_condition_all = significant_by_condition_all,
+        categories_by_db = categories_by_db,
+        celltype_order_by_db = celltype_order_by_db
+    )
 }

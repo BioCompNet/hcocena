@@ -527,6 +527,114 @@ hc_preview_celltype_database <- function(database,
     mode <- base::match.arg(mode)
     annotation_slot <- base::match.arg(annotation_slot)
 
+    part <- .hc_ct_check_args(databases, top, qval, min_term_genes, min_gs_size, max_gs_size, coarse_include_other, refresh_db, export_excel, plot_heatmap, slot_suffix, clear_previous_slots, hcobject)
+    databases <- part$databases
+    top <- part$top
+    min_term_genes <- part$min_term_genes
+    min_gs_size <- part$min_gs_size
+    max_gs_size <- part$max_gs_size
+    slot_suffix <- part$slot_suffix
+    cluster_info <- part$cluster_info
+    part <- .hc_ct_prepare_gene_sets(cluster_info, clusters, mode, coarse_map, custom_gmt_files, hcobject, databases, refresh_db, min_term_genes)
+    clusters <- part$clusters
+    coarse_map <- part$coarse_map
+    custom_gmt_paths <- part$custom_gmt_paths
+    db_names <- part$db_names
+    combined_t2g <- part$combined_t2g
+    term_meta <- part$term_meta
+    universe <- part$universe
+    selected_by_db_nested <- part$selected_by_db_nested
+    significant_by_db_nested <- part$significant_by_db_nested
+
+    part <- .hc_ct_enrich_modules(clusters, cluster_info, combined_t2g, padj, universe, min_gs_size, max_gs_size, qval, term_meta, db_names, mode, top, coarse_map, coarse_include_other, selected_by_db_nested, significant_by_db_nested)
+    db_nm <- part$db_nm
+    sig_db <- part$sig_db
+    selected_by_db <- part$selected_by_db
+    significant_by_db <- part$significant_by_db
+    selected_all <- part$selected_all
+    significant_all <- part$significant_all
+    celltype_stats <- part$celltype_stats
+    categories_by_db <- part$categories_by_db
+    celltype_order_by_db <- part$celltype_order_by_db
+    part <- .hc_ct_store_results(db_names, selected_by_db, categories_by_db, celltype_order_by_db, clusters, slot_suffix, annotation_slot, hcobject, clear_previous_slots, custom_gmt_paths, mode, top, qval, padj, selected_all, significant_all, significant_by_db, celltype_stats, min_term_genes, min_gs_size, max_gs_size, coarse_include_other, db_nm)
+    db_nm <- part$db_nm
+    categories_by_db <- part$categories_by_db
+    celltype_order_by_db <- part$celltype_order_by_db
+    categories <- part$categories
+    out <- part$out
+    hcobject <- part$hcobject
+
+    part <- .hc_ct_export_excel(export_excel, hcobject, excel_file, selected_all, significant_all, categories, celltype_stats, db_names, selected_by_db, significant_by_db, categories_by_db, celltype_order_by_db, db_nm, sig_db)
+    db_nm <- part$db_nm
+    sig_db <- part$sig_db
+
+    if (isTRUE(plot_heatmap)) {
+        hm_args <- list(
+            file_name = heatmap_file_name,
+            gene_count_mode = "none",
+            module_label_preset = "compact",
+            include_dynamic_enrichment_slots = TRUE,
+            celltype_bar_show_dominant = TRUE,
+            celltype_bar_top_n = top,
+            celltype_bar_include_other = TRUE
+        )
+
+        cluster_calc <- tryCatch(
+            hcobject[["integrated_output"]][["cluster_calc"]],
+            error = function(e) NULL
+        )
+        if (base::is.list(cluster_calc) && base::length(cluster_calc) > 0) {
+            if ("module_label_mode" %in% base::names(cluster_calc) &&
+                !base::is.null(cluster_calc[["module_label_mode"]])) {
+                hm_args$module_label_mode <- cluster_calc[["module_label_mode"]]
+            }
+            if ("module_label_numbering" %in% base::names(cluster_calc) &&
+                !base::is.null(cluster_calc[["module_label_numbering"]])) {
+                hm_args$module_label_numbering <- cluster_calc[["module_label_numbering"]]
+            }
+            if ("module_prefix" %in% base::names(cluster_calc) &&
+                !base::is.null(cluster_calc[["module_prefix"]])) {
+                hm_args$module_prefix <- cluster_calc[["module_prefix"]]
+            }
+            if ("module_label_fontsize" %in% base::names(cluster_calc) &&
+                base::is.numeric(cluster_calc[["module_label_fontsize"]]) &&
+                base::length(cluster_calc[["module_label_fontsize"]]) == 1 &&
+                base::is.finite(cluster_calc[["module_label_fontsize"]]) &&
+                cluster_calc[["module_label_fontsize"]] > 0) {
+                hm_args$module_label_fontsize <- cluster_calc[["module_label_fontsize"]]
+            }
+            if ("module_label_pt_size" %in% base::names(cluster_calc) &&
+                base::is.numeric(cluster_calc[["module_label_pt_size"]]) &&
+                base::length(cluster_calc[["module_label_pt_size"]]) == 1 &&
+                base::is.finite(cluster_calc[["module_label_pt_size"]]) &&
+                cluster_calc[["module_label_pt_size"]] > 0) {
+                hm_args$module_label_pt_size <- cluster_calc[["module_label_pt_size"]]
+            }
+            if ("module_box_width_cm" %in% base::names(cluster_calc) &&
+                base::is.numeric(cluster_calc[["module_box_width_cm"]]) &&
+                base::length(cluster_calc[["module_box_width_cm"]]) == 1 &&
+                base::is.finite(cluster_calc[["module_box_width_cm"]]) &&
+                cluster_calc[["module_box_width_cm"]] > 0) {
+                hm_args$module_box_width_cm <- cluster_calc[["module_box_width_cm"]]
+            }
+        }
+
+        extra <- list(...)
+        if (base::length(extra) > 0) {
+            hm_args <- utils::modifyList(hm_args, extra)
+        }
+        hm_args$hcobject <- hcobject
+        hcobject <- base::do.call(.hc_plot_cluster_heatmap_driver, hm_args)$hcobject
+    }
+
+    .hc_legacy_out(hcobject, invisible(out))
+}
+
+#' Check the arguments of hc_celltype_annotation()
+#' Part of .hc_celltype_annotation_driver().
+#' @noRd
+.hc_ct_check_args <- function(databases, top, qval, min_term_genes, min_gs_size, max_gs_size, coarse_include_other, refresh_db, export_excel, plot_heatmap, slot_suffix, clear_previous_slots, hcobject) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (!requireNamespace("clusterProfiler", quietly = TRUE)) {
         stop("Package `clusterProfiler` is required for `.hc_celltype_annotation_driver()`.")
     }
@@ -589,6 +697,22 @@ hc_preview_celltype_database <- function(database,
     }
 
     cluster_info <- tryCatch(hcobject[["integrated_output"]][["cluster_calc"]][["cluster_information"]], error = function(e) NULL)
+    list(
+        databases = databases,
+        top = top,
+        min_term_genes = min_term_genes,
+        min_gs_size = min_gs_size,
+        max_gs_size = max_gs_size,
+        slot_suffix = slot_suffix,
+        cluster_info = cluster_info
+    )
+}
+
+#' Modules, gene-set databases and the background universe
+#' Part of .hc_celltype_annotation_driver().
+#' @noRd
+.hc_ct_prepare_gene_sets <- function(cluster_info, clusters, mode, coarse_map, custom_gmt_files, hcobject, databases, refresh_db, min_term_genes) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (base::is.null(cluster_info) || base::nrow(cluster_info) == 0) {
         stop("No cluster information found. Run `hc_cluster_calculation()` first.")
     }
@@ -694,7 +818,23 @@ hc_preview_celltype_database <- function(database,
 
     selected_by_db_nested <- stats::setNames(vector("list", base::length(db_names)), db_names)
     significant_by_db_nested <- stats::setNames(vector("list", base::length(db_names)), db_names)
+    list(
+        clusters = clusters,
+        coarse_map = coarse_map,
+        custom_gmt_paths = custom_gmt_paths,
+        db_names = db_names,
+        combined_t2g = combined_t2g,
+        term_meta = term_meta,
+        universe = universe,
+        selected_by_db_nested = selected_by_db_nested,
+        significant_by_db_nested = significant_by_db_nested
+    )
+}
 
+#' Over-representation of the cell-type gene sets in every module
+#' Part of .hc_celltype_annotation_driver().
+#' @noRd
+.hc_ct_enrich_modules <- function(clusters, cluster_info, combined_t2g, padj, universe, min_gs_size, max_gs_size, qval, term_meta, db_names, mode, top, coarse_map, coarse_include_other, selected_by_db_nested, significant_by_db_nested) {
     for (cl in clusters) {
         genes <- .hc_extract_cluster_genes(cluster_info, cl)
         if (base::length(genes) == 0) {
@@ -864,6 +1004,15 @@ hc_preview_celltype_database <- function(database,
 
     categories_by_db <- list()
     celltype_order_by_db <- list()
+    # db_nm, sig_db may not be set; they are NULL then.
+    base::mget(c("db_nm", "sig_db", "selected_by_db", "significant_by_db", "selected_all", "significant_all", "celltype_stats", "categories_by_db", "celltype_order_by_db"), ifnotfound = list(NULL))
+}
+
+#' Per-database results, cell-type categories and the stored annotation slots
+#' Part of .hc_celltype_annotation_driver().
+#' @noRd
+.hc_ct_store_results <- function(db_names, selected_by_db, categories_by_db, celltype_order_by_db, clusters, slot_suffix, annotation_slot, hcobject, clear_previous_slots, custom_gmt_paths, mode, top, qval, padj, selected_all, significant_all, significant_by_db, celltype_stats, min_term_genes, min_gs_size, max_gs_size, coarse_include_other, db_nm) {
+    on.exit(base::rm(hcobject), add = TRUE)
     for (db_nm in db_names) {
         sel_db <- selected_by_db[[db_nm]]
         if (base::is.null(sel_db) || base::nrow(sel_db) == 0) {
@@ -1064,7 +1213,21 @@ hc_preview_celltype_database <- function(database,
 
     sat_out[["celltype_annotation"]] <- out
     hcobject <- .hc_set_hcobject_slot(hcobject, "satellite_outputs", sat_out)
+    list(
+        db_nm = db_nm,
+        categories_by_db = categories_by_db,
+        celltype_order_by_db = celltype_order_by_db,
+        categories = categories,
+        out = out,
+        hcobject = hcobject
+    )
+}
 
+#' Excel export of the cell-type annotation tables
+#' Part of .hc_celltype_annotation_driver().
+#' @noRd
+.hc_ct_export_excel <- function(export_excel, hcobject, excel_file, selected_all, significant_all, categories, celltype_stats, db_names, selected_by_db, significant_by_db, categories_by_db, celltype_order_by_db, db_nm, sig_db) {
+    on.exit(base::rm(hcobject), add = TRUE)
     if (isTRUE(export_excel)) {
         out_dir <- .hc_find_output_dir(hcobject = hcobject)
         if (!base::is.null(out_dir)) {
@@ -1136,65 +1299,8 @@ hc_preview_celltype_database <- function(database,
             warning("Output folder not configured; skipping Excel export.")
         }
     }
-
-    if (isTRUE(plot_heatmap)) {
-        hm_args <- list(
-            file_name = heatmap_file_name,
-            gene_count_mode = "none",
-            module_label_preset = "compact",
-            include_dynamic_enrichment_slots = TRUE,
-            celltype_bar_show_dominant = TRUE,
-            celltype_bar_top_n = top,
-            celltype_bar_include_other = TRUE
-        )
-
-        cluster_calc <- tryCatch(
-            hcobject[["integrated_output"]][["cluster_calc"]],
-            error = function(e) NULL
-        )
-        if (base::is.list(cluster_calc) && base::length(cluster_calc) > 0) {
-            if ("module_label_mode" %in% base::names(cluster_calc) &&
-                !base::is.null(cluster_calc[["module_label_mode"]])) {
-                hm_args$module_label_mode <- cluster_calc[["module_label_mode"]]
-            }
-            if ("module_label_numbering" %in% base::names(cluster_calc) &&
-                !base::is.null(cluster_calc[["module_label_numbering"]])) {
-                hm_args$module_label_numbering <- cluster_calc[["module_label_numbering"]]
-            }
-            if ("module_prefix" %in% base::names(cluster_calc) &&
-                !base::is.null(cluster_calc[["module_prefix"]])) {
-                hm_args$module_prefix <- cluster_calc[["module_prefix"]]
-            }
-            if ("module_label_fontsize" %in% base::names(cluster_calc) &&
-                base::is.numeric(cluster_calc[["module_label_fontsize"]]) &&
-                base::length(cluster_calc[["module_label_fontsize"]]) == 1 &&
-                base::is.finite(cluster_calc[["module_label_fontsize"]]) &&
-                cluster_calc[["module_label_fontsize"]] > 0) {
-                hm_args$module_label_fontsize <- cluster_calc[["module_label_fontsize"]]
-            }
-            if ("module_label_pt_size" %in% base::names(cluster_calc) &&
-                base::is.numeric(cluster_calc[["module_label_pt_size"]]) &&
-                base::length(cluster_calc[["module_label_pt_size"]]) == 1 &&
-                base::is.finite(cluster_calc[["module_label_pt_size"]]) &&
-                cluster_calc[["module_label_pt_size"]] > 0) {
-                hm_args$module_label_pt_size <- cluster_calc[["module_label_pt_size"]]
-            }
-            if ("module_box_width_cm" %in% base::names(cluster_calc) &&
-                base::is.numeric(cluster_calc[["module_box_width_cm"]]) &&
-                base::length(cluster_calc[["module_box_width_cm"]]) == 1 &&
-                base::is.finite(cluster_calc[["module_box_width_cm"]]) &&
-                cluster_calc[["module_box_width_cm"]] > 0) {
-                hm_args$module_box_width_cm <- cluster_calc[["module_box_width_cm"]]
-            }
-        }
-
-        extra <- list(...)
-        if (base::length(extra) > 0) {
-            hm_args <- utils::modifyList(hm_args, extra)
-        }
-        hm_args$hcobject <- hcobject
-        hcobject <- base::do.call(.hc_plot_cluster_heatmap_driver, hm_args)$hcobject
-    }
-
-    .hc_legacy_out(hcobject, invisible(out))
+    list(
+        db_nm = db_nm,
+        sig_db = sig_db
+    )
 }

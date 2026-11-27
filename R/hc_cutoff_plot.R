@@ -243,6 +243,10 @@
             layer_id = base::paste0("set", x),
             layer_index = x
         )
+        if (isTRUE(interactive) && !requireNamespace("plotly", quietly = TRUE)) {
+            message("Package 'plotly' is not installed; drawing the static cutoff plot instead.")
+            interactive <- FALSE
+        }
         if (interactive == TRUE) {
             p <- plot_cutoffs_internal_interactive(
                 cutoff_stats = cutoff_df,

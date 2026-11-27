@@ -246,7 +246,7 @@
                         genes <- gtc[gtc$color == c, ] %>% dplyr::pull(., "gene")
                         tmp_counts <- counts[base::rownames(counts) %in% genes, ]
                         tmp_fc <- base::apply(tmp_counts, 1, function(x) {
-                            vec <- gtools::foldchange(x, base::mean(x))
+                            vec <- .hc_foldchange(x, base::mean(x))
                             vec_no_inf <- vec[!vec == Inf & !vec == -Inf]
                             vec[vec == Inf] <- base::max(vec_no_inf)
                             vec[vec == -Inf] <- base::min(vec_no_inf)
@@ -313,7 +313,7 @@
                         genes <- gtc[gtc$color == c, ] %>% dplyr::pull(., "gene")
                         tmp_counts <- counts[base::rownames(counts) %in% genes, ]
                         tmp_fc <- base::apply(tmp_counts, 1, function(x) {
-                            vec <- gtools::foldchange(x, base::mean(x))
+                            vec <- .hc_foldchange(x, base::mean(x))
                             vec_no_inf <- vec[!vec == Inf & !vec == -Inf]
                             vec[vec == Inf] <- base::max(vec_no_inf)
                             vec[vec == -Inf] <- base::min(vec_no_inf)

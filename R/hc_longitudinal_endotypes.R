@@ -1522,7 +1522,7 @@
         return(labels)
     }
 
-    perms <- gtools::permutations(n = k, r = k, v = base::seq_len(k))
+    perms <- .hc_permutations(k)
     best_cost <- Inf
     best_perm <- base::seq_len(k)
     for (i in base::seq_len(base::nrow(perms))) {

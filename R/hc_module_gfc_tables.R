@@ -24,7 +24,7 @@
 
 #' Signed fold change against a reference, clamped to the GFC range
 #'
-#' Mirrors `gtools::foldchange()` (`x / ref` when `x >= ref`, otherwise
+#' Mirrors `.hc_foldchange()` (`x / ref` when `x >= ref`, otherwise
 #' `-ref / x`) followed by the same clamping `gfc_calc()` applies. Kept local so
 #' the helper does not depend on `gtools` being attached.
 #' @param x Numeric matrix or vector of values.

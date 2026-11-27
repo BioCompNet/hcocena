@@ -120,3 +120,25 @@
         }
     })
 }
+
+#' Fold change as in gtools::foldchange()
+#'
+#' `num / denom` where `num >= denom`, otherwise `-denom / num`.
+#' @noRd
+.hc_foldchange <- function(num, denom) {
+    base::ifelse(num >= denom, num / denom, -denom / num)
+}
+
+#' All permutations of `seq_len(k)`, one per row, in lexicographic order
+#' (as gtools::permutations(k, k, seq_len(k))).
+#' @noRd
+.hc_permutations <- function(k) {
+    if (k <= 1) {
+        return(base::matrix(base::seq_len(k), nrow = 1))
+    }
+    sub <- .hc_permutations(k - 1)
+    base::do.call(base::rbind, base::lapply(base::seq_len(k), function(first) {
+        rest <- base::setdiff(base::seq_len(k), first)
+        base::cbind(first, base::matrix(rest[sub], nrow = base::nrow(sub)))
+    }))
+}

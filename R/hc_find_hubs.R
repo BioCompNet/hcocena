@@ -43,7 +43,7 @@
         }
         return(x)
     }) %>%
-        rlist::list.cbind() %>%
+        base::do.call(base::cbind, .) %>%
         base::as.data.frame()
 
     base::colnames(hubs_df) <- base::unname(cluster_labels[clusters])

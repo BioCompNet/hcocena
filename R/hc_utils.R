@@ -351,7 +351,7 @@ leiden_clustering <- function(g, num_it, resolution, partition_type, hcobject) {
             vertexsize = 3
         )
         return(out)
-    }) %>% rlist::list.rbind()
+    }) %>% base::do.call(base::rbind, .)
     return(out)
 }
 
@@ -2465,7 +2465,7 @@ heatmap_network_genes <- function(x, plot_HM, method, additional_anno, title, co
 gfc_calc <- function(grp, trans_norm, group_means, hcobject) {
     on.exit(base::rm(hcobject), add = TRUE)
     df1 <- trans_norm[, grp]
-    df2 <- gtools::foldchange(df1, group_means) %>%
+    df2 <- .hc_foldchange(df1, group_means) %>%
         base::ifelse(. > hcobject[["global_settings"]][["range_GFC"]], hcobject[["global_settings"]][["range_GFC"]], .) %>%
         base::ifelse(. < (-hcobject[["global_settings"]][["range_GFC"]]), -hcobject[["global_settings"]][["range_GFC"]], .) %>%
         base::as.data.frame()
@@ -3691,7 +3691,7 @@ plot_TF <- function(hubs_df, hcobject) {
                 samples <- base::rownames(hcobject[["data"]][[base::paste0("set", l, "_anno")]][hcobject[["data"]][[base::paste0("set", l, "_anno")]][[hcobject[["global_settings"]][["voi"]]]] == c, ])
                 tmp <- dplyr::select(exp, samples) %>% base::rowMeans()
             }) %>%
-                rlist::list.cbind() %>%
+                base::do.call(base::cbind, .) %>%
                 base::as.data.frame()
             base::colnames(mean_exp) <- base::unique(hcobject[["data"]][[base::paste0("set", l, "_anno")]][[hcobject[["global_settings"]][["voi"]]]]) %>% base::as.character()
             l_co <- co[co %in% base::colnames(mean_exp)]
@@ -3700,7 +3700,7 @@ plot_TF <- function(hubs_df, hcobject) {
             mean_exp <- mean_exp[, l_co]
 
             return(mean_exp)
-        }) %>% rlist::list.cbind()
+        }) %>% base::do.call(base::cbind, .)
 
         return(out)
     })
@@ -4022,7 +4022,7 @@ sample_wise_cluster_expression <- function(set, standardize = FALSE, hcobject) {
         }
         base::colMeans(tmp)
     }) %>%
-        rlist::list.rbind() %>%
+        base::do.call(base::rbind, .) %>%
         base::as.data.frame()
 
     base::rownames(cluster_means) <- modules
@@ -5695,11 +5695,11 @@ replot_cluster_heatmap <- function(col_order = NULL,
             }
 
 
-            lgd_list <- rlist::list.append(lgd_list, ComplexHeatmap::Legend(
+            lgd_list <- c(lgd_list, list(ComplexHeatmap::Legend(
                 labels = colnames(column_anno_categorical[[a]] %>% as.matrix()), title = names(column_anno_categorical)[a],
                 legend_gp = grid::gpar(col = tmp_colour),
                 type = "points", pch = 15
-            ))
+            )))
         }
     }
 

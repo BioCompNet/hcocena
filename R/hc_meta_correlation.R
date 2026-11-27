@@ -26,10 +26,10 @@
             cor_and_pval <- stats::cor.test(mean_vals, meta_vals, method = "pearson")
             return(base::data.frame(group_x = x, group_y = y, r = (cor_and_pval$estimate %>% base::round(., digits = 2)), p = cor_and_pval$p.value))
         }) %>%
-            rlist::list.rbind() %>%
+            base::do.call(base::rbind, .) %>%
             base::as.data.frame()
         return(correlation)
-    }) %>% rlist::list.rbind()
+    }) %>% base::do.call(base::rbind, .)
 
     cors$p_adj <- stats::p.adjust(cors$p, method = padj)
 
@@ -137,7 +137,7 @@
         tmp <- base::data.frame(v1 = tmp)
         base::colnames(tmp) <- x
         return(tmp)
-    }) %>% rlist::list.cbind()
+    }) %>% base::do.call(base::cbind, .)
 
     # For each group of samples (voi) store the values of the meta info of interest for these samples:
     voi_list <- base::lapply(base::unique(df$voi), function(x) {
@@ -159,7 +159,7 @@
 
         return(out)
     })
-    out <- rlist::list.cbind(out) %>%
+    out <- base::do.call(base::cbind, out) %>%
         base::t() %>%
         base::as.data.frame()
     out <- dplyr::select(out, dplyr::all_of(base::colnames(cluster_X_sample_mean_counts)))
@@ -184,7 +184,7 @@
             vec2 <- base::as.numeric(cluster_X_sample_mean_counts[y, ])
             cor_res <- stats::cor.test(x = vec1, y = vec2, method = "pearson")
             return(base::data.frame(r = cor_res$estimate, p = cor_res$p.value))
-        }) %>% rlist::list.rbind()
+        }) %>% base::do.call(base::rbind, .)
         base::rownames(tmp) <- base::rownames(cluster_X_sample_mean_counts)
         return(tmp)
     })
@@ -195,7 +195,7 @@
     vals <- base::lapply(base::names(cors), function(x) {
         tmp <- base::cbind(base::data.frame(group_x = base::rep(x, base::nrow(cors[[x]])), group_y = base::rownames(cors[[x]])), cors[[x]])
         return(tmp)
-    }) %>% rlist::list.rbind()
+    }) %>% base::do.call(base::rbind, .)
 
     vals$p_adj <- stats::p.adjust(vals$p, method = padj)
 

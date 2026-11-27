@@ -46,7 +46,7 @@
 
         out[[c1]] <- cdf
     }
-    out <- rlist::list.cbind(out)
+    out <- base::do.call(base::cbind, out)
     p <- pheatmap::pheatmap(as.matrix(out),
         cluster_rows = FALSE,
         cluster_cols = FALSE,

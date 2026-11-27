@@ -95,6 +95,11 @@
                                     ellipses,
                                     title,
                                     pointsize = 5) {
+    if (!requireNamespace("factoextra", quietly = TRUE)) {
+        stop("hc_pca() needs the package 'factoextra'; install it with install.packages(\"factoextra\").",
+            call. = FALSE
+        )
+    }
     if (base::ncol(res.pca$x) >= 2) {
         return(
             factoextra::fviz_pca_ind(

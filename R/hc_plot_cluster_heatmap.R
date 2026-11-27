@@ -2437,12 +2437,12 @@ plot_cluster_heatmap_new <- function(col_order = NULL,
                 anno_list <- ComplexHeatmap::add_heatmap(anno_list, current_anno, direction = c("vertical"))
             }
 
-            lgd_list <- rlist::list.append(lgd_list, ComplexHeatmap::Legend(
+            lgd_list <- c(lgd_list, list(ComplexHeatmap::Legend(
                 labels = base::colnames(column_anno_categorical[[a]] %>% base::as.matrix()),
                 title = base::names(column_anno_categorical)[a],
                 legend_gp = grid::gpar(col = tmp_colour),
                 type = "points", pch = 15
-            ))
+            )))
         }
     }
 

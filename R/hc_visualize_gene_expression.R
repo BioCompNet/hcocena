@@ -82,7 +82,7 @@
             tmp_mexp <- base::data.frame(V1 = base::apply(tmp_exp, 1, base::mean))
             base::colnames(tmp_mexp) <- y
             return(tmp_mexp)
-        }) %>% rlist::list.cbind()
+        }) %>% base::do.call(base::cbind, .)
 
         base::rownames(mexp) <- base::lapply(base::rownames(mexp), function(r) {
             color <- dplyr::filter(gtc, gene == r) %>% dplyr::pull(., "color")

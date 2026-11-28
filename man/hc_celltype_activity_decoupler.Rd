@@ -92,6 +92,13 @@ Updated \code{HCoCenaExperiment}.
 \description{
 Module cell-type activity from Enrichr markers via decoupleR (S4 API)
 }
+\section{Data sent to external services}{
+
+Only the names of the requested Enrichr libraries are sent
+(maayanlab.cloud); the libraries are downloaded and the activities are
+computed locally.
+}
+
 \examples{
 if (requireNamespace("decoupleR", quietly = TRUE)) {
     hc <- hc_example_data("clustered")

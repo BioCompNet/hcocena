@@ -462,6 +462,7 @@
     custom_pathway_databases <- part$custom_pathway_databases
     universe_genes <- part$universe_genes
     module_genes <- part$module_genes
+    part <- NULL
 
     part <- .hc_ui_load_networks(
         resources,
@@ -480,6 +481,7 @@
     tf_database_label <- part$tf_database_label
     pathway_network <- part$pathway_network
     pathway_database_label <- part$pathway_database_label
+    part <- NULL
 
     part <- .hc_ui_run_resources(
         cluster_order,
@@ -512,6 +514,7 @@
     term_order_by_condition_all <- part$term_order_by_condition_all
     term_order_tf <- part$term_order_tf
     term_order_pathway <- part$term_order_pathway
+    part <- NULL
     part <- .hc_ui_overview_plots(
         selected_all,
         significant_all,
@@ -548,6 +551,7 @@
     combined_plot <- part$combined_plot
     combined_plot_tf <- part$combined_plot_tf
     combined_plot_pathway <- part$combined_plot_pathway
+    part <- NULL
 
     part <- .hc_ui_plots_and_exports(
         plot_per_comparison,
@@ -613,6 +617,7 @@
     )
     output <- part$output
     hcobject <- part$hcobject
+    part <- NULL
     .hc_legacy_out(hcobject, output)
 }
 

@@ -196,6 +196,12 @@ heatmaps.
 module targets largely overlap (see \code{collapse_redundant}).
 }
 }
+\section{Data sent to external services}{
+
+The CollecTRI (OmniPath) and PROGENy networks are downloaded; no data
+of the analysis are sent.
+}
+
 \examples{
 if (requireNamespace("decoupleR", quietly = TRUE)) {
     hc <- hc_example_data("clustered")

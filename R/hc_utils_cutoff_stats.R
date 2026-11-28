@@ -67,8 +67,9 @@
 #' to the variables of the function that built it do not change the stored
 #' plot. Those environments include the frames of the running functions
 #' (directly, or through arguments that were never evaluated). Their
-#' `hcobject`, the whole analysis list, is taken out for the copy and put back
-#' afterwards; otherwise every stored plot would carry a copy of the analysis.
+#' `hcobject` (the analysis list) and `hc` (the `HCoCenaExperiment`) are taken
+#' out for the copy and put back afterwards; otherwise every stored plot would
+#' carry a copy of the analysis, including all plots stored before it.
 #' @noRd
 .hc_safe_deep_clone <- function(
     x,
@@ -82,16 +83,25 @@
     # that refers to the `hcobject` of a calling frame.
     held <- list()
     for (frame in base::sys.frames()) {
-        if (base::exists("hcobject", envir = frame, inherits = FALSE)) {
+        for (nm in c("hcobject", "hc")) {
+            if (!base::exists(nm, envir = frame, inherits = FALSE)) {
+                next
+            }
+            value <- base::get(nm, envir = frame, inherits = FALSE)
+            if (identical(nm, "hc") &&
+                !methods::is(value, "HCoCenaExperiment")) {
+                next
+            }
             held[[base::length(held) + 1L]] <- list(
                 frame = frame,
-                value = base::get("hcobject", envir = frame, inherits = FALSE)
+                name = nm,
+                value = value
             )
         }
     }
-    for (h in held) base::rm("hcobject", envir = h$frame)
+    for (h in held) base::rm(list = h$name, envir = h$frame)
     on.exit(
-        for (h in held) base::assign("hcobject", h$value, envir = h$frame),
+        for (h in held) base::assign(h$name, h$value, envir = h$frame),
         add = TRUE
     )
 

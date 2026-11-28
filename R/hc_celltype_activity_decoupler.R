@@ -105,6 +105,7 @@
     cluster_info <- part$cluster_info
     clusters <- part$clusters
     module_label_map <- part$module_label_map
+    part <- NULL
 
     collapse_dup_rows <- function(mat) {
         if (!base::anyDuplicated(base::rownames(mat))) {
@@ -238,6 +239,7 @@
     used <- part$used
     fc_summary <- part$fc_summary
     condition_levels <- part$condition_levels
+    part <- NULL
 
     empty_df <- function(with_condition = FALSE) {
         cols <- base::c(
@@ -322,6 +324,7 @@
     significant_by_condition_all <- part$significant_by_condition_all
     categories_by_db <- part$categories_by_db
     celltype_order_by_db <- part$celltype_order_by_db
+    part <- NULL
     for (db_nm in db_names) {
         sel_db <- selected_by_db[[db_nm]]
         if (base::is.null(sel_db) || base::nrow(sel_db) == 0) {
@@ -598,7 +601,8 @@
         hm_args$hcobject <- hcobject
         hcobject <- base::do.call(
             .hc_plot_cluster_heatmap_driver,
-            hm_args
+            hm_args,
+            envir = base::new.env(parent = base::baseenv())
         )$hcobject
     }
 

@@ -90,3 +90,20 @@ test_that("hc_check_tf() says what to run first", {
     hc <- hc_example_data("clustered")
     expect_error(quietly(hc_check_tf(hc, TF = "PAX5")), "hc_tf_overrep_network")
 })
+
+test_that("module membership is stored in rowData of every layer", {
+    hc <- hc_example_data("clustered")
+    hc <- suppressMessages(hc_get_module_scores(hc))
+    gtc <- hc_gene_to_cluster(hc)
+    for (se in as.list(MultiAssayExperiment::experiments(hc_mae(hc)))) {
+        rd <- SummarizedExperiment::rowData(se)
+        expect_true(all(c("module", "module_label") %in% colnames(rd)))
+        expect_identical(rd$module, gtc$color[match(rownames(se), gtc$gene)])
+    }
+
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    hc <- suppressMessages(hc_plot_cluster_heatmap(hc, file_name = FALSE))
+    rd <- SummarizedExperiment::rowData(MultiAssayExperiment::experiments(hc_mae(hc))[[1]])
+    expect_true(all(grepl("^M[0-9]+$", rd$module_label[!is.na(rd$module)])))
+})

@@ -3070,3 +3070,21 @@ test_that("regression: stored plots do not carry a copy of the analysis object",
     walk(as.list(hc@satellite))
     expect_identical(found, 0L)
 })
+
+test_that("regression: redrawing heatmaps does not nest earlier plots", {
+    # Arguments that a driver never evaluates stay promises of the calling
+    # frame; when that frame held the analysis object, every stored heatmap
+    # kept the previous object (with its plots) alive and `hc` grew with
+    # each redraw.
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    size_mb <- function(x) length(serialize(x, NULL)) / 1e6
+    hc <- hc_example_data("clustered")
+    hc <- suppressMessages(hc_plot_cluster_heatmap(hc, file_name = FALSE))
+    hc <- suppressMessages(hc_change_grouping_parameter(hc, group_by = "batch"))
+    s1 <- size_mb(hc)
+    hc <- suppressMessages(hc_change_grouping_parameter(hc, group_by = "group"))
+    hc <- suppressMessages(hc_plot_cluster_heatmap(hc, file_name = FALSE))
+    hc <- suppressMessages(hc_change_grouping_parameter(hc, group_by = "batch"))
+    expect_lt(size_mb(hc), 1.2 * s1)
+})

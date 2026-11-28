@@ -56,6 +56,9 @@
 #' @return A data frame with two columns: `gene` (gene symbol) and `color`
 #'   (module colour). Genes that were not assigned to any module carry the
 #'   colour `"white"`.
+#' @details The same assignment is stored in the `rowData()` of every layer
+#'   (columns `module` and `module_label`), so it stays with the data when a
+#'   layer is taken out of `hc_mae(hc)`.
 #' @examples
 #' hc <- hc_example_data("clustered")
 #' head(hc_gene_to_cluster(hc))

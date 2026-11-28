@@ -274,6 +274,7 @@
     upstream_module_heatmap_name <- part$upstream_module_heatmap_name
     resolved_gfc_scale_limits <- part$resolved_gfc_scale_limits
     resolved_gfc_scale_ticks <- part$resolved_gfc_scale_ticks
+    part <- NULL
 
     part <- .hc_kn_fc_module_heatmap(
         hcobject,
@@ -292,6 +293,7 @@
     upstream_module_heatmap_col_order <- part$upstream_module_heatmap_col_order
     enrich_df <- part$enrich_df
     upstream_df <- part$upstream_df
+    part <- NULL
     part <- .hc_kn_nodes_and_edges(
         enrich_df,
         upstream_df,
@@ -310,6 +312,7 @@
     links <- part$links
     upstream_nodes <- part$upstream_nodes
     edges <- part$edges
+    part <- NULL
 
     part <- .hc_kn_heatmap_and_layout(
         hcobject,
@@ -344,6 +347,7 @@
     enrich_page <- part$enrich_page
     upstream_page <- part$upstream_page
     overview_title <- part$overview_title
+    part <- NULL
     part <- .hc_kn_pages_and_export(
         hc_heatmap_data,
         page_column_labels,
@@ -374,6 +378,7 @@
         max_upstream_per_module
     )
     output <- part$output
+    part <- NULL
     hcobject <- .hc_set_hcobject_slot(
         hcobject,
         c("satellite_outputs", "knowledge_network"),

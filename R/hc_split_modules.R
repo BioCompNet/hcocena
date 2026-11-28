@@ -79,6 +79,7 @@
         hcobject
     )
     merged_net <- part$merged_net
+    part <- NULL
     if (is.null(merged_net) || !inherits(merged_net, "igraph")) {
         stop(
             "Integrated graph missing. Run ",
@@ -308,6 +309,7 @@
     total_removed_small_genes <- part$total_removed_small_genes
     total_removed_small_parent_modules <- part$total_removed_small_parent_modules
     module_label_map <- part$module_label_map
+    part <- NULL
 
     part <- .hc_sm_store_split(
         row_ptr,
@@ -336,6 +338,7 @@
     hcobject <- part$hcobject
     split_summary <- part$split_summary
     hist <- part$hist
+    part <- NULL
 
     .hc_legacy_out(hcobject, if (isTRUE(verbose)) {
         split_ok <- if (nrow(split_summary) > 0) {

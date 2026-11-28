@@ -115,6 +115,14 @@
 #'     )
 #' }
 #' }
+#' @section Data sent to external services:
+#' With `provider = "claude"`, `"openai"` or `"gemini"`, the gene (or
+#' feature) lists of the sets, the `context` text and, depending on
+#' `evidence`, enrichment and upstream results are sent to that provider.
+#' `provider = "local"` sends them to the server at `base_url`;
+#' `provider = "manual"` sends nothing. With `evidence = "rag"` the gene
+#' lists and the context are also sent to the DoRAG server (`rag_url` or
+#' `HCOCENA_RAG_URL`). Check that this is allowed for your data.
 #' @export
 hc_llm_enrichment <- function(
     hc = NULL,

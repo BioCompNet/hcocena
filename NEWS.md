@@ -22,7 +22,10 @@ Changes from the first Bioconductor review round.
   the package namespace. They take the list form of the object as an argument
   and return the changed object; nothing is kept between calls.
 - Stored heatmaps no longer carry a copy of the analysis object in their
-  environments.
+  environments. Internal drivers are called with an empty evaluation
+  environment, so redrawing the module heatmap (e.g. with
+  `hc_change_grouping_parameter()`) no longer nests earlier plots and makes
+  the object grow.
 
 ## Accessors and display
 
@@ -31,12 +34,16 @@ Changes from the first Bioconductor review round.
 - `hc_global_settings()`, `hc_layer_settings()` and `hc_paths()` return the
   settings; they replace `methods::slot(hc_config(hc), ...)`.
 - Package help page `?hcocena`.
+- The module of every gene is also stored in `rowData()` of each layer
+  (columns `module` and `module_label`), so it stays with the data when a
+  layer is extracted from `hc_mae(hc)`.
 
 ## Documentation
 
 - The vignette starts from `SummarizedExperiment` objects, compares hcocena
   with related packages (WGCNA, CEMiTool, BioNERO, GWENA, MOFA2, mixOmics) and
-  lists which functions send data to external services.
+  lists which functions send data to external services; the help pages of
+  those functions have a section "Data sent to external services".
 - NEWS of 0.99.12 corrected: DoRAG is kept as the optional `"rag"` evidence
   source of `hc_llm_enrichment()`.
 
@@ -50,9 +57,18 @@ Changes from the first Bioconductor review round.
 - `suppressWarnings()` replaced by checked handling of file operations and
   number coercions.
 
-## Code style
+## Code structure and style
 
-- Code reformatted with styler (4-space indentation).
+- The longest internal functions were split into focused helpers with
+  explicit arguments and return values (functional enrichment, module
+  heatmap, upstream inference, knowledge network, cell-type annotation,
+  cell-type activity, module splitting); `R/hc_utils.R` and
+  `R/hc_longitudinal_endotypes.R` were split into topic files. Results are
+  unchanged.
+- Stored enrichment panels keep only small helper frames: the object after
+  `hc_functional_enrichment()` is about a third smaller.
+- Code reformatted (4-space indentation, hanging indents, lines wrapped at 80
+  characters where possible).
 
 # hcocena 0.99.12
 

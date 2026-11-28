@@ -127,6 +127,17 @@ The results are stored exactly like API results.
 Results are stored in \code{hc_satellite(hc, slot_name)} (one entry per set) and
 \code{hc_satellite(hc, paste0(slot_name, "_summary"))} (a table).
 }
+\section{Data sent to external services}{
+
+With \code{provider = "claude"}, \code{"openai"} or \code{"gemini"}, the gene (or
+feature) lists of the sets, the \code{context} text and, depending on
+\code{evidence}, enrichment and upstream results are sent to that provider.
+\code{provider = "local"} sends them to the server at \code{base_url};
+\code{provider = "manual"} sends nothing. With \code{evidence = "rag"} the gene
+lists and the context are also sent to the DoRAG server (\code{rag_url} or
+\code{HCOCENA_RAG_URL}). Check that this is allowed for your data.
+}
+
 \examples{
 # Without an API key: build the requests, answer them in a web chat, import.
 req <- hc_llm_enrichment(

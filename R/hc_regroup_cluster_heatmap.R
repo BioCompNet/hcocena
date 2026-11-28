@@ -333,7 +333,13 @@
     }
 
     plot_args$hcobject <- hcobject
-    hm_out <- base::do.call(plot_cluster_heatmap_new, plot_args)
+    # Evaluated in an empty environment so the stored heatmap does not keep
+    # this frame (with `plot_args$hcobject` and its earlier plots) alive.
+    hm_out <- base::do.call(
+        plot_cluster_heatmap_new,
+        plot_args,
+        envir = base::new.env(parent = base::baseenv())
+    )
     hcobject <- hm_out$hcobject
     hm <- hm_out$result
 

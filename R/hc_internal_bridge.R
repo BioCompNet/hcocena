@@ -110,8 +110,15 @@
     }
 
     hcobject <- as_hcobject(hc)
+    # The arguments become promises of the evaluation environment. An empty
+    # environment keeps plots built by the driver from holding on to this
+    # frame, and with it to `hc` and all plots stored in it.
     out <- .hc_legacy_split(
-        base::do.call(fun, c(dot_args, list(hcobject = hcobject))),
+        base::do.call(
+            fun,
+            c(dot_args, list(hcobject = hcobject)),
+            envir = base::new.env(parent = base::baseenv())
+        ),
         hcobject
     )
     list(hc = as_hcocena(out$hcobject), result = out$result)
@@ -215,5 +222,5 @@
     hc@integration@cluster <- S4Vectors::SimpleList(cluster_calc)
     hc@satellite <- S4Vectors::SimpleList(satellite_outputs)
     methods::validObject(hc)
-    hc
+    .hc_sync_module_rowdata(hc)
 }

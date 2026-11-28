@@ -100,6 +100,13 @@ Updated \code{HCoCenaExperiment}.
 \description{
 Module cell-type annotation from Enrichr (S4 API)
 }
+\section{Data sent to external services}{
+
+Only the names of the requested Enrichr libraries are sent
+(maayanlab.cloud); the libraries are downloaded and the module genes are
+tested locally.
+}
+
 \examples{
 hc <- hc_example_data("clustered")
 gmt <- system.file("extdata", "toy_celltype_markers.gmt", package = "hcocena")

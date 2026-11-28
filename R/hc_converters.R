@@ -331,6 +331,53 @@ as_hcocena <- function(hcobject) {
         )
     )
     methods::validObject(hc)
+    .hc_sync_module_rowdata(hc)
+}
+
+#' Write the module of every gene into rowData() of each layer
+#'
+#' Adds the columns `module` (module colour) and `module_label` (displayed
+#' label such as "M1", once the module heatmap has been drawn) to the
+#' `rowData()` of every layer, so the assignment travels with the data when a
+#' layer is extracted from `hc_mae(hc)`. Genes outside the modules get `NA`.
+#' Without modules, the two columns are removed.
+#' @noRd
+.hc_sync_module_rowdata <- function(hc) {
+    exps <- MultiAssayExperiment::experiments(hc@mae)
+    if (base::length(exps) == 0) {
+        return(hc)
+    }
+    cluster_calc <- base::as.list(hc@integration@cluster)
+    info <- cluster_calc[["cluster_information"]]
+    gene_module <- NULL
+    if (!base::is.null(info) && base::nrow(info) > 0 &&
+        base::all(c("color", "gene_n") %in% base::colnames(info))) {
+        gene_module <- tryCatch(
+            .hc_gene_to_cluster_impl(base::as.data.frame(info)),
+            error = function(e) NULL
+        )
+    }
+    label_map <- cluster_calc[["module_label_map"]]
+    for (nm in base::names(exps)) {
+        se <- exps[[nm]]
+        rd <- SummarizedExperiment::rowData(se)
+        rd$module <- NULL
+        rd$module_label <- NULL
+        if (!base::is.null(gene_module)) {
+            module <- gene_module$color[
+                base::match(base::rownames(se), gene_module$gene)
+            ]
+            rd$module <- module
+            rd$module_label <- if (base::length(label_map) > 0) {
+                base::unname(base::as.character(label_map[module]))
+            } else {
+                base::rep(NA_character_, base::length(module))
+            }
+        }
+        SummarizedExperiment::rowData(se) <- rd
+        exps[[nm]] <- se
+    }
+    MultiAssayExperiment::experiments(hc@mae) <- exps
     hc
 }
 

@@ -256,6 +256,7 @@
     supplementary_data <- part$supplementary_data
     gene_sets <- part$gene_sets
     store_panel_objects <- part$store_panel_objects
+    part <- NULL
 
     heatmap_side <- base::match.arg(heatmap_side, choices = c("left", "right"))
     heatmap_module_label_mode <- base::match.arg(
@@ -321,6 +322,7 @@
     overall_plot_scale <- part$overall_plot_scale
     gfc_colors <- part$gfc_colors
     enrichment_label_wrap_width <- part$enrichment_label_wrap_width
+    part <- NULL
 
     resolve_gfc_scale_limits <- function(input_limits) {
         lims <- .hc_fe_normalize_scale_limits(input_limits)
@@ -499,6 +501,7 @@
     hc_body_w_mm <- part$hc_body_w_mm
     hc_body_h_mm <- part$hc_body_h_mm
     hc_ht <- part$hc_ht
+    part <- NULL
 
     enrichment_summary_columns <- c(
         "database",
@@ -638,6 +641,7 @@
         significant_summary_all_dbs <- part$significant_summary_all_dbs
         hcobject <- part$hcobject
         row_color_by_name <- part$row_color_by_name
+        part <- NULL
     }
 
     combined_all_summary <- .hc_fe_combine_summary_tables(all_summary_all_dbs)
@@ -703,6 +707,7 @@
     )
     row_color_by_name <- part$row_color_by_name
     hcobject <- part$hcobject
+    part <- NULL
     .hc_legacy_out(hcobject, NULL)
 }
 

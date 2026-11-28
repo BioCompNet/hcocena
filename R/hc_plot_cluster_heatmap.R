@@ -1305,6 +1305,7 @@ plot_cluster_heatmap_new <- function(
     cat_as_bp <- part$cat_as_bp
     c_df <- part$c_df
     row_order <- part$row_order
+    part <- NULL
 
     # --- 2. Build Heatmap Matrix (GFC Values) ---
     target_clusters <- if (!base::is.null(row_order)) row_order else base::unique(c_df$color)
@@ -1345,6 +1346,7 @@ plot_cluster_heatmap_new <- function(
         celltype_bar_other_label
     )
     enrichment_entries <- part$enrichment_entries
+    part <- NULL
 
 
     # --- 4. Setup Row Annotations (Colors, Labels, Gene Counts) ---
@@ -1367,6 +1369,7 @@ plot_cluster_heatmap_new <- function(
     module_sig_labels <- part$module_sig_labels
     module_sig_q <- part$module_sig_q
     hcobject <- part$hcobject
+    part <- NULL
 
     part <- .hc_hm_module_labels(
         enrichment_entries,
@@ -1393,6 +1396,7 @@ plot_cluster_heatmap_new <- function(
     module_labels_have_split_suffix <- part$module_labels_have_split_suffix
     max_sig_stars <- part$max_sig_stars
     max_chars <- part$max_chars
+    part <- NULL
 
     part <- .hc_hm_label_sizes(
         mat_heatmap,
@@ -1429,6 +1433,7 @@ plot_cluster_heatmap_new <- function(
     module_label_fit <- part$module_label_fit
     gene_count_fontsize <- part$gene_count_fontsize
     gene_count_pt_size <- part$gene_count_pt_size
+    part <- NULL
 
     part <- .hc_hm_row_annotation_parts(
         include_module_significance,
@@ -1466,6 +1471,7 @@ plot_cluster_heatmap_new <- function(
     row_annotation_total_width_cm <- part$row_annotation_total_width_cm
     lgd_list <- part$lgd_list
     ha <- part$ha
+    part <- NULL
     build_row_annotation <- function(anno_scale = 1, build_legends = TRUE) {
         anno_scale <- .hc_first_numeric_value(anno_scale[[1]])
         if (!base::is.finite(anno_scale) || anno_scale <= 0) {
@@ -1776,6 +1782,7 @@ plot_cluster_heatmap_new <- function(
     lgd_list <- part$lgd_list
     column_labels_display <- part$column_labels_display
     column_gap_spec <- part$column_gap_spec
+    part <- NULL
 
 
     # --- 7. Plotting and Output ---
@@ -1802,6 +1809,7 @@ plot_cluster_heatmap_new <- function(
     row_dend_width_mm <- part$row_dend_width_mm
     column_dend_height_mm <- part$column_dend_height_mm
     gfc_col_fun <- part$gfc_col_fun
+    part <- NULL
 
     # ComplexHeatmap/grid objects can keep draw-time viewport state.
     # Clone objects before repeated draws (PDF + current device) and retry
@@ -1869,6 +1877,7 @@ plot_cluster_heatmap_new <- function(
     )
     hm_w_lgd <- part$hm_w_lgd
     hcobject <- part$hcobject
+    part <- NULL
     .hc_legacy_out(hcobject, if (return_HM) {
         hcobject <- .hc_set_hcobject_slot(
             hcobject,

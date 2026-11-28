@@ -626,6 +626,7 @@ hc_preview_celltype_database <- function(
     max_gs_size <- part$max_gs_size
     slot_suffix <- part$slot_suffix
     cluster_info <- part$cluster_info
+    part <- NULL
     part <- .hc_ct_prepare_gene_sets(
         cluster_info,
         clusters,
@@ -646,6 +647,7 @@ hc_preview_celltype_database <- function(
     universe <- part$universe
     selected_by_db_nested <- part$selected_by_db_nested
     significant_by_db_nested <- part$significant_by_db_nested
+    part <- NULL
 
     part <- .hc_ct_enrich_modules(
         clusters,
@@ -674,6 +676,7 @@ hc_preview_celltype_database <- function(
     celltype_stats <- part$celltype_stats
     categories_by_db <- part$categories_by_db
     celltype_order_by_db <- part$celltype_order_by_db
+    part <- NULL
     part <- .hc_ct_store_results(
         db_names,
         selected_by_db,
@@ -705,6 +708,7 @@ hc_preview_celltype_database <- function(
     categories <- part$categories
     out <- part$out
     hcobject <- part$hcobject
+    part <- NULL
 
     part <- .hc_ct_export_excel(
         export_excel,
@@ -724,6 +728,7 @@ hc_preview_celltype_database <- function(
     )
     db_nm <- part$db_nm
     sig_db <- part$sig_db
+    part <- NULL
 
     if (isTRUE(plot_heatmap)) {
         hm_args <- list(
@@ -783,7 +788,8 @@ hc_preview_celltype_database <- function(
         hm_args$hcobject <- hcobject
         hcobject <- base::do.call(
             .hc_plot_cluster_heatmap_driver,
-            hm_args
+            hm_args,
+            envir = base::new.env(parent = base::baseenv())
         )$hcobject
     }
 

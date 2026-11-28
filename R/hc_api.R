@@ -4181,6 +4181,9 @@ hc_functional_enrichment <- function(
 #'     )
 #'     head(hc_satellite(hc, "upstream_inference")$selected_upstream_all)
 #' }
+#' @section Data sent to external services:
+#' The CollecTRI (OmniPath) and PROGENy networks are downloaded; no data
+#' of the analysis are sent.
 #' @export
 hc_upstream_inference <- function(
     hc,
@@ -4319,6 +4322,10 @@ hc_upstream_inference <- function(
 #'     export_excel = FALSE
 #' )
 #' hc_satellite(hc, "celltype_annotation")$selected_celltypes
+#' @section Data sent to external services:
+#' Only the names of the requested Enrichr libraries are sent
+#' (maayanlab.cloud); the libraries are downloaded and the module genes are
+#' tested locally.
 #' @export
 hc_celltype_annotation <- function(
     hc,
@@ -4436,6 +4443,10 @@ hc_celltype_annotation <- function(
 #'     )
 #'     names(hc_satellite(hc, "celltype_activity_decoupler"))
 #' }
+#' @section Data sent to external services:
+#' Only the names of the requested Enrichr libraries are sent
+#' (maayanlab.cloud); the libraries are downloaded and the activities are
+#' computed locally.
 #' @export
 hc_celltype_activity_decoupler <- function(
     hc,
@@ -4879,9 +4890,11 @@ hc_plot_cluster_heatmap <- function(
     }
 
     hcobject <- .hc_as_bridge_object_for_cluster_plot(hc)
+    # Empty evaluation environment: see .hc_run_driver_capture().
     out <- base::do.call(
         .hc_plot_cluster_heatmap_driver,
-        c(list(file_name = file_name), dot_args, list(hcobject = hcobject))
+        c(list(file_name = file_name), dot_args, list(hcobject = hcobject)),
+        envir = base::new.env(parent = base::baseenv())
     )
     .hc_update_hc_from_cluster_plot(
         hc = hc,
@@ -4990,6 +5003,9 @@ hc_plot_gfc_network <- function(hc) {
 #' hc <- hc_example_data("clustered")
 #' hc <- hc_tf_overrep_module(hc, topTF = 3, topTarget = 3)
 #' }
+#' @section Data sent to external services:
+#' The gene lists of the modules are sent to the ChEA3 web service
+#' (maayanlab.cloud).
 #' @export
 hc_tf_overrep_module <- function(
     hc, clusters = "all", topTF = 5,
@@ -5016,6 +5032,9 @@ hc_tf_overrep_module <- function(
 #' hc <- hc_tf_overrep_network(hc, topTF = 10, topTarget = 5)
 #' names(hc_satellite(hc, "tf_network_targets"))
 #' }
+#' @section Data sent to external services:
+#' The genes of the network are sent to the ChEA3 web service
+#' (maayanlab.cloud).
 #' @export
 hc_tf_overrep_network <- function(hc, topTF = 100, topTarget = 30) {
     .hc_run_driver(
